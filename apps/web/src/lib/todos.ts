@@ -1,9 +1,10 @@
+import type { TodoCategory, TodoItem } from '@/api/todos'
 import type { WorldStateDto } from '@/api/worldstate'
-import type { TodoItem } from '@/api/todos'
 
 export const GUEST_TODOS_STORAGE_KEY = 'wfnexus.guestTodos.v1'
 
-export type SystemTaskCategory = 'daily' | 'weekly' | 'limited'
+export type SystemTaskCategory = TodoCategory
+export type { TodoCategory }
 
 export const SYSTEM_TASK_CATEGORIES: SystemTaskCategory[] = ['daily', 'weekly', 'limited']
 
@@ -20,6 +21,9 @@ export type TranslateFn = (key: string, params?: Record<string, unknown>) => str
 
 export interface GuestCustomTodo {
   id: string
+  category: TodoCategory
+  recurring: boolean
+  cycleKey: string | null
   title: string
   note: string | null
   completed: boolean
@@ -30,6 +34,7 @@ export interface GuestCustomTodo {
 export interface GuestSystemTodo {
   sourceKey: string
   cycleKey: string
+  category: TodoCategory
   title: string
   dueAt: string | null
   completed: boolean
@@ -42,10 +47,19 @@ export interface GuestTodoState {
 }
 
 export interface GuestMergePayload {
-  custom: Array<{ id: string; title: string; note: string | null; completed: boolean }>
+  custom: Array<{
+    id: string
+    category: TodoCategory
+    recurring: boolean
+    cycleKey: string | null
+    title: string
+    note: string | null
+    completed: boolean
+  }>
   system: Array<{
     sourceKey: string
     cycleKey: string
+    category: TodoCategory
     title: string
     dueAt: string | null
     completed: boolean
@@ -53,6 +67,61 @@ export interface GuestMergePayload {
 }
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
+
+const DAILY_SYSTEM_SOURCES = new Set([
+  'sortie',
+  'arbitration',
+  'steelPathIncursions',
+  'nightwaveDaily',
+])
+const WEEKLY_SYSTEM_SOURCES = new Set(['archonHunt', 'nightwaveWeekly'])
+
+export function inferSystemCategory(sourceKey: string): TodoCategory {
+  if (DAILY_SYSTEM_SOURCES.has(sourceKey)) return 'daily'
+  if (WEEKLY_SYSTEM_SOURCES.has(sourceKey) || sourceKey.startsWith('archimedea.')) {
+    return 'weekly'
+  }
+  return 'limited'
+}
+
+export function currentDailyCycleKey(nowMs: number): string {
+  const date = new Date(nowMs)
+  const next = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + 1)
+  return new Date(next).toISOString()
+}
+
+export function currentWeeklyCycleKey(nowMs: number): string {
+  const date = new Date(nowMs)
+  const day = date.getUTCDay()
+  const daysUntilMonday = (8 - day) % 7 || 7
+  const next = Date.UTC(
+    date.getUTCFullYear(),
+    date.getUTCMonth(),
+    date.getUTCDate() + daysUntilMonday,
+  )
+  return new Date(next).toISOString()
+}
+
+export function currentCycleKeyFor(
+  category: TodoCategory,
+  dailyReset: string | null | undefined,
+  weeklyReset: string | null | undefined,
+  nowMs: number,
+): string | null {
+  if (category === 'limited') return null
+  if (category === 'daily') return dailyReset || currentDailyCycleKey(nowMs)
+  return weeklyReset || currentWeeklyCycleKey(nowMs)
+}
+
+export function isCycleCompleted(
+  completed: boolean,
+  storedCycleKey: string | null,
+  currentCycleKey: string | null,
+): boolean {
+  if (!completed) return false
+  if (currentCycleKey === null) return true
+  return storedCycleKey === currentCycleKey
+}
 
 export function emptyGuestTodos(): GuestTodoState {
   return { custom: [], system: [] }
@@ -67,13 +136,29 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 }
 
+function parseCategory(value: unknown, fallback: TodoCategory): TodoCategory {
+  if (value === 'daily' || value === 'weekly' || value === 'limited') return value
+  return fallback
+}
+
 function parseGuestCustom(value: unknown): GuestCustomTodo | null {
   if (!isRecord(value)) return null
   if (typeof value.id !== 'string' || typeof value.title !== 'string') return null
   const title = value.title.trim()
   if (!title) return null
+  const category = parseCategory(value.category, 'limited')
+  const recurring = category === 'limited' ? false : value.recurring === true
+  const cycleKey =
+    category === 'limited'
+      ? null
+      : typeof value.cycleKey === 'string' && value.cycleKey.trim()
+        ? value.cycleKey.trim()
+        : null
   return {
     id: value.id,
+    category,
+    recurring,
+    cycleKey,
     title,
     note: typeof value.note === 'string' && value.note.trim() ? value.note.trim() : null,
     completed: value.completed === true,
@@ -92,9 +177,11 @@ function parseGuestSystem(value: unknown): GuestSystemTodo | null {
     return null
   }
   if (!value.sourceKey.trim() || !value.cycleKey.trim() || !value.title.trim()) return null
+  const sourceKey = value.sourceKey.trim()
   return {
-    sourceKey: value.sourceKey,
-    cycleKey: value.cycleKey,
+    sourceKey,
+    cycleKey: value.cycleKey.trim(),
+    category: parseCategory(value.category, inferSystemCategory(sourceKey)),
     title: value.title.trim(),
     dueAt: typeof value.dueAt === 'string' ? value.dueAt : null,
     completed: value.completed === true,
@@ -161,14 +248,26 @@ function createClientId(): string {
 
 export function addGuestCustomTodo(
   state: GuestTodoState,
-  input: { title: string; note?: string | null },
+  input: {
+    title: string
+    note?: string | null
+    category?: TodoCategory
+    recurring?: boolean
+    cycleKey?: string | null
+  },
   now: string = new Date().toISOString(),
 ): GuestTodoState {
   const title = input.title.trim()
   if (!title) return state
+  const category = input.category ?? 'limited'
+  const recurring = category === 'limited' ? false : input.recurring === true
+  const cycleKey = category === 'limited' ? null : (input.cycleKey ?? null)
   const note = input.note?.trim() ? input.note.trim() : null
   const todo: GuestCustomTodo = {
     id: createClientId(),
+    category,
+    recurring,
+    cycleKey,
     title,
     note,
     completed: false,
@@ -181,7 +280,12 @@ export function addGuestCustomTodo(
 export function updateGuestCustomTodo(
   state: GuestTodoState,
   id: string,
-  patch: { title?: string; note?: string | null; completed?: boolean },
+  patch: {
+    title?: string
+    note?: string | null
+    completed?: boolean
+    cycleKey?: string | null
+  },
   now: string = new Date().toISOString(),
 ): GuestTodoState {
   const exists = state.custom.some((item) => item.id === id)
@@ -199,6 +303,7 @@ export function updateGuestCustomTodo(
         title: nextTitle || item.title,
         note: nextNote,
         completed: patch.completed !== undefined ? patch.completed : item.completed,
+        cycleKey: patch.cycleKey !== undefined ? patch.cycleKey : item.cycleKey,
         updatedAt: now,
       }
     }),
@@ -214,6 +319,7 @@ export function upsertGuestSystemTodo(
   input: {
     sourceKey: string
     cycleKey: string
+    category?: TodoCategory
     title: string
     dueAt: string | null
     completed: boolean
@@ -223,6 +329,7 @@ export function upsertGuestSystemTodo(
   const entry: GuestSystemTodo = {
     sourceKey: input.sourceKey,
     cycleKey: input.cycleKey,
+    category: input.category ?? inferSystemCategory(input.sourceKey),
     title: input.title,
     dueAt: input.dueAt,
     completed: input.completed,
@@ -232,29 +339,24 @@ export function upsertGuestSystemTodo(
   return { ...state, system: [...system, entry] }
 }
 
+export function deleteGuestSystemTodo(state: GuestTodoState, sourceKey: string): GuestTodoState {
+  return { ...state, system: state.system.filter((item) => item.sourceKey !== sourceKey) }
+}
+
 export function findGuestSystemTodo(
   state: GuestTodoState,
-  task: Pick<SystemTask, 'sourceKey' | 'cycleKey'>,
+  task: Pick<SystemTask, 'sourceKey'>,
 ): GuestSystemTodo | null {
-  return (
-    state.system.find(
-      (item) => item.sourceKey === task.sourceKey && item.cycleKey === task.cycleKey,
-    ) ?? null
-  )
+  return state.system.find((item) => item.sourceKey === task.sourceKey) ?? null
 }
 
 export function findServerSystemTodo(
   items: TodoItem[] | undefined,
-  task: Pick<SystemTask, 'sourceKey' | 'cycleKey'>,
+  task: Pick<SystemTask, 'sourceKey'>,
 ): TodoItem | null {
   if (!items) return null
   return (
-    items.find(
-      (item) =>
-        item.kind === 'system' &&
-        item.sourceKey === task.sourceKey &&
-        item.cycleKey === task.cycleKey,
-    ) ?? null
+    items.find((item) => item.kind === 'system' && item.sourceKey === task.sourceKey) ?? null
   )
 }
 
@@ -262,6 +364,9 @@ export function toGuestMergePayload(state: GuestTodoState): GuestMergePayload {
   return {
     custom: state.custom.map((item) => ({
       id: item.id,
+      category: item.category,
+      recurring: item.recurring,
+      cycleKey: item.cycleKey,
       title: item.title,
       note: item.note,
       completed: item.completed,
@@ -269,6 +374,7 @@ export function toGuestMergePayload(state: GuestTodoState): GuestMergePayload {
     system: state.system.map((item) => ({
       sourceKey: item.sourceKey,
       cycleKey: item.cycleKey,
+      category: item.category,
       title: item.title,
       dueAt: item.dueAt,
       completed: item.completed,
@@ -371,9 +477,7 @@ export function buildSystemTasks(worldState: WorldStateDto, t: TranslateFn): Sys
       cycleKey: world.weeklyReset,
       category: 'weekly',
       title: t('todos.system.nightwaveWeekly.title', { count: weeklyChallenges.length }),
-      subtitle: t('todos.system.nightwaveWeekly.subtitle', {
-        count: weeklyChallenges.length,
-      }),
+      subtitle: t('todos.system.nightwaveWeekly.subtitle', { count: weeklyChallenges.length }),
       dueAt: world.weeklyReset,
     })
   }
@@ -431,6 +535,7 @@ export function taskToSystemTodoInput(task: SystemTask, completed: boolean) {
   return {
     sourceKey: task.sourceKey,
     cycleKey: task.cycleKey,
+    category: task.category,
     title: task.title,
     dueAt: task.dueAt,
     completed,

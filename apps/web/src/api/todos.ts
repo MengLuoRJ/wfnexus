@@ -2,11 +2,14 @@ import { http } from '@/api/http'
 
 export type TodoRealm = 'global' | 'cn'
 export type TodoKind = 'system' | 'custom'
+export type TodoCategory = 'daily' | 'weekly' | 'limited'
 
 export interface TodoItem {
   id: string
   realm: TodoRealm
   kind: TodoKind
+  category: TodoCategory
+  recurring: boolean
   sourceKey: string | null
   cycleKey: string | null
   title: string
@@ -25,6 +28,9 @@ export interface TodosResponse {
 
 export interface CustomTodoInput {
   realm?: TodoRealm
+  category?: TodoCategory
+  recurring?: boolean
+  cycleKey?: string | null
   title: string
   note?: string | null
 }
@@ -33,12 +39,14 @@ export interface CustomTodoPatch {
   title?: string
   note?: string | null
   completed?: boolean
+  cycleKey?: string | null
 }
 
 export interface SystemTodoInput {
   realm?: TodoRealm
   sourceKey: string
   cycleKey: string
+  category?: TodoCategory
   title: string
   dueAt?: string | null
   completed: boolean
@@ -46,6 +54,9 @@ export interface SystemTodoInput {
 
 export interface GuestCustomMergeItem {
   id: string
+  category?: TodoCategory
+  recurring?: boolean
+  cycleKey?: string | null
   title: string
   note: string | null
   completed: boolean
@@ -54,6 +65,7 @@ export interface GuestCustomMergeItem {
 export interface GuestSystemMergeItem {
   sourceKey: string
   cycleKey: string
+  category?: TodoCategory
   title: string
   dueAt: string | null
   completed: boolean
@@ -86,6 +98,9 @@ export async function fetchTodos(realm: TodoRealm = 'global'): Promise<TodosResp
 export async function createCustomTodo(input: CustomTodoInput): Promise<{ todo: TodoItem }> {
   const response = await http.post<{ todo: TodoItem }>('/api/v1/todos', {
     realm: input.realm ?? 'global',
+    ...(input.category !== undefined ? { category: input.category } : {}),
+    ...(input.recurring !== undefined ? { recurring: input.recurring } : {}),
+    ...(input.cycleKey !== undefined ? { cycleKey: input.cycleKey } : {}),
     title: input.title,
     ...(input.note !== undefined ? { note: input.note } : {}),
   })
@@ -100,7 +115,7 @@ export async function updateCustomTodo(
   return response.data
 }
 
-export async function deleteCustomTodo(id: string): Promise<{ ok: true }> {
+export async function deleteTodo(id: string): Promise<{ ok: true }> {
   const response = await http.delete<{ ok: true }>(`/api/v1/todos/${id}`)
   return response.data
 }
@@ -110,6 +125,7 @@ export async function upsertSystemTodo(input: SystemTodoInput): Promise<{ todo: 
     realm: input.realm ?? 'global',
     sourceKey: input.sourceKey,
     cycleKey: input.cycleKey,
+    ...(input.category !== undefined ? { category: input.category } : {}),
     title: input.title,
     ...(input.dueAt !== undefined ? { dueAt: input.dueAt } : {}),
     completed: input.completed,

@@ -5,11 +5,16 @@ import {
   addGuestCustomTodo,
   buildSystemTasks,
   clearGuestTodos,
+  currentDailyCycleKey,
+  currentWeeklyCycleKey,
   deleteGuestCustomTodo,
+  deleteGuestSystemTodo,
   emptyGuestTodos,
   findGuestSystemTodo,
   groupSystemTasks,
   hasGuestTodos,
+  inferSystemCategory,
+  isCycleCompleted,
   loadGuestTodos,
   saveGuestTodos,
   sortCustomTodos,
@@ -327,10 +332,28 @@ describe('system task generation', () => {
     expect(sortie && taskToSystemTodoInput(sortie, true)).toEqual({
       sourceKey: 'sortie',
       cycleKey: `${activation}|${daily}`,
+      category: 'daily',
       title: 'todos.system.sortie.title',
       dueAt: daily,
       completed: true,
     })
+  })
+
+  it('infers categories and computes daily/weekly cycle keys', () => {
+    expect(inferSystemCategory('sortie')).toBe('daily')
+    expect(inferSystemCategory('archonHunt')).toBe('weekly')
+    expect(inferSystemCategory('archimedea.deep')).toBe('weekly')
+    expect(inferSystemCategory('voidTrader')).toBe('limited')
+    const wednesday = Date.parse('2026-12-23T12:00:00.000Z')
+    expect(currentDailyCycleKey(wednesday)).toBe('2026-12-24T00:00:00.000Z')
+    expect(currentWeeklyCycleKey(wednesday)).toBe('2026-12-28T00:00:00.000Z')
+    expect(currentWeeklyCycleKey(Date.parse('2026-12-28T00:00:01.000Z'))).toBe(
+      '2027-01-04T00:00:00.000Z',
+    )
+    expect(isCycleCompleted(true, 'a', 'a')).toBe(true)
+    expect(isCycleCompleted(true, 'a', 'b')).toBe(false)
+    expect(isCycleCompleted(false, null, null)).toBe(false)
+    expect(isCycleCompleted(true, null, null)).toBe(true)
   })
 })
 
@@ -344,6 +367,11 @@ describe('guest todo storage', () => {
       { title: '  Farm Axi A21  ', note: '  Hepit ' },
       '2026-12-22T12:00:00.000Z',
     )
+    expect(state.custom[0]).toMatchObject({
+      category: 'limited',
+      recurring: false,
+      cycleKey: null,
+    })
     saveGuestTodos(state, storage)
     expect(storage.getItem(GUEST_TODOS_STORAGE_KEY)).toBeTruthy()
     expect(loadGuestTodos(storage)).toEqual(state)
@@ -380,31 +408,83 @@ describe('guest todo storage', () => {
     state = updateGuestCustomTodo(state, id, { title: '   ' }, createdAt)
     expect(state.custom[0]?.title).toBe('First')
 
+    state = updateGuestCustomTodo(
+      state,
+      id,
+      { completed: true, cycleKey: '2026-12-23T00:00:00.000Z' },
+      createdAt,
+    )
+    expect(state.custom[0]).toMatchObject({
+      completed: true,
+      cycleKey: '2026-12-23T00:00:00.000Z',
+    })
+
+    const daily = addGuestCustomTodo(
+      emptyGuestTodos(),
+      {
+        title: 'Daily task',
+        category: 'daily',
+        recurring: true,
+        cycleKey: '2026-12-23T00:00:00.000Z',
+      },
+      createdAt,
+    )
+    expect(daily.custom[0]).toMatchObject({
+      category: 'daily',
+      recurring: true,
+      cycleKey: '2026-12-23T00:00:00.000Z',
+    })
+    const limited = addGuestCustomTodo(
+      emptyGuestTodos(),
+      { title: 'Limited', category: 'limited', recurring: true, cycleKey: 'ignored' },
+      createdAt,
+    )
+    expect(limited.custom[0]).toMatchObject({ recurring: false, cycleKey: null })
+
     state = deleteGuestCustomTodo(state, id)
     expect(state.custom).toEqual([])
     expect(hasGuestTodos(state)).toBe(false)
   })
 
-  it('auto-resets guest system completion when a new cycle arrives', () => {
+  it('keeps one guest system todo per source key and removes it on delete', () => {
     let state = emptyGuestTodos()
-    const task = { sourceKey: 'sortie', cycleKey: 'cycle-a', title: 'Sortie', dueAt: daily }
+    const task = {
+      sourceKey: 'sortie',
+      cycleKey: 'cycle-a',
+      category: 'daily' as const,
+      title: 'Sortie',
+      dueAt: daily,
+    }
     state = upsertGuestSystemTodo(state, { ...task, completed: true })
-    expect(findGuestSystemTodo(state, task)?.completed).toBe(true)
+    expect(findGuestSystemTodo(state, task)).toMatchObject({
+      category: 'daily',
+      cycleKey: 'cycle-a',
+      completed: true,
+    })
 
     state = upsertGuestSystemTodo(state, { ...task, cycleKey: 'cycle-b', completed: false })
-    expect(findGuestSystemTodo(state, { sourceKey: 'sortie', cycleKey: 'cycle-a' })).toBeNull()
-    expect(findGuestSystemTodo(state, { sourceKey: 'sortie', cycleKey: 'cycle-b' })?.completed).toBe(
-      false,
-    )
+    expect(findGuestSystemTodo(state, { sourceKey: 'sortie' })).toMatchObject({
+      cycleKey: 'cycle-b',
+      completed: false,
+    })
     expect(state.system).toHaveLength(1)
+    expect(
+      findGuestSystemTodo(state, { sourceKey: 'sortie' })?.category,
+    ).toBe('daily')
+
+    state = deleteGuestSystemTodo(state, 'sortie')
+    expect(state.system).toEqual([])
   })
 
-  it('builds a merge payload without local timestamps', () => {
+  it('builds a merge payload with categories, recurrence and cycle keys', () => {
     const timestamp = '2026-12-22T12:00:00.000Z'
     const state: GuestTodoState = {
       custom: [
         {
           id: 'id-1',
+          category: 'daily',
+          recurring: true,
+          cycleKey: '2026-12-23T00:00:00.000Z',
           title: 'Todo',
           note: null,
           completed: false,
@@ -416,6 +496,7 @@ describe('guest todo storage', () => {
         {
           sourceKey: 'sortie',
           cycleKey: 'cycle-a',
+          category: 'daily',
           title: 'Sortie',
           dueAt: daily,
           completed: true,
@@ -424,11 +505,22 @@ describe('guest todo storage', () => {
       ],
     }
     expect(toGuestMergePayload(state)).toEqual({
-      custom: [{ id: 'id-1', title: 'Todo', note: null, completed: false }],
+      custom: [
+        {
+          id: 'id-1',
+          category: 'daily',
+          recurring: true,
+          cycleKey: '2026-12-23T00:00:00.000Z',
+          title: 'Todo',
+          note: null,
+          completed: false,
+        },
+      ],
       system: [
         {
           sourceKey: 'sortie',
           cycleKey: 'cycle-a',
+          category: 'daily',
           title: 'Sortie',
           dueAt: daily,
           completed: true,

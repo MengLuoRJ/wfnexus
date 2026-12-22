@@ -8,11 +8,12 @@ import { useToast } from '@nuxt/ui/composables'
 import { sessionQueryOptions } from '@/api/auth'
 import {
   createCustomTodo,
-  deleteCustomTodo,
+  deleteTodo,
   mergeTodos,
   todosQueryKey,
   updateCustomTodo,
   upsertSystemTodo,
+  type TodoCategory,
   type TodoItem,
   type TodosResponse,
   type SystemTodoInput,
@@ -42,6 +43,7 @@ import {
 import { fetchWorldState, toWorldStateLang } from '@/api/worldstate'
 import CatalogImage from '@/components/CatalogImage.vue'
 import PlanningAddDialog from '@/components/PlanningAddDialog.vue'
+import PlanningTodoDialog from '@/components/PlanningTodoDialog.vue'
 import { useGuestCrafting } from '@/composables/useGuestCrafting'
 import { useGuestMaterials } from '@/composables/useGuestMaterials'
 import { useGuestTodos } from '@/composables/useGuestTodos'
@@ -74,10 +76,14 @@ import {
 import {
   addGuestCustomTodo,
   buildSystemTasks,
+  currentCycleKeyFor,
   deleteGuestCustomTodo,
-  groupSystemTasks,
+  deleteGuestSystemTodo,
   hasGuestTodos,
+  inferSystemCategory,
+  isCycleCompleted,
   sortCustomTodos,
+  SYSTEM_TASK_CATEGORIES,
   taskToSystemTodoInput,
   toGuestMergePayload,
   updateGuestCustomTodo,
@@ -135,7 +141,6 @@ const guestMaterials = useGuestMaterials()
 
 const {
   data: serverTodos,
-  isPending: todosPending,
   isError: todosError,
   isFetching: todosFetching,
   refetch: refetchTodos,
@@ -265,49 +270,227 @@ const translate: TranslateFn = (key, params) => t(key, params ?? {})
 const systemTasks = computed<SystemTask[]>(() =>
   worldData.value ? buildSystemTasks(worldData.value, translate) : [],
 )
-const groupedSystemTasks = computed(() => groupSystemTasks(systemTasks.value))
+const systemTaskBySource = computed(
+  () => new Map(systemTasks.value.map((task) => [task.sourceKey, task])),
+)
 
-const serverSystemMap = computed(() => {
-  const map = new Map<string, TodoItem>()
-  for (const item of serverTodos.value?.items ?? []) {
-    if (item.kind === 'system' && item.sourceKey && item.cycleKey) {
-      map.set(`${item.sourceKey}|${item.cycleKey}`, item)
+interface SystemTodoView {
+  kind: 'system'
+  id: string
+  sourceKey: string
+  category: TodoCategory
+  title: string
+  subtitle: string | null
+  dueAt: string | null
+  completed: boolean
+  expired: boolean
+  cycleKey: string
+  currentCycleKey: string
+  currentTask: SystemTask | null
+}
+
+interface CustomTodoView {
+  kind: 'custom'
+  id: string
+  category: TodoCategory
+  recurring: boolean
+  title: string
+  note: string | null
+  completed: boolean
+  createdAt: string
+  cycleKey: string | null
+  currentCycleKey: string | null
+}
+
+const dailyCycleKey = computed(() =>
+  currentCycleKeyFor(
+    'daily',
+    worldData.value?.world.dailyReset,
+    worldData.value?.world.weeklyReset,
+    serverNow.value,
+  ),
+)
+const weeklyCycleKey = computed(() =>
+  currentCycleKeyFor(
+    'weekly',
+    worldData.value?.world.dailyReset,
+    worldData.value?.world.weeklyReset,
+    serverNow.value,
+  ),
+)
+
+function currentCycleKeyForCategory(category: TodoCategory): string | null {
+  if (category === 'daily') return dailyCycleKey.value
+  if (category === 'weekly') return weeklyCycleKey.value
+  return null
+}
+
+const addedSystemRecords = computed<
+  Array<{
+    id: string
+    sourceKey: string
+    cycleKey: string
+    category: TodoCategory
+    title: string
+    dueAt: string | null
+    completed: boolean
+  }>
+>(() => {
+  if (user.value) {
+    return (serverTodos.value?.items ?? [])
+      .filter((item) => item.kind === 'system' && item.sourceKey)
+      .map((item) => ({
+        id: item.id,
+        sourceKey: item.sourceKey as string,
+        cycleKey: item.cycleKey ?? '',
+        category: item.category,
+        title: item.title,
+        dueAt: item.dueAt,
+        completed: item.completed,
+      }))
+  }
+  return guestTodos.state.value.system.map((item) => ({
+    id: `guest:${item.sourceKey}`,
+    sourceKey: item.sourceKey,
+    cycleKey: item.cycleKey,
+    category: item.category,
+    title: item.title,
+    dueAt: item.dueAt,
+    completed: item.completed,
+  }))
+})
+
+const systemTodoItems = computed<SystemTodoView[]>(() =>
+  addedSystemRecords.value.map((record) => {
+    const current = systemTaskBySource.value.get(record.sourceKey) ?? null
+    const category = current?.category ?? record.category ?? inferSystemCategory(record.sourceKey)
+    const fallbackCycle = currentCycleKeyForCategory(category)
+    const currentCycleKey =
+      current?.cycleKey ??
+      (category === 'limited' ? record.cycleKey : (fallbackCycle ?? record.cycleKey))
+    const dueAt = current?.dueAt ?? record.dueAt
+    return {
+      kind: 'system',
+      id: record.id,
+      sourceKey: record.sourceKey,
+      category,
+      title: current?.title ?? record.title,
+      subtitle: current?.subtitle ?? null,
+      dueAt,
+      completed: isCycleCompleted(record.completed, record.cycleKey, currentCycleKey),
+      expired:
+        category === 'limited' &&
+        Boolean(dueAt) &&
+        (remainingMs(dueAt, serverNow.value) ?? 0) <= 0,
+      cycleKey: record.cycleKey,
+      currentCycleKey,
+      currentTask: current,
     }
+  }),
+)
+
+const addedCustomRecords = computed<
+  Array<{
+    id: string
+    category: TodoCategory
+    recurring: boolean
+    cycleKey: string | null
+    title: string
+    note: string | null
+    completed: boolean
+    createdAt: string
+  }>
+>(() => {
+  if (user.value) {
+    return (serverTodos.value?.items ?? [])
+      .filter((item) => item.kind === 'custom')
+      .map((item) => ({
+        id: item.id,
+        category: item.category,
+        recurring: item.recurring,
+        cycleKey: item.cycleKey,
+        title: item.title,
+        note: item.note,
+        completed: item.completed,
+        createdAt: item.createdAt,
+      }))
   }
-  return map
-})
-const guestSystemMap = computed(() => {
-  const map = new Map<string, { completed: boolean }>()
-  for (const item of guestTodos.state.value.system) {
-    map.set(`${item.sourceKey}|${item.cycleKey}`, item)
-  }
-  return map
+  return guestTodos.state.value.custom.map((item) => ({
+    id: item.id,
+    category: item.category,
+    recurring: item.recurring,
+    cycleKey: item.cycleKey,
+    title: item.title,
+    note: item.note,
+    completed: item.completed,
+    createdAt: item.createdAt,
+  }))
 })
 
-function systemEntry(task: SystemTask): { completed: boolean } | undefined {
-  const key = `${task.sourceKey}|${task.cycleKey}`
-  return user.value ? serverSystemMap.value.get(key) : guestSystemMap.value.get(key)
+const customTodoItems = computed<CustomTodoView[]>(() => {
+  const items: CustomTodoView[] = []
+  for (const record of addedCustomRecords.value) {
+    const category = record.category ?? 'limited'
+    const currentCycleKey = currentCycleKeyForCategory(category)
+    if (category !== 'limited' && !record.recurring && record.cycleKey !== currentCycleKey) {
+      continue
+    }
+    items.push({
+      kind: 'custom',
+      id: record.id,
+      category,
+      recurring: record.recurring,
+      title: record.title,
+      note: record.note,
+      completed: isCycleCompleted(record.completed, record.cycleKey, currentCycleKey),
+      createdAt: record.createdAt,
+      cycleKey: record.cycleKey,
+      currentCycleKey,
+    })
+  }
+  return sortCustomTodos(items)
+})
+
+const todoGroups = computed(() =>
+  SYSTEM_TASK_CATEGORIES.map((category) => {
+    const system = systemTodoItems.value.filter((item) => item.category === category)
+    const custom = customTodoItems.value.filter((item) => item.category === category)
+    const done =
+      system.filter((item) => item.completed).length +
+      custom.filter((item) => item.completed).length
+    return { category, system, custom, done, total: system.length + custom.length }
+  }),
+)
+
+const addedSystemSourceKeys = computed(() => addedSystemRecords.value.map((record) => record.sourceKey))
+
+const todoAddOpen = ref(false)
+const todoAddCategory = ref<TodoCategory>('daily')
+const addingSystemSourceKey = ref<string | null>(null)
+const addingCustomTodo = ref(false)
+
+function openTodoAdd(category: TodoCategory = 'daily') {
+  todoAddCategory.value = category
+  todoAddOpen.value = true
 }
 
-function isSystemCompleted(task: SystemTask): boolean {
-  return systemEntry(task)?.completed ?? false
-}
-
-function isSystemTracked(task: SystemTask): boolean {
-  return systemEntry(task) !== undefined
+function progressLabel(category: TodoCategory, done: number, total: number): string {
+  if (category === 'daily') return t('planning.todo.progressDaily', { done, total })
+  if (category === 'weekly') return t('planning.todo.progressWeekly', { done, total })
+  return t('planning.todo.progressLimited', { done, total })
 }
 
 const pendingSystemKeys = ref<Set<string>>(new Set())
 const systemError = ref('')
 
-function isSystemPending(task: SystemTask): boolean {
-  return pendingSystemKeys.value.has(task.sourceKey)
+function isSystemPending(sourceKey: string): boolean {
+  return pendingSystemKeys.value.has(sourceKey)
 }
 
-function setSystemPending(task: SystemTask, pending: boolean) {
+function setSystemPending(sourceKey: string, pending: boolean) {
   const next = new Set(pendingSystemKeys.value)
-  if (pending) next.add(task.sourceKey)
-  else next.delete(task.sourceKey)
+  if (pending) next.add(sourceKey)
+  else next.delete(sourceKey)
   pendingSystemKeys.value = next
 }
 
@@ -323,40 +506,6 @@ function setCustomPending(id: string, pending: boolean) {
   else next.delete(id)
   pendingCustomIds.value = next
 }
-
-const pendingSystemCount = computed(
-  () => systemTasks.value.filter((task) => !isSystemCompleted(task)).length,
-)
-const completedSystemCount = computed(
-  () => systemTasks.value.filter((task) => isSystemCompleted(task)).length,
-)
-
-const customTodos = computed<TodoItem[]>(() => {
-  if (user.value) {
-    return sortCustomTodos(
-      (serverTodos.value?.items ?? []).filter((item) => item.kind === 'custom'),
-    )
-  }
-  return sortCustomTodos(
-    guestTodos.state.value.custom.map((item) => ({
-      id: item.id,
-      realm: 'global' as const,
-      kind: 'custom' as const,
-      sourceKey: null,
-      cycleKey: null,
-      title: item.title,
-      note: item.note,
-      dueAt: null,
-      completed: item.completed,
-      createdAt: item.createdAt,
-      updatedAt: item.updatedAt,
-    })),
-  )
-})
-
-const pendingCustomCount = computed(
-  () => customTodos.value.filter((todo) => !todo.completed).length,
-)
 
 const serverTodosQueryKey = computed(() =>
   todosQueryKey('global', userId.value || 'anonymous'),
@@ -388,16 +537,48 @@ function removeServerTodoFromCache(id: string) {
   })
 }
 
-async function handleToggleSystem(task: SystemTask, completed: boolean) {
-  if (isSystemPending(task)) return
+async function handleAddSystemTask(task: SystemTask) {
+  if (addingSystemSourceKey.value || addedSystemSourceKeys.value.includes(task.sourceKey)) return
+  addingSystemSourceKey.value = task.sourceKey
   systemError.value = ''
+  try {
+    if (user.value) {
+      const input: SystemTodoInput = { ...taskToSystemTodoInput(task, false), realm: 'global' }
+      const result = await upsertSystemTodo(input)
+      upsertServerTodoCache(result.todo)
+      await queryClient.invalidateQueries({ queryKey: ['todos'] })
+    } else {
+      guestTodos.replace(
+        upsertGuestSystemTodo(guestTodos.state.value, taskToSystemTodoInput(task, false)),
+      )
+    }
+  } catch {
+    systemError.value = t('todos.errors.saveFailed')
+    toast.add({
+      title: t('todos.errors.saveFailed'),
+      color: 'error',
+      icon: 'i-lucide-circle-alert',
+    })
+  } finally {
+    addingSystemSourceKey.value = null
+  }
+}
+
+async function handleToggleSystemItem(item: SystemTodoView, completed: boolean) {
+  if (isSystemPending(item.sourceKey)) return
+  systemError.value = ''
+  const task: SystemTask = {
+    sourceKey: item.sourceKey,
+    cycleKey: item.currentCycleKey,
+    category: item.category,
+    title: item.title,
+    subtitle: item.subtitle,
+    dueAt: item.dueAt,
+  }
   if (user.value) {
-    setSystemPending(task, true)
+    setSystemPending(item.sourceKey, true)
     try {
-      const input: SystemTodoInput = {
-        ...taskToSystemTodoInput(task, completed),
-        realm: 'global',
-      }
+      const input: SystemTodoInput = { ...taskToSystemTodoInput(task, completed), realm: 'global' }
       const result = await upsertSystemTodo(input)
       upsertServerTodoCache(result.todo)
       await queryClient.invalidateQueries({ queryKey: ['todos'] })
@@ -409,7 +590,7 @@ async function handleToggleSystem(task: SystemTask, completed: boolean) {
         icon: 'i-lucide-circle-alert',
       })
     } finally {
-      setSystemPending(task, false)
+      setSystemPending(item.sourceKey, false)
     }
     return
   }
@@ -418,55 +599,78 @@ async function handleToggleSystem(task: SystemTask, completed: boolean) {
   )
 }
 
-const newTitle = ref('')
-const newNote = ref('')
-const addError = ref('')
-const adding = ref(false)
-
-async function handleAddCustom() {
-  addError.value = ''
-  const title = newTitle.value.trim()
-  const note = newNote.value.trim()
-  if (!title) {
-    addError.value = t('todos.errors.titleRequired')
-    return
-  }
-  if (adding.value) return
+async function handleRemoveSystemItem(item: SystemTodoView) {
+  if (isSystemPending(item.sourceKey)) return
   if (user.value) {
-    adding.value = true
+    setSystemPending(item.sourceKey, true)
     try {
-      const result = await createCustomTodo({
-        realm: 'global',
-        title,
-        note: note || null,
-      })
-      upsertServerTodoCache(result.todo)
-      newTitle.value = ''
-      newNote.value = ''
+      await deleteTodo(item.id)
+      removeServerTodoFromCache(item.id)
       await queryClient.invalidateQueries({ queryKey: ['todos'] })
     } catch {
-      addError.value = t('todos.errors.saveFailed')
       toast.add({
-        title: t('todos.errors.saveFailed'),
+        title: t('todos.errors.deleteFailed'),
         color: 'error',
         icon: 'i-lucide-circle-alert',
       })
     } finally {
-      adding.value = false
+      setSystemPending(item.sourceKey, false)
     }
     return
   }
-  guestTodos.replace(addGuestCustomTodo(guestTodos.state.value, { title, note: note || null }))
-  newTitle.value = ''
-  newNote.value = ''
+  guestTodos.replace(deleteGuestSystemTodo(guestTodos.state.value, item.sourceKey))
 }
 
-async function handleToggleCustom(todo: TodoItem, completed: boolean) {
+async function handleAddCustomTodo(input: {
+  category: TodoCategory
+  recurring: boolean
+  title: string
+  note: string | null
+}) {
+  if (addingCustomTodo.value) return
+  addingCustomTodo.value = true
+  const cycleKey = currentCycleKeyForCategory(input.category)
+  try {
+    if (user.value) {
+      const result = await createCustomTodo({
+        realm: 'global',
+        category: input.category,
+        recurring: input.recurring,
+        cycleKey,
+        title: input.title,
+        note: input.note,
+      })
+      upsertServerTodoCache(result.todo)
+      await queryClient.invalidateQueries({ queryKey: ['todos'] })
+    } else {
+      guestTodos.replace(
+        addGuestCustomTodo(guestTodos.state.value, {
+          ...input,
+          cycleKey,
+        }),
+      )
+    }
+  } catch {
+    toast.add({
+      title: t('todos.errors.saveFailed'),
+      color: 'error',
+      icon: 'i-lucide-circle-alert',
+    })
+  } finally {
+    addingCustomTodo.value = false
+  }
+}
+
+async function handleToggleCustom(todo: CustomTodoView, completed: boolean) {
   if (isCustomPending(todo.id)) return
+  const patch = {
+    completed,
+    cycleKey: todo.category === 'limited' ? null : todo.currentCycleKey,
+  }
   if (user.value) {
     setCustomPending(todo.id, true)
     try {
-      const result = await updateCustomTodo(todo.id, { completed })
+      const result = await updateCustomTodo(todo.id, patch)
       upsertServerTodoCache(result.todo)
       await queryClient.invalidateQueries({ queryKey: ['todos'] })
     } catch {
@@ -480,7 +684,7 @@ async function handleToggleCustom(todo: TodoItem, completed: boolean) {
     }
     return
   }
-  guestTodos.replace(updateGuestCustomTodo(guestTodos.state.value, todo.id, { completed }))
+  guestTodos.replace(updateGuestCustomTodo(guestTodos.state.value, todo.id, patch))
 }
 
 const editingId = ref<string | null>(null)
@@ -488,7 +692,7 @@ const editTitle = ref('')
 const editNote = ref('')
 const editError = ref('')
 
-function startEdit(todo: TodoItem) {
+function startEdit(todo: CustomTodoView) {
   editingId.value = todo.id
   editTitle.value = todo.title
   editNote.value = todo.note ?? ''
@@ -500,7 +704,7 @@ function cancelEdit() {
   editError.value = ''
 }
 
-async function handleSaveEdit(todo: TodoItem) {
+async function handleSaveEdit(todo: CustomTodoView) {
   const title = editTitle.value.trim()
   const note = editNote.value.trim()
   if (!title) {
@@ -535,12 +739,12 @@ async function handleSaveEdit(todo: TodoItem) {
   editError.value = ''
 }
 
-async function handleDeleteCustom(todo: TodoItem) {
+async function handleDeleteCustom(todo: CustomTodoView) {
   if (isCustomPending(todo.id)) return
   if (user.value) {
     setCustomPending(todo.id, true)
     try {
-      await deleteCustomTodo(todo.id)
+      await deleteTodo(todo.id)
       removeServerTodoFromCache(todo.id)
       if (editingId.value === todo.id) editingId.value = null
       await queryClient.invalidateQueries({ queryKey: ['todos'] })
@@ -1257,42 +1461,22 @@ async function refreshAll() {
         :class="activeTab === 'todos' ? '' : 'hidden lg:block'"
         data-testid="planning-todos-section"
       >
-        <div>
-          <h2 class="text-lg font-semibold text-highlighted">{{ t('planning.sections.todosTitle') }}</h2>
-          <p class="mt-1 text-sm text-muted">{{ t('planning.sections.todosDescription') }}</p>
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-semibold text-highlighted">{{ t('planning.sections.todosTitle') }}</h2>
+            <p class="mt-1 text-sm text-muted">{{ t('planning.sections.todosDescription') }}</p>
+          </div>
+          <UButton
+            icon="i-lucide-plus"
+            size="sm"
+            data-testid="planning-todo-add-button"
+            @click="openTodoAdd('daily')"
+          >
+            {{ t('planning.todo.addButton') }}
+          </UButton>
         </div>
 
-        <div class="grid gap-3 sm:grid-cols-3">
-          <div class="rounded-2xl border border-default bg-elevated/30 p-4">
-            <div class="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted">
-              <UIcon name="i-lucide-calendar-clock" class="size-4 text-primary" />
-              {{ t('todos.stats.pendingSystem') }}
-            </div>
-            <p class="mt-2 text-2xl font-semibold tabular-nums text-highlighted" data-testid="planning-pending-system">
-              {{ pendingSystemCount }}
-            </p>
-          </div>
-          <div class="rounded-2xl border border-default bg-elevated/30 p-4">
-            <div class="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted">
-              <UIcon name="i-lucide-list-todo" class="size-4 text-info" />
-              {{ t('todos.stats.pendingCustom') }}
-            </div>
-            <p class="mt-2 text-2xl font-semibold tabular-nums text-highlighted" data-testid="planning-pending-custom">
-              {{ pendingCustomCount }}
-            </p>
-          </div>
-          <div class="rounded-2xl border border-default bg-elevated/30 p-4">
-            <div class="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted">
-              <UIcon name="i-lucide-circle-check-big" class="size-4 text-success" />
-              {{ t('todos.stats.completedSystem') }}
-            </div>
-            <p class="mt-2 text-2xl font-semibold tabular-nums text-highlighted" data-testid="planning-completed-system">
-              {{ completedSystemCount }}
-            </p>
-          </div>
-        </div>
-
-        <div class="space-y-3" data-testid="planning-system-section">
+        <div class="space-y-3" data-testid="planning-todo-section">
           <UCard v-if="worldPending && !worldData">
             <div class="space-y-3" data-testid="planning-system-loading">
               <p class="text-sm text-muted">{{ t('todos.system.worldStateLoading') }}</p>
@@ -1316,18 +1500,20 @@ async function refreshAll() {
           </UCard>
 
           <template v-else-if="worldData">
+            <UAlert
+              v-if="todosError && !serverTodos"
+              color="error"
+              variant="subtle"
+              icon="i-lucide-circle-alert"
+              :title="t('todos.errors.loadFailed')"
+              :description="t('todos.loadFailedDescription')"
+            />
             <p v-if="systemError" class="text-sm text-error" data-testid="planning-system-inline-error">
               {{ systemError }}
             </p>
-            <p
-              v-if="!groupedSystemTasks.length"
-              class="rounded-2xl border border-dashed border-default p-5 text-sm text-muted"
-              data-testid="planning-system-empty"
-            >
-              {{ t('todos.system.empty') }}
-            </p>
+
             <UCard
-              v-for="group in groupedSystemTasks"
+              v-for="group in todoGroups"
               :key="group.category"
               :data-testid="`todo-group-${group.category}`"
             >
@@ -1361,60 +1547,201 @@ async function refreshAll() {
                       {{ t('planning.weekBadge') }}
                     </UBadge>
                   </div>
-                  <UBadge color="neutral" variant="soft" size="sm">
-                    {{ t('todos.system.groupCount', { count: group.tasks.length }) }}
-                  </UBadge>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <UBadge
+                      color="neutral"
+                      variant="soft"
+                      size="sm"
+                      :data-testid="`todo-progress-${group.category}`"
+                    >
+                      {{ progressLabel(group.category, group.done, group.total) }}
+                    </UBadge>
+                    <UButton
+                      size="xs"
+                      variant="outline"
+                      color="neutral"
+                      icon="i-lucide-plus"
+                      :data-testid="`todo-add-${group.category}`"
+                      @click="openTodoAdd(group.category)"
+                    >
+                      {{ t('planning.todo.add') }}
+                    </UButton>
+                  </div>
                 </div>
               </template>
-              <ul class="divide-y divide-default">
+
+              <div
+                v-if="group.total === 0"
+                class="rounded-xl border border-dashed border-default p-4 text-center text-sm text-muted"
+                :data-testid="`todo-empty-${group.category}`"
+              >
+                {{ t(`planning.todo.empty.${group.category}`) }}
+              </div>
+              <ul v-else class="divide-y divide-default">
                 <li
-                  v-for="task in group.tasks"
-                  :key="`${task.sourceKey}-${task.cycleKey}`"
+                  v-for="item in group.system"
+                  :key="`system-${item.sourceKey}`"
                   class="flex items-start gap-3 py-3 first:pt-0 last:pb-0"
-                  :data-testid="`todo-system-${task.sourceKey}`"
+                  :data-testid="`todo-system-${item.sourceKey}`"
                 >
                   <UCheckbox
                     class="mt-0.5"
-                    :model-value="isSystemCompleted(task)"
-                    :disabled="isSystemPending(task)"
-                    :aria-label="task.title"
-                    :data-testid="`todo-check-${task.sourceKey}`"
-                    @update:model-value="(value) => handleToggleSystem(task, Boolean(value))"
+                    :model-value="item.completed"
+                    :disabled="isSystemPending(item.sourceKey)"
+                    :aria-label="item.title"
+                    :data-testid="`todo-check-${item.sourceKey}`"
+                    @update:model-value="(value) => handleToggleSystemItem(item, Boolean(value))"
                   />
                   <div class="min-w-0 flex-1">
                     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span
                         class="text-sm font-medium"
-                        :class="
-                          isSystemCompleted(task)
-                            ? 'text-muted line-through'
-                            : 'text-highlighted'
-                        "
+                        :class="item.completed ? 'text-muted line-through' : 'text-highlighted'"
                       >
-                        {{ task.title }}
+                        {{ item.title }}
                       </span>
-                      <UBadge
-                        v-if="isSystemTracked(task)"
-                        color="primary"
-                        variant="soft"
-                        size="xs"
-                      >
-                        {{ t('todos.trackedBadge') }}
+                      <UBadge color="primary" variant="soft" size="xs">
+                        {{ t('planning.todo.systemBadge') }}
                       </UBadge>
                     </div>
-                    <p v-if="task.subtitle" class="mt-0.5 text-xs leading-5 text-muted">
-                      {{ task.subtitle }}
+                    <p v-if="item.subtitle" class="mt-0.5 text-xs leading-5 text-muted">
+                      {{ item.subtitle }}
                     </p>
                   </div>
                   <UBadge
-                    v-if="task.dueAt"
-                    :color="dueBadgeColor(task.dueAt)"
+                    v-if="item.expired"
+                    color="neutral"
+                    variant="soft"
+                    size="sm"
+                    class="shrink-0"
+                    :data-testid="`todo-ended-${item.sourceKey}`"
+                  >
+                    {{ t('worldstate.ended') }}
+                  </UBadge>
+                  <UBadge
+                    v-else-if="item.dueAt"
+                    :color="dueBadgeColor(item.dueAt)"
                     variant="soft"
                     size="sm"
                     class="shrink-0 tabular-nums"
                   >
-                    {{ dueLabel(task.dueAt) }}
+                    {{ dueLabel(item.dueAt) }}
                   </UBadge>
+                  <UButton
+                    variant="ghost"
+                    color="error"
+                    size="xs"
+                    icon="i-lucide-trash-2"
+                    :aria-label="t('planning.todo.removeSystem')"
+                    :disabled="isSystemPending(item.sourceKey)"
+                    :data-testid="`todo-system-delete-${item.sourceKey}`"
+                    @click="handleRemoveSystemItem(item)"
+                  />
+                </li>
+                <li
+                  v-for="todo in group.custom"
+                  :key="`custom-${todo.id}`"
+                  class="py-3 first:pt-0 last:pb-0"
+                  :data-testid="`todo-custom-${todo.id}`"
+                >
+                  <div v-if="editingId === todo.id" class="space-y-2">
+                    <div class="grid gap-2 sm:grid-cols-[1.2fr_1fr]">
+                      <UInput
+                        v-model="editTitle"
+                        :aria-label="t('todos.custom.titleLabel')"
+                        maxlength="120"
+                        class="w-full"
+                        data-testid="todo-edit-title"
+                      />
+                      <UInput
+                        v-model="editNote"
+                        :aria-label="t('todos.custom.noteLabel')"
+                        :placeholder="t('todos.custom.notePlaceholder')"
+                        maxlength="2000"
+                        class="w-full"
+                        data-testid="todo-edit-note"
+                      />
+                    </div>
+                    <p v-if="editError" class="text-xs text-error">{{ editError }}</p>
+                    <div class="flex flex-wrap gap-2">
+                      <UButton
+                        size="xs"
+                        icon="i-lucide-check"
+                        :loading="isCustomPending(todo.id)"
+                        data-testid="todo-edit-save"
+                        @click="handleSaveEdit(todo)"
+                      >
+                        {{ t('todos.custom.save') }}
+                      </UButton>
+                      <UButton
+                        size="xs"
+                        variant="ghost"
+                        color="neutral"
+                        :disabled="isCustomPending(todo.id)"
+                        data-testid="todo-edit-cancel"
+                        @click="cancelEdit"
+                      >
+                        {{ t('todos.custom.cancel') }}
+                      </UButton>
+                    </div>
+                  </div>
+                  <div v-else class="flex items-start gap-3">
+                    <UCheckbox
+                      class="mt-0.5"
+                      :model-value="todo.completed"
+                      :disabled="isCustomPending(todo.id)"
+                      :aria-label="todo.title"
+                      :data-testid="`todo-custom-check-${todo.id}`"
+                      @update:model-value="(value) => handleToggleCustom(todo, Boolean(value))"
+                    />
+                    <div class="min-w-0 flex-1">
+                      <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <p
+                          class="text-sm font-medium"
+                          :class="todo.completed ? 'text-muted line-through' : 'text-highlighted'"
+                        >
+                          {{ todo.title }}
+                        </p>
+                        <UBadge
+                          v-if="todo.category !== 'limited'"
+                          color="neutral"
+                          variant="soft"
+                          size="xs"
+                          :data-testid="`todo-repeat-${todo.id}`"
+                        >
+                          {{
+                            todo.recurring
+                              ? t('planning.todo.recurringBadge')
+                              : t('planning.todo.singleBadge')
+                          }}
+                        </UBadge>
+                      </div>
+                      <p v-if="todo.note" class="mt-0.5 text-xs leading-5 text-muted">
+                        {{ todo.note }}
+                      </p>
+                      <p class="mt-0.5 text-[11px] text-muted">{{ formatCreated(todo.createdAt) }}</p>
+                    </div>
+                    <div class="flex shrink-0 items-center gap-1">
+                      <UButton
+                        variant="ghost"
+                        color="neutral"
+                        size="xs"
+                        icon="i-lucide-pencil"
+                        :aria-label="t('todos.custom.edit')"
+                        :disabled="isCustomPending(todo.id)"
+                        @click="startEdit(todo)"
+                      />
+                      <UButton
+                        variant="ghost"
+                        color="error"
+                        size="xs"
+                        icon="i-lucide-trash-2"
+                        :aria-label="t('todos.custom.delete')"
+                        :disabled="isCustomPending(todo.id)"
+                        @click="handleDeleteCustom(todo)"
+                      />
+                    </div>
+                  </div>
                 </li>
               </ul>
             </UCard>
@@ -1424,166 +1751,6 @@ async function refreshAll() {
           </template>
         </div>
 
-        <div class="space-y-3" data-testid="planning-custom-section">
-          <div>
-            <h3 class="font-semibold text-highlighted">{{ t('todos.sections.customTitle') }}</h3>
-            <p class="mt-1 text-sm text-muted">{{ t('todos.sections.customDescription') }}</p>
-          </div>
-
-          <UCard>
-            <form class="space-y-2" novalidate @submit.prevent="handleAddCustom">
-              <div class="grid gap-2 sm:grid-cols-[1.2fr_1fr_auto]">
-                <UInput
-                  v-model="newTitle"
-                  :placeholder="t('todos.custom.titlePlaceholder')"
-                  :aria-label="t('todos.custom.titleLabel')"
-                  maxlength="120"
-                  class="w-full"
-                  data-testid="todo-custom-title"
-                />
-                <UInput
-                  v-model="newNote"
-                  :placeholder="t('todos.custom.notePlaceholder')"
-                  :aria-label="t('todos.custom.noteLabel')"
-                  maxlength="2000"
-                  class="w-full"
-                  data-testid="todo-custom-note"
-                />
-                <UButton
-                  type="submit"
-                  icon="i-lucide-plus"
-                  :loading="adding"
-                  data-testid="todo-custom-add"
-                >
-                  {{ t('todos.custom.add') }}
-                </UButton>
-              </div>
-              <p v-if="addError" class="text-xs text-error" data-testid="todo-custom-error">
-                {{ addError }}
-              </p>
-            </form>
-
-            <div v-if="todosError && !serverTodos" class="mt-4">
-              <UAlert
-                color="error"
-                variant="subtle"
-                icon="i-lucide-circle-alert"
-                :title="t('todos.errors.loadFailed')"
-                :description="t('todos.loadFailedDescription')"
-              />
-            </div>
-
-            <div
-              v-else-if="user && todosPending && !serverTodos"
-              class="mt-4 space-y-2"
-              data-testid="planning-custom-loading"
-            >
-              <div v-for="index in 2" :key="index" class="h-14 animate-pulse rounded-xl bg-elevated" />
-            </div>
-
-            <ul v-else-if="customTodos.length" class="mt-4 divide-y divide-default border-t border-default">
-              <li
-                v-for="todo in customTodos"
-                :key="todo.id"
-                class="py-3 first:pt-4 last:pb-0"
-                :data-testid="`todo-custom-${todo.id}`"
-              >
-                <div v-if="editingId === todo.id" class="space-y-2">
-                  <div class="grid gap-2 sm:grid-cols-[1.2fr_1fr]">
-                    <UInput
-                      v-model="editTitle"
-                      :aria-label="t('todos.custom.titleLabel')"
-                      maxlength="120"
-                      class="w-full"
-                      data-testid="todo-edit-title"
-                    />
-                    <UInput
-                      v-model="editNote"
-                      :aria-label="t('todos.custom.noteLabel')"
-                      :placeholder="t('todos.custom.notePlaceholder')"
-                      maxlength="2000"
-                      class="w-full"
-                      data-testid="todo-edit-note"
-                    />
-                  </div>
-                  <p v-if="editError" class="text-xs text-error">{{ editError }}</p>
-                  <div class="flex flex-wrap gap-2">
-                    <UButton
-                      size="xs"
-                      icon="i-lucide-check"
-                      :loading="isCustomPending(todo.id)"
-                      data-testid="todo-edit-save"
-                      @click="handleSaveEdit(todo)"
-                    >
-                      {{ t('todos.custom.save') }}
-                    </UButton>
-                    <UButton
-                      size="xs"
-                      variant="ghost"
-                      color="neutral"
-                      :disabled="isCustomPending(todo.id)"
-                      data-testid="todo-edit-cancel"
-                      @click="cancelEdit"
-                    >
-                      {{ t('todos.custom.cancel') }}
-                    </UButton>
-                  </div>
-                </div>
-                <div v-else class="flex items-start gap-3">
-                  <UCheckbox
-                    class="mt-0.5"
-                    :model-value="todo.completed"
-                    :disabled="isCustomPending(todo.id)"
-                    :aria-label="todo.title"
-                    :data-testid="`todo-custom-check-${todo.id}`"
-                    @update:model-value="(value) => handleToggleCustom(todo, Boolean(value))"
-                  />
-                  <div class="min-w-0 flex-1">
-                    <p
-                      class="text-sm font-medium"
-                      :class="todo.completed ? 'text-muted line-through' : 'text-highlighted'"
-                    >
-                      {{ todo.title }}
-                    </p>
-                    <p v-if="todo.note" class="mt-0.5 text-xs leading-5 text-muted">
-                      {{ todo.note }}
-                    </p>
-                    <p class="mt-0.5 text-[11px] text-muted">{{ formatCreated(todo.createdAt) }}</p>
-                  </div>
-                  <div class="flex shrink-0 items-center gap-1">
-                    <UButton
-                      variant="ghost"
-                      color="neutral"
-                      size="xs"
-                      icon="i-lucide-pencil"
-                      :aria-label="t('todos.custom.edit')"
-                      :disabled="isCustomPending(todo.id)"
-                      @click="startEdit(todo)"
-                    />
-                    <UButton
-                      variant="ghost"
-                      color="error"
-                      size="xs"
-                      icon="i-lucide-trash-2"
-                      :aria-label="t('todos.custom.delete')"
-                      :disabled="isCustomPending(todo.id)"
-                      @click="handleDeleteCustom(todo)"
-                    />
-                  </div>
-                </div>
-              </li>
-            </ul>
-
-            <div
-              v-else
-              class="mt-4 rounded-xl border border-dashed border-default p-5 text-center"
-              data-testid="planning-custom-empty"
-            >
-              <p class="text-sm font-medium text-highlighted">{{ t('todos.custom.emptyTitle') }}</p>
-              <p class="mt-1 text-xs text-muted">{{ t('todos.custom.emptyDescription') }}</p>
-            </div>
-          </UCard>
-        </div>
       </section>
 
       <section
@@ -2023,6 +2190,7 @@ async function refreshAll() {
                 </p>
               </div>
             </div>
+            <p class="text-xs text-muted">{{ t('crafting.calculator.summaryHint') }}</p>
 
             <div>
               <h4 class="text-sm font-semibold text-highlighted">
@@ -2037,7 +2205,15 @@ async function refreshAll() {
                   :key="material.uniqueName"
                   class="flex items-center justify-between gap-3 rounded-lg border border-default px-3 py-2 text-sm"
                 >
-                  <span class="min-w-0 break-words text-toned">{{ material.name }}</span>
+                  <span class="flex min-w-0 items-center gap-2">
+                    <CatalogImage
+                      :src="material.imageUrl"
+                      :alt="material.name"
+                      class="size-8 shrink-0"
+                      icon="i-lucide-box"
+                    />
+                    <span class="min-w-0 break-words text-toned">{{ material.name }}</span>
+                  </span>
                   <span class="shrink-0 font-mono text-xs tabular-nums text-highlighted">
                     ×{{ formatNumber(material.count) }}
                   </span>
@@ -2064,5 +2240,15 @@ async function refreshAll() {
     </div>
 
     <PlanningAddDialog v-model:open="addOpen" :initial-tab="addInitialTab" />
+    <PlanningTodoDialog
+      v-model:open="todoAddOpen"
+      :initial-category="todoAddCategory"
+      :system-tasks="systemTasks"
+      :added-source-keys="addedSystemSourceKeys"
+      :adding-source-key="addingSystemSourceKey"
+      :adding-custom="addingCustomTodo"
+      @add-system="handleAddSystemTask"
+      @add-custom="handleAddCustomTodo"
+    />
   </div>
 </template>

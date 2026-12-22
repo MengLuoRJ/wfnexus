@@ -1,0 +1,319 @@
+import { http } from '@/api/http'
+import type { AppLocale } from '@/lib/locale'
+
+export type WorldStateLang = 'zh-CN' | 'en'
+export type WorldStateRealm = 'global' | 'cn'
+export type WorldStatePlatform = 'pc'
+
+export type BountyHubId =
+  | 'cetus'
+  | 'solaris'
+  | 'entrati'
+  | 'zariman'
+  | 'entratiLab'
+  | 'hex'
+  | 'fornaxCasino'
+  | 'fornaxDocks'
+  | 'fornaxJunkyard'
+
+export interface WorldStateMeta {
+  schemaVersion: 1
+  realm: WorldStateRealm
+  platform: WorldStatePlatform
+  lang: WorldStateLang
+  generatedAt: string
+  expiresAt: string
+  stale: boolean
+  serverTime: string
+  source: 'upstream' | 'stale-cache'
+}
+
+export interface WorldClock {
+  time: string
+  buildLabel: string
+  dailyReset: string
+  weeklyReset: string
+}
+
+export interface Cycle {
+  id: string
+  state: string
+  activation: string
+  expiry: string
+  isDay?: boolean
+  isWarm?: boolean
+  isCorpus?: boolean
+}
+
+export interface DuviriChoice {
+  category: string
+  categoryKey: string
+  choices: string[]
+}
+
+export interface DuviriCycle extends Cycle {
+  choices: DuviriChoice[]
+}
+
+export interface WorldCycles {
+  earth: Cycle
+  cetus: Cycle
+  vallis: Cycle
+  cambion: Cycle
+  zariman: Cycle
+  duviri: DuviriCycle
+}
+
+export interface SortieMission {
+  node: string
+  nodeKey: string
+  missionType: string
+  missionTypeKey: string
+  modifier?: string
+  modifierDescription?: string
+}
+
+export interface Sortie {
+  id: string
+  activation: string
+  expiry: string
+  rewardPool: string
+  boss: string | null
+  faction: string
+  factionKey: string
+  missions: SortieMission[]
+}
+
+export interface Arbitration {
+  nodeKey: string
+  node: string
+  missionType: string
+  faction: string
+  activation: string
+  expiry: string
+}
+
+export interface BountyJob {
+  id: string
+  name: string
+  description: string | null
+  minLevel: number
+  maxLevel: number
+  expiry: string
+  jobType?: string
+  nodeKey?: string
+  nodeName?: string
+  nodeMissionType?: string
+  challengeKey?: string
+  allyName?: string | null
+  steelPathBonus?: number
+  isVault?: boolean
+  locationTag?: string | null
+}
+
+export interface BountyGroup {
+  hubId: BountyHubId
+  kind: 'official' | 'generated'
+  activation: string | null
+  expiry: string
+  jobs: BountyJob[]
+}
+
+export interface VoidTrader {
+  id: string
+  character: string
+  location: string
+  activation: string
+  expiry: string
+  active: boolean
+}
+
+export interface DarvoDeal {
+  id: string
+  item: string
+  uniqueName: string
+  activation: string
+  expiry: string
+  originalPrice: number
+  salePrice: number
+  discount: number
+  total: number
+  sold: number
+  remaining: number
+}
+
+export interface NightwaveChallenge {
+  id: string
+  title: string
+  description: string
+  reputation: number
+  isDaily: boolean
+  isElite: boolean
+  isPermanent: boolean
+  activation: string | null
+  expiry: string | null
+}
+
+export interface Nightwave {
+  id: string
+  season: number | null
+  tag: string | null
+  phase: number | null
+  activeChallenges: NightwaveChallenge[]
+}
+
+export interface SteelPathReward {
+  name: string
+  cost: number
+}
+
+export interface IncursionNode {
+  nodeKey: string
+  nodeName: string
+  missionType: string
+}
+
+export interface Incursions {
+  activation: string
+  expiry: string
+  nodes: IncursionNode[]
+}
+
+export interface SteelPath {
+  activation: string
+  expiry: string
+  currentReward: SteelPathReward | null
+  rotation: SteelPathReward[]
+  evergreens: SteelPathReward[]
+  incursions: Incursions | null
+}
+
+export interface ArchimedeaDeviation {
+  key: string
+  name: string
+  description: string
+}
+
+export interface ArchimedeaRisk {
+  key: string
+  name: string
+  description: string
+  isHard: boolean
+}
+
+export interface ArchimedeaMission {
+  faction: string
+  factionKey: string
+  missionType: string
+  missionTypeKey: string
+  deviation: ArchimedeaDeviation | null
+  risks: ArchimedeaRisk[]
+}
+
+export interface Archimedea {
+  id: string
+  typeId: 'deep' | 'temporal' | 'other'
+  typeKey: string
+  activation: string
+  expiry: string
+  missions: ArchimedeaMission[]
+}
+
+export interface RewardItem {
+  name: string
+  count: number
+}
+
+export interface Alert {
+  id: string
+  activation: string
+  expiry: string
+  description: string
+  node: string
+  nodeKey: string
+  missionType: string
+  missionTypeKey: string
+  faction: string
+  factionKey: string
+  minEnemyLevel: number
+  maxEnemyLevel: number
+  rewards: {
+    items: RewardItem[]
+    credits: number
+  }
+}
+
+export interface InvasionSide {
+  faction: string
+  factionKey: string
+  rewards: {
+    items: RewardItem[]
+    credits: number
+  }
+}
+
+export interface Invasion {
+  id: string
+  activation: string
+  expiry: string | null
+  node: string
+  nodeKey: string
+  description: string
+  attacker: InvasionSide
+  defender: InvasionSide
+  completion: number
+  requiredRuns: number
+  count: number
+  completed: boolean
+}
+
+export interface WorldEvent {
+  id: string
+  activation: string | null
+  expiry: string | null
+  description: string
+  node: string | null
+  faction: string | null
+  currentScore: number
+  maximumScore: number
+}
+
+export interface SentientOutpost {
+  id: string
+  active: boolean
+  activation: string | null
+  expiry: string | null
+  node: string
+  faction: string
+  missionType: string
+}
+
+export interface WorldStateDto {
+  meta: WorldStateMeta
+  world: WorldClock
+  cycles: WorldCycles
+  sortie: Sortie | null
+  archonHunt: Sortie | null
+  arbitration: Arbitration | null
+  bounties: BountyGroup[]
+  voidTrader: VoidTrader | null
+  darvo: DarvoDeal | null
+  nightwave: Nightwave | null
+  steelPath: SteelPath | null
+  archimedea: Archimedea[]
+  alerts: Alert[]
+  invasions: Invasion[]
+  events: WorldEvent[]
+  sentientOutpost: SentientOutpost | null
+}
+
+export function toWorldStateLang(locale: AppLocale): WorldStateLang {
+  return locale === 'en-US' ? 'en' : 'zh-CN'
+}
+
+export async function fetchWorldState(lang: WorldStateLang): Promise<WorldStateDto> {
+  const response = await http.get<WorldStateDto>('/api/v1/worldstate', {
+    params: { realm: 'global', platform: 'pc', lang },
+  })
+  return response.data
+}

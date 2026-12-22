@@ -29,12 +29,8 @@ const navItems = computed(() => {
     { name: 'home', label: t('nav.home') },
     { name: 'world-state', label: t('nav.worldState') },
     { name: 'fissures', label: t('nav.fissuresRelics') },
-    { name: 'items', label: t('nav.items') },
-    { name: 'mods', label: t('nav.mods') },
     { name: 'riven', label: t('nav.riven') },
-    { name: 'resources', label: t('nav.resources') },
-    { name: 'drops', label: t('nav.drops') },
-    { name: 'codex-enemies', label: t('nav.codex') },
+    { name: 'codex-home', label: t('nav.codex') },
     { name: 'planning', label: t('nav.planning') },
     { name: 'community', label: t('nav.community') },
   ]
@@ -45,7 +41,12 @@ const navItems = computed(() => {
 })
 
 function isNavActive(name: string): boolean {
-  if (name === 'codex-enemies') return isCodexRouteName(route.name)
+  if (name === 'codex-home') {
+    return (
+      route.name === 'codex-home' ||
+      (typeof route.name === 'string' && (route.name.startsWith('codex-') || isCodexRouteName(route.name)))
+    )
+  }
   if (name === 'community') {
     return (
       route.name === 'community' ||

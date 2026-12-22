@@ -36,13 +36,23 @@ const router = createRouter({
     },
     {
       path: '/items',
-      name: 'items',
-      component: () => import('@/views/ItemsView.vue'),
+      redirect: (to) => {
+        const { item, ...rest } = to.query
+        if (typeof item === 'string' && item) {
+          return { name: 'codex-item-detail', params: { id: item } }
+        }
+        return { name: 'codex-items', query: { ...rest, kind: 'item' } }
+      },
     },
     {
       path: '/mods',
-      name: 'mods',
-      component: () => import('@/views/ModsView.vue'),
+      redirect: (to) => {
+        const { mod, ...rest } = to.query
+        if (typeof mod === 'string' && mod) {
+          return { name: 'codex-mod-detail', params: { id: mod } }
+        }
+        return { name: 'codex-mods', query: rest }
+      },
     },
     {
       path: '/riven',
@@ -51,54 +61,106 @@ const router = createRouter({
     },
     {
       path: '/resources',
-      name: 'resources',
-      component: () => import('@/views/ResourcesView.vue'),
+      redirect: (to) => {
+        const { resource, ...rest } = to.query
+        if (typeof resource === 'string' && resource) {
+          return { name: 'codex-resource-detail', params: { id: resource } }
+        }
+        return { name: 'codex-items', query: { ...rest, kind: 'resource' } }
+      },
+    },
+    {
+      path: '/drops',
+      redirect: (to) => {
+        const { q, page, ...rest } = to.query
+        const query: Record<string, string> = { tab: 'drops' }
+        for (const [key, value] of Object.entries(rest)) {
+          if (typeof value === 'string' && value) query[key] = value
+        }
+        if (typeof q === 'string' && q) query.dropQ = q
+        if (typeof page === 'string' && page) query.dropPage = page
+        return { name: 'codex-items', query }
+      },
     },
     {
       path: '/codex',
-      redirect: { name: 'codex-enemies' },
+      name: 'codex-home',
+      component: () => import('@/views/CodexHomeView.vue'),
     },
     {
-      path: '/codex/enemies',
+      path: '/codex/items',
+      name: 'codex-items',
+      component: () => import('@/views/CodexItemsView.vue'),
+    },
+    {
+      path: '/codex/items/item/:id',
+      name: 'codex-item-detail',
+      component: () => import('@/views/CodexItemDetailView.vue'),
+      props: { kind: 'item' },
+    },
+    {
+      path: '/codex/items/resource/:id',
+      name: 'codex-resource-detail',
+      component: () => import('@/views/CodexItemDetailView.vue'),
+      props: { kind: 'resource' },
+    },
+    {
+      path: '/codex/mods',
+      name: 'codex-mods',
+      component: () => import('@/views/CodexModsView.vue'),
+    },
+    {
+      path: '/codex/mods/:id',
+      name: 'codex-mod-detail',
+      component: () => import('@/views/CodexModDetailView.vue'),
+    },
+    {
+      path: '/codex/compendium',
+      name: 'codex-compendium',
+      component: () => import('@/views/CodexCompendiumView.vue'),
+    },
+    {
+      path: '/codex/compendium/enemies',
       name: 'codex-enemies',
       component: () => import('@/views/CodexView.vue'),
       props: { category: 'enemies' },
     },
     {
-      path: '/codex/fish',
+      path: '/codex/compendium/fish',
       name: 'codex-fish',
       component: () => import('@/views/CodexView.vue'),
       props: { category: 'fish' },
     },
     {
-      path: '/codex/conservation',
+      path: '/codex/compendium/conservation',
       name: 'codex-conservation',
       component: () => import('@/views/CodexView.vue'),
       props: { category: 'conservation' },
     },
     {
-      path: '/codex/objects',
+      path: '/codex/compendium/objects',
       name: 'codex-objects',
       component: () => import('@/views/CodexView.vue'),
       props: { category: 'objects' },
     },
     {
-      path: '/codex/lore',
+      path: '/codex/compendium/lore',
       name: 'codex-lore',
       component: () => import('@/views/CodexView.vue'),
       props: { category: 'lore' },
     },
     {
-      path: '/codex/quests',
+      path: '/codex/compendium/quests',
       name: 'codex-quests',
       component: () => import('@/views/CodexView.vue'),
       props: { category: 'quests' },
     },
-    {
-      path: '/drops',
-      name: 'drops',
-      component: () => import('@/views/DropsView.vue'),
-    },
+    { path: '/codex/enemies', redirect: { name: 'codex-enemies' } },
+    { path: '/codex/fish', redirect: { name: 'codex-fish' } },
+    { path: '/codex/conservation', redirect: { name: 'codex-conservation' } },
+    { path: '/codex/objects', redirect: { name: 'codex-objects' } },
+    { path: '/codex/lore', redirect: { name: 'codex-lore' } },
+    { path: '/codex/quests', redirect: { name: 'codex-quests' } },
     {
       path: '/planning',
       name: 'planning',

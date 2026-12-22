@@ -31,8 +31,8 @@ const columns = computed<FooterColumn[]>(() => [
     links: [
       { label: t('footer.links.worldState'), to: { name: 'world-state' } },
       { label: t('footer.links.fissures'), to: { name: 'fissures' } },
-      { label: t('footer.links.database'), to: { name: 'items' } },
-      { label: t('footer.links.codex'), to: { name: 'codex-enemies' } },
+      { label: t('footer.links.database'), to: { name: 'codex-items' } },
+      { label: t('footer.links.codex'), to: { name: 'codex-home' } },
       { label: t('footer.links.builds'), to: { name: 'community', query: { tab: 'builds' } } },
       { label: t('footer.links.guides'), to: { name: 'community', query: { tab: 'guides' } } },
       { label: t('footer.links.planning'), to: { name: 'planning' } },

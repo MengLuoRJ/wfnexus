@@ -437,16 +437,16 @@ describe('community loadout helpers', () => {
     expect(formatStatValue({ key: 'fireRate', value: 6.25, format: 'decimal' })).toBe('6.25')
 
     expect(entityRouteForTarget({ kind: 'item', id: 'item-1' })).toEqual({
-      name: 'items',
-      query: { item: 'item-1' },
+      name: 'codex-item-detail',
+      params: { id: 'item-1' },
     })
     expect(entityRouteForTarget({ kind: 'mod', id: 'mod-1' })).toEqual({
-      name: 'mods',
-      query: { mod: 'mod-1' },
+      name: 'codex-mod-detail',
+      params: { id: 'mod-1' },
     })
     expect(entityRouteForTarget({ kind: 'resource', id: 'res-1' })).toEqual({
-      name: 'resources',
-      query: { resource: 'res-1' },
+      name: 'codex-resource-detail',
+      params: { id: 'res-1' },
     })
     expect(entityRouteForTarget({ kind: 'codex', id: 'codex-1' })).toEqual({
       name: 'codex-enemies',

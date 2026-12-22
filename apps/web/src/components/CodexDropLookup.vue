@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useHead } from '@unhead/vue'
 import { useQuery } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
-import { fetchDrops, type DropGroup } from '@/api/database'
+import { fetchDrops, type DropGroup, type DropsListKind } from '@/api/database'
 import { toWorldStateLang } from '@/api/worldstate'
 import DatabasePagination from '@/components/DatabasePagination.vue'
-import DatabaseTabs from '@/components/DatabaseTabs.vue'
 import {
   DROP_GROUP_PREVIEW_LIMIT,
   dropRarityColor,
@@ -18,16 +16,18 @@ import {
 } from '@/lib/database'
 import { usePreferencesStore } from '@/stores/preferences'
 
+const props = defineProps<{
+  kind: DropsListKind
+}>()
+
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const preferences = usePreferencesStore()
 const apiLang = computed(() => toWorldStateLang(preferences.locale))
 
-useHead({ title: computed(() => t('meta.dropsTitle')) })
-
-const queryText = computed(() => normalizeOptionalQuery(route.query.q) ?? '')
-const page = computed(() => parsePageQuery(route.query.page, 1))
+const queryText = computed(() => normalizeOptionalQuery(route.query.dropQ) ?? '')
+const page = computed(() => parsePageQuery(route.query.dropPage, 1))
 
 function updateQuery(patch: Record<string, string | undefined>) {
   const next: Record<string, string> = {}
@@ -35,17 +35,14 @@ function updateQuery(patch: Record<string, string | undefined>) {
     if (typeof value === 'string' && value) next[key] = value
   }
   for (const [key, value] of Object.entries(patch)) {
-    if (value) {
-      next[key] = value
-    } else {
-      delete next[key]
-    }
+    if (value) next[key] = value
+    else delete next[key]
   }
   void router.replace({ query: next })
 }
 
 function setPage(next: number) {
-  updateQuery({ page: next > 1 ? String(next) : undefined })
+  updateQuery({ dropPage: next > 1 ? String(next) : undefined })
 }
 
 const searchInput = ref(queryText.value)
@@ -60,7 +57,7 @@ watch(searchInput, (value) => {
   searchTimer = window.setTimeout(() => {
     const next = value.trim()
     if (next !== queryText.value) {
-      updateQuery({ q: next || undefined, page: undefined })
+      updateQuery({ dropQ: next || undefined, dropPage: undefined })
     }
   }, 250)
 })
@@ -73,6 +70,7 @@ const { data, isPending, isError, refetch } = useQuery({
   queryKey: computed(() => [
     'database',
     'drops',
+    props.kind,
     'global',
     apiLang.value,
     queryText.value,
@@ -81,6 +79,7 @@ const { data, isPending, isError, refetch } = useQuery({
   queryFn: () =>
     fetchDrops(apiLang.value, {
       q: queryText.value || undefined,
+      kind: props.kind,
       page: page.value,
     }),
   staleTime: 5 * 60_000,
@@ -92,19 +91,30 @@ watch(
   (value) => {
     if (value && page.value > value.totalPages) {
       updateQuery({
-        page: value.totalPages > 1 ? String(value.totalPages) : undefined,
+        dropPage: value.totalPages > 1 ? String(value.totalPages) : undefined,
       })
     }
   },
 )
 
-const suggestions = computed(() => [
-  t('database.drops.suggestions.hydron'),
-  t('database.drops.suggestions.cetus'),
-  t('database.drops.suggestions.forma'),
-  t('database.drops.suggestions.ashChassis'),
-  t('database.drops.suggestions.polymer'),
-])
+const isMod = computed(() => props.kind === 'mod')
+
+const suggestions = computed(() =>
+  isMod.value
+    ? [
+        t('database.drops.modSuggestions.serration'),
+        t('database.drops.modSuggestions.splitChamber'),
+        t('database.drops.modSuggestions.pressurePoint'),
+        t('database.drops.modSuggestions.continuity'),
+      ]
+    : [
+        t('database.drops.suggestions.forma'),
+        t('database.drops.suggestions.polymer'),
+        t('database.drops.suggestions.ashChassis'),
+        t('database.drops.suggestions.cetus'),
+        t('database.drops.suggestions.kuva'),
+      ],
+)
 
 function chooseSuggestion(value: string) {
   if (searchTimer !== undefined) {
@@ -113,7 +123,7 @@ function chooseSuggestion(value: string) {
   }
   searchInput.value = value
   if (value !== queryText.value) {
-    updateQuery({ q: value, page: undefined })
+    updateQuery({ dropQ: value, dropPage: undefined })
   }
 }
 
@@ -142,23 +152,7 @@ function visibleDrops(group: DropGroup) {
 </script>
 
 <template>
-  <div class="space-y-6" data-testid="drops-page">
-    <div>
-      <div class="flex flex-wrap items-center gap-2">
-        <h1 class="text-2xl font-bold tracking-tight text-highlighted">
-          {{ t('database.drops.title') }}
-        </h1>
-        <UBadge color="primary" variant="soft" size="sm">
-          {{ t('database.badgeRealm') }}
-        </UBadge>
-      </div>
-      <p class="mt-1 text-sm text-muted">
-        {{ t('database.drops.subtitle') }}
-      </p>
-    </div>
-
-    <DatabaseTabs />
-
+  <div class="space-y-4" data-testid="codex-drop-lookup">
     <UCard>
       <div class="w-full sm:max-w-xl">
         <label for="drops-search" class="mb-1 block text-xs font-medium text-muted">
@@ -171,11 +165,17 @@ function visibleDrops(group: DropGroup) {
           size="md"
           class="w-full"
           maxlength="100"
-          :placeholder="t('database.drops.searchPlaceholder')"
+          :placeholder="
+            isMod
+              ? t('database.drops.modSearchPlaceholder')
+              : t('database.drops.searchPlaceholder')
+          "
           :aria-label="t('database.drops.searchLabel')"
           data-testid="drops-search"
         />
-        <p class="mt-1 text-xs text-muted">{{ t('database.drops.searchHint') }}</p>
+        <p class="mt-1 text-xs text-muted">
+          {{ isMod ? t('database.drops.modSearchHint') : t('database.drops.searchHint') }}
+        </p>
       </div>
     </UCard>
 
@@ -210,7 +210,11 @@ function visibleDrops(group: DropGroup) {
               {{ t('database.drops.introTitle') }}
             </h2>
             <p class="mt-1 max-w-2xl text-sm leading-6 text-muted">
-              {{ t('database.drops.introDescription') }}
+              {{
+                isMod
+                  ? t('database.drops.modIntroDescription')
+                  : t('database.drops.introDescription')
+              }}
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -299,12 +303,7 @@ function visibleDrops(group: DropGroup) {
                       <span v-else class="break-words font-medium text-highlighted">
                         {{ row.item }}
                       </span>
-                      <UBadge
-                        v-if="row.entity"
-                        color="primary"
-                        variant="soft"
-                        size="sm"
-                      >
+                      <UBadge v-if="row.entity" color="primary" variant="soft" size="sm">
                         {{ t(`database.entityKinds.${row.entity.kind}`) }}
                       </UBadge>
                     </span>

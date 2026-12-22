@@ -55,16 +55,16 @@ describe('database helpers', () => {
 
   it('maps drop entities to database links', () => {
     expect(entityLinkTarget({ kind: 'item', id: 'item-1' })).toEqual({
-      name: 'items',
-      query: { item: 'item-1' },
+      name: 'codex-item-detail',
+      params: { id: 'item-1' },
     })
     expect(entityLinkTarget({ kind: 'mod', id: 'mod-1' })).toEqual({
-      name: 'mods',
-      query: { mod: 'mod-1' },
+      name: 'codex-mod-detail',
+      params: { id: 'mod-1' },
     })
     expect(entityLinkTarget({ kind: 'resource', id: 'res-1' })).toEqual({
-      name: 'resources',
-      query: { resource: 'res-1' },
+      name: 'codex-resource-detail',
+      params: { id: 'res-1' },
     })
   })
 

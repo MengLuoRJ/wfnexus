@@ -600,11 +600,20 @@ export default {
       showAll: 'Show all ({count})',
       showLess: 'Show less',
       flashSalesEmpty: 'No active flash sales right now',
-      flashSalesNote: 'Only recently active limited-time discounts and bundles are shown. Final prices follow the in-game store.',
+      flashSalesNote:
+        'Only recently active limited-time discounts and bundles are shown; items priced in Credits are in-game promotional offers. Final prices follow the in-game store.',
       ergoGlastLocation: 'Tenet weapon exchange from Ergo Glast at the relay.',
       eleanorLocation: 'Eleanor\'s Coda weapon shop in the Höllvanian Central Mall.',
+      rotationStarted: 'Current rotation',
       rotationResets: 'Next rotation',
-      weaponRotationNote: 'The shop is a weekly rotating weapon pool. In-game stock and attribute bonuses are authoritative.',
+      weaponPoolCount: '{count} weapons in the rotation pool',
+      statusChance: 'Status chance',
+      critical: 'Critical',
+      fireRate: 'Fire rate',
+      magazine: 'Magazine',
+      reload: 'Reload',
+      weaponRotationNote:
+        'The official world state feed does not expose in-game stock or bonus rolls; the weapons above are this week\'s rotating pool with base stats. Check the in-game shop for the exact stock and bonuses.',
       teshinLocation: 'Teshin\'s Steel Path shop: spend Steel Essence on weekly and evergreen offerings.',
       categories: {
         primary: 'Primary',
@@ -906,7 +915,103 @@ export default {
         forma: 'Forma',
         ashChassis: 'Ash Chassis Blueprint',
         polymer: 'Polymer Bundle',
+        kuva: 'Kuva',
       },
+      modSearchPlaceholder: 'Enter a MOD or drop location, e.g. Serration, Split Chamber',
+      modSearchHint: 'Searches MOD drops only; supports MOD names and locations in English or Chinese.',
+      modIntroDescription: 'MOD drop lookup returns MOD drops only, searchable by MOD name or drop location.',
+      modSuggestions: {
+        serration: 'Serration',
+        splitChamber: 'Split Chamber',
+        pressurePoint: 'Pressure Point',
+        continuity: 'Continuity',
+      },
+    },
+  },
+  codexHub: {
+    title: 'Codex',
+    subtitle:
+      'Browse items & resources, MODs and the compendium in one place. Items & resources and MODs each have their own drop lookup, while the compendium covers enemies, fish, conservation, objects, lore and quests.',
+    loading: 'Loading…',
+    enter: 'Open',
+    home: 'Codex home',
+    sectionsLabel: 'Codex sections',
+    sections: {
+      items: 'Items & Resources',
+      mods: 'MODs',
+      compendium: 'Compendium',
+    },
+    tabsLabel: 'Codex view',
+    tabs: {
+      list: 'Catalog',
+      drops: 'Drop lookup',
+    },
+    cards: {
+      items: {
+        title: 'Codex · Items & Resources',
+        description:
+          'Search items and resources together, browse details, drop tables, guides and reviews.',
+        stat: '{total} entries ({items} items · {resources} resources)',
+        feature1: 'Unified search and categories for items and resources',
+        feature2: 'Dedicated detail pages with sources and full drop tables',
+        feature3: 'Drop lookup scoped to items and resources',
+      },
+      mods: {
+        title: 'Codex · MODs',
+        description:
+          'Browse every MOD in an in-game card style with stats, effects, compatibility and drop sources.',
+        stat: '{total} MODs',
+        feature1: 'In-game style MOD cards',
+        feature2: 'Filter by type, polarity and rarity',
+        feature3: 'Drop lookup scoped to MODs',
+      },
+      compendium: {
+        title: 'Codex · Compendium',
+        description:
+          'Enemies, fish, conservation animals, objects, lore and quests, with personal scan progress.',
+        stat: '{total} codex entries',
+        feature1: 'Enemies, fish, conservation and objects',
+        feature2: 'Lore and quests',
+        feature3: 'Sign in to track personal scan progress',
+      },
+    },
+    itemsPage: {
+      subtitle:
+        'Browse items and resources, or switch to drop lookup to search by location and name.',
+      searchPlaceholder: 'Search items or resources, e.g. Ash, Braton, Forma',
+      filterKind: 'Kind',
+      filterCategory: 'Category',
+      allKinds: 'All',
+      allCategories: 'All categories',
+      loading: 'Loading items and resources…',
+      loadFailedTitle: 'Unable to load items and resources',
+      loadFailedDescription: 'Data is temporarily unavailable. Please try again later.',
+      total: '{total} items and resources',
+      emptyTitle: 'No matching items or resources',
+      emptyDescription: 'Try a different keyword, kind or category.',
+    },
+    modsPage: {
+      subtitle:
+        'Filter MODs by type, polarity and rarity, or switch to drop lookup to search MOD drop sources.',
+    },
+    compendiumPage: {
+      subtitle:
+        'Choose a compendium category: enemies, fish, conservation animals, objects, lore and quests.',
+      total: '{total} codex entries',
+      entries: '{count} entries',
+    },
+    detail: {
+      title: 'Codex entry',
+      loading: 'Loading details…',
+      notFound: 'Entry not found.',
+      loadFailed: 'Unable to load details',
+      loadFailedDescription: 'Please try again later.',
+      back: 'Back to {section}',
+      englishName: 'English name',
+      noDescription: 'No description available.',
+      sourcesTitle: 'Sources',
+      sourcesCount: '{count} sources',
+      moreSources: '{count} more sources, see the drop table below',
     },
   },
   codex: {
@@ -1819,6 +1924,10 @@ export default {
     rivenTitle: 'Riven calculator',
     resourcesTitle: 'Resource database',
     dropsTitle: 'Drop lookup',
+    codexHomeTitle: 'Codex',
+    codexItemsTitle: 'Codex · Items & Resources',
+    codexModsTitle: 'Codex · MODs',
+    codexCompendiumTitle: 'Codex · Compendium',
     codexTitles: {
       enemies: 'Enemy codex',
       fish: 'Fish codex',

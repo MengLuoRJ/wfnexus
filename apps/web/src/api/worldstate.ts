@@ -168,10 +168,16 @@ export interface FlashSale {
   item: string
   uniqueName: string
   discount: number | null
-  regularPrice: number | null
+  creditsPrice: number | null
   premiumPrice: number | null
   activation: string
   expiry: string
+}
+
+export interface ShopWeaponDamage {
+  key: string
+  label: string
+  value: number
 }
 
 export interface ShopWeapon {
@@ -180,6 +186,13 @@ export interface ShopWeapon {
   nameEn: string
   category: string
   iconUrl: string | null
+  damage: ShopWeaponDamage[]
+  statusChance: number | null
+  criticalChance: number | null
+  criticalMultiplier: number | null
+  fireRate: number | null
+  magazineSize: number | null
+  reloadTime: number | null
 }
 
 export interface RotatingShop {
@@ -323,6 +336,8 @@ export interface Descendia {
 export interface RewardItem {
   name: string
   count: number
+  uniqueName: string | null
+  iconUrl: string | null
 }
 
 export interface Alert {

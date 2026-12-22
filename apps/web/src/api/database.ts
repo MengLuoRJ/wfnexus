@@ -208,12 +208,58 @@ export interface DropsListDto {
   meta: CatalogMeta
   filters: {
     q: string | null
+    kind: DropsListKind | null
   }
   page: number
   totalPages: number
   totalGroups: number
   totalRows: number
   groups: DropGroup[]
+}
+
+export type DropsListKind = 'item-resource' | 'mod'
+
+export type CatalogEntityKind = 'item' | 'resource'
+
+export interface CatalogEntitySummary {
+  kind: CatalogEntityKind
+  id: string
+  name: string
+  nameEn: string
+  categoryKey: string
+  categoryName: string
+  type: string
+  typeName: string
+  masteryReq: number | null
+  isPrime: boolean
+  imageUrl: string | null
+  dropCount: number
+  hasRecipe: boolean
+}
+
+export interface ItemsResourcesListDto {
+  meta: CatalogMeta
+  filters: {
+    q: string | null
+    kind: CatalogEntityKind | null
+    category: string | null
+  }
+  facets: {
+    kinds: FacetOption[]
+    items: FacetOption[]
+    resources: FacetOption[]
+  }
+  total: number
+  page: number
+  totalPages: number
+  entries: CatalogEntitySummary[]
+}
+
+export interface ItemsResourcesListParams {
+  q?: string
+  kind?: CatalogEntityKind
+  category?: string
+  page?: number
 }
 
 export interface ItemsListParams {
@@ -238,6 +284,7 @@ export interface ResourcesListParams {
 
 export interface DropsListParams {
   q?: string
+  kind?: DropsListKind
   page?: number
 }
 
@@ -322,7 +369,22 @@ export async function fetchDrops(
   const params = baseParams(lang)
   const q = filters.q?.trim()
   if (q) params.q = q
+  if (filters.kind) params.kind = filters.kind
   appendPage(params, filters.page)
   const response = await http.get<DropsListDto>('/api/v1/drops', { params })
+  return response.data
+}
+
+export async function fetchItemsResources(
+  lang: WorldStateLang,
+  filters: ItemsResourcesListParams = {},
+): Promise<ItemsResourcesListDto> {
+  const params = baseParams(lang)
+  const q = filters.q?.trim()
+  if (q) params.q = q
+  if (filters.kind) params.kind = filters.kind
+  if (filters.category) params.category = filters.category
+  appendPage(params, filters.page)
+  const response = await http.get<ItemsResourcesListDto>('/api/v1/items-resources', { params })
   return response.data
 }

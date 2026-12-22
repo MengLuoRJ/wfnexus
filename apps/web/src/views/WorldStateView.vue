@@ -280,7 +280,7 @@ function matchFaction(...values: (string | null | undefined)[]): string | null {
   if (/crossfire|双方/.test(text)) return 'crossfire'
   if (/grineer|克隆尼/.test(text)) return 'grineer'
   if (/corpus|科普斯/.test(text)) return 'corpus'
-  if (/infested|感染体/.test(text)) return 'infested'
+  if (/infestation|infested|感染体/.test(text)) return 'infested'
   if (/narmer|合一众/.test(text)) return 'narmer'
   if (/corrupted/.test(text)) return 'corrupted'
   if (/orokin|奥罗金/.test(text)) return 'orokin'
@@ -290,6 +290,13 @@ function matchFaction(...values: (string | null | undefined)[]): string | null {
   if (/forax|fornax|终绽/.test(text)) return 'forax'
   if (/sentient|tau|灵煞/.test(text)) return 'sentient'
   return null
+}
+
+function factionBadgeLabel(...values: (string | null | undefined)[]): string {
+  const match = matchFaction(...values)
+  if (!match) return factionDisplay(values[0], values[1])
+  const key = `worldstate.factions.${match}`
+  return te(key) ? t(key) : match
 }
 
 function factionIcon(...values: (string | null | undefined)[]): string {
@@ -768,6 +775,17 @@ watch(activeView, () => {
 function weaponCategoryLabel(category: string): string {
   const key = `worldstate.shops.categories.${category}`
   return te(key) ? t(key) : category
+}
+
+function formatWeaponChance(value: number | null): string {
+  if (value === null || !Number.isFinite(value)) return '—'
+  const percent = Math.round(value * 1000) / 10
+  return `${percent}%`
+}
+
+function formatWeaponNumber(value: number | null): string {
+  if (value === null || !Number.isFinite(value)) return '—'
+  return Number.isInteger(value) ? String(value) : String(Math.round(value * 100) / 100)
 }
 
 const activeBountyHubId = computed<BountyHubId | null>(() =>
@@ -1437,7 +1455,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                         </span>
                         <WorldStateFactionBadge
                           :icon="factionIcon(data.sortie.faction, data.sortie.factionKey)"
-                          :label="data.sortie.faction"
+                          :label="factionBadgeLabel(data.sortie.faction, data.sortie.factionKey)"
                         />
                       </span>
                     </div>
@@ -1511,7 +1529,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                         </span>
                         <WorldStateFactionBadge
                           :icon="factionIcon(data.archonHunt.faction, data.archonHunt.factionKey)"
-                          :label="data.archonHunt.faction"
+                          :label="factionBadgeLabel(data.archonHunt.faction, data.archonHunt.factionKey)"
                         />
                       </span>
                     </div>
@@ -1581,7 +1599,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                         <dd class="mt-1 flex items-center">
                           <WorldStateFactionBadge
                             :icon="factionIcon(data.arbitration.faction)"
-                            :label="data.arbitration.faction"
+                            :label="factionBadgeLabel(data.arbitration.faction)"
                           />
                         </dd>
                       </div>
@@ -1902,7 +1920,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                           v-for="faction in archimedeaFactions(entry.missions)"
                           :key="faction.factionKey || faction.faction"
                           :icon="factionIcon(faction.faction, faction.factionKey)"
-                          :label="factionDisplay(faction.faction, faction.factionKey)"
+                          :label="factionBadgeLabel(faction.faction, faction.factionKey)"
                         />
                       </div>
                     </div>
@@ -2045,7 +2063,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                       <span>·</span>
                       <WorldStateFactionBadge
                         :icon="factionIcon(data.sentientOutpost.faction)"
-                        :label="data.sentientOutpost.faction"
+                        :label="factionBadgeLabel(data.sentientOutpost.faction)"
                       />
                     </div>
                   </div>
@@ -2164,7 +2182,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                       <div v-if="event.faction" class="mt-1.5">
                         <WorldStateFactionBadge
                           :icon="factionIcon(event.faction)"
-                          :label="factionDisplay(event.faction)"
+                          :label="factionBadgeLabel(event.faction)"
                         />
                       </div>
                       <div v-if="event.maximumScore > 0" class="mt-2">
@@ -2438,7 +2456,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                     </span>
                     <WorldStateFactionBadge
                       :icon="factionIcon(data.sortie.faction)"
-                      :label="data.sortie.faction"
+                      :label="factionBadgeLabel(data.sortie.faction, data.sortie.factionKey)"
                     />
                   </span>
                 </div>
@@ -2501,7 +2519,11 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                       :key="node.nodeKey"
                       class="rounded-lg border border-default/70 bg-elevated/30 px-3 py-2 text-sm"
                     >
-                      <div class="font-medium text-highlighted">{{ node.nodeName }}</div>
+                      <WorldStateFactionBadge
+                        :icon="syndicateIcon(mission.syndicateKey, mission.syndicate)"
+                        :label="mission.syndicate"
+                      />
+                      <div class="mt-1.5 font-medium text-highlighted">{{ node.nodeName }}</div>
                       <div class="mt-0.5 text-xs text-muted">{{ node.missionType }}</div>
                     </li>
                   </ul>
@@ -2534,7 +2556,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                     </span>
                     <WorldStateFactionBadge
                       :icon="factionIcon(data.archonHunt.faction)"
-                      :label="data.archonHunt.faction"
+                      :label="factionBadgeLabel(data.archonHunt.faction, data.archonHunt.factionKey)"
                     />
                   </span>
                 </div>
@@ -2626,7 +2648,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                             </span>
                             <WorldStateFactionBadge
                               :icon="factionIcon(mission.faction, mission.factionKey)"
-                              :label="factionDisplay(mission.faction, mission.factionKey)"
+                              :label="factionBadgeLabel(mission.faction, mission.factionKey)"
                             />
                           </div>
                           <div v-if="mission.deviation" class="mt-2 text-xs">
@@ -2952,14 +2974,14 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                     </div>
                     <div class="flex shrink-0 flex-col items-end gap-1">
                       <div class="flex items-center gap-1.5 text-xs">
-                        <span v-if="sale.regularPrice" class="text-muted line-through">
-                          {{ t('worldstate.shops.credits', { value: sale.regularPrice }) }}
-                        </span>
-                        <span v-if="sale.premiumPrice" class="font-medium text-highlighted">
+                        <span v-if="sale.premiumPrice !== null" class="font-medium text-highlighted">
                           {{ t('worldstate.shops.platinum', { value: sale.premiumPrice }) }}
                         </span>
+                        <span v-else-if="sale.creditsPrice !== null" class="font-medium text-highlighted">
+                          {{ t('worldstate.shops.credits', { value: sale.creditsPrice }) }}
+                        </span>
                       </div>
-                      <UBadge v-if="sale.discount !== null" color="success" variant="soft" size="sm">
+                      <UBadge v-if="sale.discount !== null && sale.discount > 0" color="success" variant="soft" size="sm">
                         {{ t('worldstate.shops.discount', { discount: sale.discount }) }}
                       </UBadge>
                     </div>
@@ -3012,30 +3034,70 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                   }}
                 </p>
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+                  <span>{{ t('worldstate.shops.rotationStarted') }}{{ colon }} {{ formatDateTime(activeWeaponShop.activation) }}</span>
                   <span>{{ t('worldstate.shops.rotationResets') }}{{ colon }} {{ formatDateTime(activeWeaponShop.expiry) }}</span>
-                  <span>{{ t('worldstate.shops.itemCount', { count: activeWeaponShop.weapons.length }) }}</span>
+                  <span>{{ t('worldstate.shops.weaponPoolCount', { count: activeWeaponShop.weapons.length }) }}</span>
                 </div>
                 <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   <li
                     v-for="weapon in activeWeaponShop.weapons"
                     :key="weapon.uniqueName"
-                    class="flex items-center gap-2.5 rounded-xl border border-default px-3 py-2.5"
+                    class="space-y-2 rounded-xl border border-default p-3"
+                    :data-testid="`shop-weapon-${weapon.uniqueName}`"
                   >
-                    <WorldStateItemIcon :src="weapon.iconUrl" :alt="weapon.name" size="md" />
-                    <div class="min-w-0 flex-1">
-                      <div class="truncate text-sm font-medium text-highlighted" :title="weapon.name">
-                        {{ weapon.name }}
+                    <div class="flex items-start gap-2.5">
+                      <WorldStateItemIcon :src="weapon.iconUrl" :alt="weapon.name" size="md" />
+                      <div class="min-w-0 flex-1">
+                        <div class="truncate text-sm font-medium text-highlighted" :title="weapon.name">
+                          {{ weapon.name }}
+                        </div>
+                        <div
+                          v-if="weapon.nameEn && weapon.nameEn !== weapon.name"
+                          class="truncate text-xs text-muted"
+                        >
+                          {{ weapon.nameEn }}
+                        </div>
                       </div>
-                      <div
-                        v-if="weapon.nameEn && weapon.nameEn !== weapon.name"
-                        class="truncate text-xs text-muted"
-                      >
-                        {{ weapon.nameEn }}
-                      </div>
+                      <UBadge color="neutral" variant="soft" size="sm">
+                        {{ weaponCategoryLabel(weapon.category) }}
+                      </UBadge>
                     </div>
-                    <UBadge color="neutral" variant="soft" size="sm">
-                      {{ weaponCategoryLabel(weapon.category) }}
-                    </UBadge>
+                    <div v-if="weapon.damage.length" class="flex flex-wrap gap-1">
+                      <UBadge
+                        v-for="entry in weapon.damage"
+                        :key="entry.key"
+                        color="neutral"
+                        variant="soft"
+                        size="sm"
+                      >
+                        {{ entry.label }} {{ formatWeaponNumber(entry.value) }}
+                      </UBadge>
+                    </div>
+                    <div class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted">
+                      <span v-if="weapon.statusChance !== null">
+                        {{ t('worldstate.shops.statusChance') }}{{ colon }}
+                        {{ formatWeaponChance(weapon.statusChance) }}
+                      </span>
+                      <span v-if="weapon.criticalChance !== null">
+                        {{ t('worldstate.shops.critical') }}{{ colon }}
+                        {{ formatWeaponChance(weapon.criticalChance) }}
+                        <template v-if="weapon.criticalMultiplier !== null">
+                          × {{ formatWeaponNumber(weapon.criticalMultiplier) }}
+                        </template>
+                      </span>
+                      <span v-if="weapon.fireRate !== null">
+                        {{ t('worldstate.shops.fireRate') }}{{ colon }}
+                        {{ formatWeaponNumber(weapon.fireRate) }}/s
+                      </span>
+                      <span v-if="weapon.magazineSize !== null">
+                        {{ t('worldstate.shops.magazine') }}{{ colon }}
+                        {{ formatWeaponNumber(weapon.magazineSize) }}
+                      </span>
+                      <span v-if="weapon.reloadTime !== null">
+                        {{ t('worldstate.shops.reload') }}{{ colon }}
+                        {{ formatWeaponNumber(weapon.reloadTime) }}s
+                      </span>
+                    </div>
                   </li>
                 </ul>
                 <p class="text-xs text-muted">{{ t('worldstate.shops.weaponRotationNote') }}</p>
@@ -3134,7 +3196,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                       <dd class="mt-1 flex items-center">
                         <WorldStateFactionBadge
                           :icon="factionIcon(data.arbitration.faction)"
-                          :label="data.arbitration.faction"
+                          :label="factionBadgeLabel(data.arbitration.faction)"
                         />
                       </dd>
                     </div>
@@ -3255,7 +3317,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                             </UBadge>
                             <WorldStateFactionBadge
                               :icon="factionIcon(entry.faction)"
-                              :label="entry.faction"
+                              :label="factionBadgeLabel(entry.faction)"
                             />
                           </div>
                         </div>
@@ -3301,7 +3363,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                     <dd class="mt-1 flex items-center">
                       <WorldStateFactionBadge
                         :icon="factionIcon(data.sentientOutpost.faction)"
-                        :label="data.sentientOutpost.faction"
+                        :label="factionBadgeLabel(data.sentientOutpost.faction)"
                       />
                     </dd>
                   </div>
@@ -3337,7 +3399,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                           <div class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-toned">
                             <WorldStateFactionBadge
                               :icon="factionIcon(alert.faction, alert.factionKey)"
-                              :label="factionDisplay(alert.faction, alert.factionKey)"
+                              :label="factionBadgeLabel(alert.faction, alert.factionKey)"
                             />
                             <span>· {{ alert.missionType }} · {{ alert.node }}</span>
                           </div>
@@ -3404,7 +3466,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                             <span>{{ t('worldstate.invasions.attacker') }}{{ colon }}</span>
                             <WorldStateFactionBadge
                               :icon="factionIcon(invasion.attacker.faction)"
-                              :label="factionDisplay(invasion.attacker.faction)"
+                              :label="factionBadgeLabel(invasion.attacker.faction)"
                             />
                           </div>
                           <div class="mt-0.5 flex flex-wrap gap-1 text-highlighted">
@@ -3421,7 +3483,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                             <span>{{ t('worldstate.invasions.defender') }}{{ colon }}</span>
                             <WorldStateFactionBadge
                               :icon="factionIcon(invasion.defender.faction)"
-                              :label="factionDisplay(invasion.defender.faction)"
+                              :label="factionBadgeLabel(invasion.defender.faction)"
                             />
                           </div>
                           <div class="mt-0.5 flex flex-wrap gap-1 text-highlighted">
@@ -3465,7 +3527,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                   <div v-if="event.faction" class="mt-2">
                     <WorldStateFactionBadge
                       :icon="factionIcon(event.faction)"
-                      :label="factionDisplay(event.faction)"
+                      :label="factionBadgeLabel(event.faction)"
                     />
                   </div>
                   <div v-if="event.maximumScore > 0" class="mt-3">

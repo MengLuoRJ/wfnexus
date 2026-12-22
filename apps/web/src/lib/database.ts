@@ -45,18 +45,18 @@ export function dropRarityColor(rarityKey: string): RarityColor {
 }
 
 export interface EntityLinkTarget {
-  name: 'items' | 'mods' | 'resources'
-  query: { item?: string; mod?: string; resource?: string }
+  name: 'codex-item-detail' | 'codex-resource-detail' | 'codex-mod-detail'
+  params: { id: string }
 }
 
 export function entityLinkTarget(entity: DropEntityRef): EntityLinkTarget {
   switch (entity.kind) {
     case 'item':
-      return { name: 'items', query: { item: entity.id } }
+      return { name: 'codex-item-detail', params: { id: entity.id } }
     case 'mod':
-      return { name: 'mods', query: { mod: entity.id } }
+      return { name: 'codex-mod-detail', params: { id: entity.id } }
     case 'resource':
-      return { name: 'resources', query: { resource: entity.id } }
+      return { name: 'codex-resource-detail', params: { id: entity.id } }
   }
 }
 

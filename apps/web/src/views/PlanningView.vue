@@ -2067,14 +2067,14 @@ async function refreshAll() {
                         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                           <RouterLink
                             v-if="material.source === 'resource'"
-                            :to="{ name: 'resources', query: { resource: material.resourceId } }"
+                            :to="{ name: 'codex-resource-detail', params: { id: material.resourceId } }"
                             class="inline-flex items-center gap-1 text-primary hover:underline"
                           >
                             <UIcon name="i-lucide-external-link" class="size-3.5" />
                             {{ t('planning.materials.openResource') }}
                           </RouterLink>
                           <RouterLink
-                            :to="{ name: 'drops', query: { q: material.name } }"
+                            :to="{ name: 'codex-items', query: { tab: 'drops', dropQ: material.name } }"
                             class="inline-flex items-center gap-1 text-primary hover:underline"
                           >
                             <UIcon name="i-lucide-search" class="size-3.5" />

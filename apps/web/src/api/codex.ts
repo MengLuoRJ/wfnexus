@@ -109,6 +109,12 @@ export interface CodexEntryDetailDto {
   entry: CodexEntryDetail
 }
 
+export interface CodexCategoriesDto {
+  meta: CodexMeta
+  total: number
+  categories: CodexFacetOption[]
+}
+
 export interface CodexProgress {
   entryId: string
   realm: 'global' | 'cn'
@@ -171,6 +177,15 @@ export async function fetchCodexEntryDetail(
     `/api/v1/codex/entries/${encodeURIComponent(id)}`,
     { params: baseParams(lang) },
   )
+  return response.data
+}
+
+export async function fetchCodexCategories(
+  lang: WorldStateLang,
+): Promise<CodexCategoriesDto> {
+  const response = await http.get<CodexCategoriesDto>('/api/v1/codex/categories', {
+    params: baseParams(lang),
+  })
   return response.data
 }
 

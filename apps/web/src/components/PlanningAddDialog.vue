@@ -810,7 +810,7 @@ function warningLabel(warning: CraftingNotice): string {
                             ×{{ formatNumber(material.count) }}
                           </span>
                           <UButton
-                            :to="{ name: 'drops', query: { q: material.name } }"
+                            :to="{ name: 'codex-items', query: { tab: 'drops', dropQ: material.name } }"
                             variant="ghost"
                             color="primary"
                             size="xs"

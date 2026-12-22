@@ -720,10 +720,10 @@ export function entityRouteForTarget(target: {
   kind: CommunityTargetKind
   id: string
 }): RouteLocationRaw {
-  if (target.kind === 'item') return { name: 'items', query: { item: target.id } }
-  if (target.kind === 'mod') return { name: 'mods', query: { mod: target.id } }
+  if (target.kind === 'item') return { name: 'codex-item-detail', params: { id: target.id } }
+  if (target.kind === 'mod') return { name: 'codex-mod-detail', params: { id: target.id } }
   if (target.kind === 'resource') {
-    return { name: 'resources', query: { resource: target.id } }
+    return { name: 'codex-resource-detail', params: { id: target.id } }
   }
   return { name: 'codex-enemies', query: { entry: target.id } }
 }

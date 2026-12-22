@@ -19,6 +19,7 @@ import CatalogImage from '@/components/CatalogImage.vue'
 import CodexDrops from '@/components/CodexDrops.vue'
 import EntityCommunityPanel from '@/components/EntityCommunityPanel.vue'
 import CodexProgressPanel from '@/components/CodexProgressPanel.vue'
+import CodexSectionTabs from '@/components/CodexSectionTabs.vue'
 import CodexTabs from '@/components/CodexTabs.vue'
 import DatabasePagination from '@/components/DatabasePagination.vue'
 import { normalizeOptionalQuery, parsePageQuery } from '@/lib/database'
@@ -236,6 +237,8 @@ function progressLabel(progress: CodexProgress, scansRequired: number | null): s
         {{ t(`codex.categoryPages.${category}.subtitle`) }}
       </p>
     </div>
+
+    <CodexSectionTabs active="compendium" />
 
     <CodexTabs :active="category" />
 

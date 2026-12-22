@@ -1,0 +1,83 @@
+import { queryOptions } from '@tanstack/vue-query'
+import { createAuthClient } from 'better-auth/vue'
+
+export const authClient = createAuthClient({
+  disableDefaultFetchPlugins: true,
+  fetchOptions: {
+    credentials: 'include',
+  },
+})
+
+export const sessionQueryKey = ['auth', 'session'] as const
+
+async function fetchSession() {
+  const { data, error } = await authClient.getSession()
+  if (error) {
+    if (error.status === 401) {
+      return null
+    }
+    throw error
+  }
+  return data ?? null
+}
+
+export type AuthSession = NonNullable<Awaited<ReturnType<typeof fetchSession>>>
+
+export const sessionQueryOptions = queryOptions({
+  queryKey: sessionQueryKey,
+  queryFn: fetchSession,
+  staleTime: 15_000,
+  retry: false,
+})
+
+type BetterAuthErrorLike = {
+  status?: number
+  statusText?: string
+  message?: string
+  code?: string
+  error?: {
+    code?: string
+    message?: string
+  }
+}
+
+export type AuthErrorInfo = {
+  status?: number
+  code?: string
+  message: string
+}
+
+export function getAuthErrorInfo(error: unknown): AuthErrorInfo {
+  if (!error || typeof error !== 'object') {
+    return { message: '' }
+  }
+  const value = error as BetterAuthErrorLike
+  return {
+    status: value.status,
+    code: value.code ?? value.error?.code,
+    message: value.error?.message ?? value.message ?? value.statusText ?? '',
+  }
+}
+
+export function isEmailNotVerifiedError(error: unknown): boolean {
+  const info = getAuthErrorInfo(error)
+  return (
+    info.code === 'EMAIL_NOT_VERIFIED' ||
+    info.status === 403 ||
+    /verif/i.test(info.message)
+  )
+}
+
+export function isInvalidCredentialsError(error: unknown): boolean {
+  const info = getAuthErrorInfo(error)
+  return info.status === 401 || info.code === 'INVALID_EMAIL_OR_PASSWORD'
+}
+
+export function isTooManyRequestsError(error: unknown): boolean {
+  return getAuthErrorInfo(error).status === 429
+}
+
+export function isInvalidTokenError(error: unknown): boolean {
+  const info = getAuthErrorInfo(error)
+  return info.code === 'INVALID_TOKEN' || /token/i.test(info.message)
+}

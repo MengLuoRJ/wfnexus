@@ -219,6 +219,45 @@ export interface Archimedea {
   missions: ArchimedeaMission[]
 }
 
+export interface SyndicateMissionNode {
+  nodeKey: string
+  nodeName: string
+  missionType: string
+}
+
+export interface SyndicateMission {
+  id: string
+  syndicate: string
+  syndicateKey: string
+  activation: string | null
+  expiry: string
+  nodes: SyndicateMissionNode[]
+}
+
+export interface DescendiaKeyedItem {
+  key: string
+  name: string
+}
+
+export interface DescendiaChallenge {
+  index: number
+  typeKey: string
+  type: string
+  challengeKey: string
+  challenge: string
+  level: string
+  specs: DescendiaKeyedItem[]
+  auras: DescendiaKeyedItem[]
+}
+
+export interface Descendia {
+  id: string
+  seed: number
+  activation: string | null
+  expiry: string | null
+  challenges: DescendiaChallenge[]
+}
+
 export interface RewardItem {
   name: string
   count: number
@@ -294,6 +333,7 @@ export interface WorldStateDto {
   cycles: WorldCycles
   sortie: Sortie | null
   archonHunt: Sortie | null
+  syndicates: SyndicateMission[]
   arbitration: Arbitration | null
   bounties: BountyGroup[]
   voidTrader: VoidTrader | null
@@ -301,6 +341,7 @@ export interface WorldStateDto {
   nightwave: Nightwave | null
   steelPath: SteelPath | null
   archimedea: Archimedea[]
+  descendia: Descendia | null
   alerts: Alert[]
   invasions: Invasion[]
   events: WorldEvent[]

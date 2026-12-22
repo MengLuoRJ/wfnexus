@@ -107,6 +107,16 @@ function makeWorldState(overrides: Partial<WorldStateDto> = {}): WorldStateDto {
         },
       ],
     },
+    syndicates: [
+      {
+        id: 'syn-1',
+        syndicate: 'Steel Meridian',
+        syndicateKey: 'Steel Meridian',
+        activation,
+        expiry: daily,
+        nodes: [{ nodeKey: 'S1', nodeName: 'Node S1', missionType: 'Survival' }],
+      },
+    ],
     arbitration: {
       nodeKey: 'N',
       node: 'Node N',
@@ -172,6 +182,7 @@ function makeWorldState(overrides: Partial<WorldStateDto> = {}): WorldStateDto {
         ],
       },
     ],
+    descendia: null,
     alerts: [],
     invasions: [],
     events: [

@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useHead } from '@unhead/vue'
 import { useQuery } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import {
   fetchWorldState,
   toWorldStateLang,
+  type BountyGroup,
+  type BountyHubId,
   type BountyJob,
   type Cycle,
+  type DescendiaChallenge,
   type NightwaveChallenge,
   type VoidTrader,
 } from '@/api/worldstate'
@@ -15,6 +18,79 @@ import TodoQuickAddButton from '@/components/TodoQuickAddButton.vue'
 import { buildSystemTasks, type SystemTask } from '@/lib/todos'
 import { clampPercent, computeClockOffset, formatDuration, remainingMs } from '@/lib/worldstate'
 import { usePreferencesStore } from '@/stores/preferences'
+
+const BOUNTY_HUB_ORDER: BountyHubId[] = [
+  'cetus',
+  'solaris',
+  'entrati',
+  'zariman',
+  'entratiLab',
+  'hex',
+  'fornaxCasino',
+  'fornaxDocks',
+  'fornaxJunkyard',
+]
+
+const CUSTOM_PANEL_STORAGE_KEY = 'wfnexus.worldstate.panels'
+const PANEL_KEYS = [
+  'cycles',
+  'sortie',
+  'archonHunt',
+  'arbitration',
+  'bounties',
+  'voidTrader',
+  'darvo',
+  'nightwave',
+  'steelPath',
+  'archimedea',
+  'syndicates',
+  'descendia',
+  'sentient',
+  'alerts',
+  'invasions',
+  'events',
+] as const
+type PanelKey = (typeof PANEL_KEYS)[number]
+const DEFAULT_PANELS: PanelKey[] = [
+  'cycles',
+  'sortie',
+  'archonHunt',
+  'arbitration',
+  'bounties',
+  'voidTrader',
+  'nightwave',
+]
+
+type ViewKey =
+  | 'custom'
+  | 'cycles'
+  | 'sortie'
+  | 'syndicates'
+  | 'archonHunt'
+  | 'archimedea:deep'
+  | 'archimedea:temporal'
+  | 'descendia'
+  | 'steelPath'
+  | 'nightwave'
+  | 'voidTrader'
+  | 'darvo'
+  | 'arbitration'
+  | 'sentient'
+  | 'alerts'
+  | 'invasions'
+  | 'events'
+  | `bounty:${BountyHubId}`
+
+interface NavItem {
+  key: ViewKey
+  label: string
+}
+
+interface NavGroup {
+  key: string
+  label: string | null
+  items: NavItem[]
+}
 
 const { t, te, locale } = useI18n()
 const preferences = usePreferencesStore()
@@ -77,6 +153,29 @@ function startsInLabel(start: string | null | undefined): string {
   return t('worldstate.startsIn', { time: formatDurationMs(remaining) })
 }
 
+function pad2(value: number): string {
+  return String(value).padStart(2, '0')
+}
+
+function formatUtcClock(ms: number): string {
+  const date = new Date(ms)
+  return `${date.getUTCFullYear()}-${pad2(date.getUTCMonth() + 1)}-${pad2(date.getUTCDate())} ${pad2(date.getUTCHours())}:${pad2(date.getUTCMinutes())}:${pad2(date.getUTCSeconds())} UTC`
+}
+
+function formatUtcDateTime(iso: string | null | undefined): string {
+  if (!iso) return t('worldstate.notAvailable')
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return t('worldstate.notAvailable')
+  const currentYear = new Date(serverNow.value).getUTCFullYear()
+  const datePart =
+    date.getUTCFullYear() === currentYear
+      ? `${pad2(date.getUTCMonth() + 1)}-${pad2(date.getUTCDate())}`
+      : `${date.getUTCFullYear()}-${pad2(date.getUTCMonth() + 1)}-${pad2(date.getUTCDate())}`
+  return `${datePart} ${pad2(date.getUTCHours())}:${pad2(date.getUTCMinutes())} UTC`
+}
+
+const utcNowLabel = computed(() => formatUtcClock(serverNow.value))
+
 function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return t('worldstate.notAvailable')
   const date = new Date(iso)
@@ -117,8 +216,17 @@ const basicCycles = computed<{ key: string; cycle: Cycle }[]>(() => {
   ]
 })
 
+function cleanGameText(text: string | null | undefined): string {
+  if (!text) return ''
+  return text.replace(/\|[A-Z_]+\|/g, '').replace(/\s{2,}/g, ' ').trim()
+}
+
+function jobName(job: BountyJob): string {
+  return cleanGameText(job.name)
+}
+
 function jobDescription(job: BountyJob): string | null {
-  return job.description?.trim() ? job.description : null
+  return job.description?.trim() ? cleanGameText(job.description) : null
 }
 
 function traderStatus(trader: VoidTrader): string {
@@ -155,6 +263,41 @@ function rewardText(name: string, count: number): string {
   return count > 1 ? `${name} ×${count}` : name
 }
 
+function prettyKey(raw: string): string {
+  return raw
+    .replace(/^NC_/, '')
+    .replace(/_/g, ' ')
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function titleCaseKey(raw: string): string {
+  return prettyKey(raw)
+    .split(' ')
+    .map((word) => (word ? word[0]!.toUpperCase() + word.slice(1).toLowerCase() : word))
+    .join(' ')
+}
+
+function descendiaTypeLabel(typeKey: string): string {
+  const key = `worldstate.descendia.types.${typeKey}`
+  if (te(key)) return t(key)
+  return titleCaseKey(typeKey.replace(/^DT_/, ''))
+}
+
+function descendiaChallengeLabel(challenge: DescendiaChallenge): string {
+  const fromKey = prettyKey(challenge.challengeKey)
+  if (fromKey) return fromKey
+  return challenge.challenge
+}
+
+function descendiaItemLabel(key: string, fallback: string): string {
+  const segment = key.split('/').filter(Boolean).at(-1) ?? ''
+  const label = prettyKey(segment || fallback).replace(/\bCo H\s*/gi, '').trim()
+  return label || fallback
+}
+
 const updatedLabel = computed(() =>
   data.value
     ? t('worldstate.updatedAt', { time: formatFullDateTime(data.value.meta.generatedAt) })
@@ -174,12 +317,214 @@ const systemTaskMap = computed(() => {
 function systemTaskBySource(sourceKey: string): SystemTask | null {
   return systemTaskMap.value.get(sourceKey) ?? null
 }
+
+function loadSelectedPanels(): PanelKey[] {
+  try {
+    if (typeof window === 'undefined') return [...DEFAULT_PANELS]
+    const stored = window.localStorage.getItem(CUSTOM_PANEL_STORAGE_KEY)
+    if (!stored) return [...DEFAULT_PANELS]
+    const parsed: unknown = JSON.parse(stored)
+    if (!Array.isArray(parsed)) return [...DEFAULT_PANELS]
+    const valid = parsed.filter(
+      (entry): entry is PanelKey =>
+        typeof entry === 'string' && (PANEL_KEYS as readonly string[]).includes(entry),
+    )
+    if (valid.length === 0 && parsed.length > 0) return [...DEFAULT_PANELS]
+    return PANEL_KEYS.filter((key) => valid.includes(key))
+  } catch {
+    return [...DEFAULT_PANELS]
+  }
+}
+
+const activeView = ref<ViewKey>('custom')
+const panelPickerOpen = ref(false)
+const selectedPanels = ref<PanelKey[]>(loadSelectedPanels())
+
+watch(
+  selectedPanels,
+  (value) => {
+    try {
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(CUSTOM_PANEL_STORAGE_KEY, JSON.stringify(value))
+      }
+    } catch {
+      // Storage can be unavailable in private browsing or embedded views.
+    }
+  },
+  { deep: true },
+)
+
+const panelOptions = computed(() =>
+  PANEL_KEYS.map((key) => ({
+    key,
+    label: t(`worldstate.panels.items.${key}`),
+  })),
+)
+
+const orderedSelectedPanels = computed<PanelKey[]>(() =>
+  PANEL_KEYS.filter((key) => selectedPanels.value.includes(key)),
+)
+
+function isPanelSelected(key: PanelKey): boolean {
+  return selectedPanels.value.includes(key)
+}
+
+function togglePanel(key: PanelKey): void {
+  if (selectedPanels.value.includes(key)) {
+    selectedPanels.value = selectedPanels.value.filter((entry) => entry !== key)
+    return
+  }
+  selectedPanels.value = PANEL_KEYS.filter(
+    (entry) => entry === key || selectedPanels.value.includes(entry),
+  )
+}
+
+function resetPanels(): void {
+  selectedPanels.value = [...DEFAULT_PANELS]
+}
+
+const navGroups = computed<NavGroup[]>(() => [
+  {
+    key: 'overview',
+    label: null,
+    items: [{ key: 'custom', label: t('worldstate.nav.custom') }],
+  },
+  {
+    key: 'world',
+    label: t('worldstate.nav.world'),
+    items: [{ key: 'cycles', label: t('worldstate.nav.cycles') }],
+  },
+  {
+    key: 'bounties',
+    label: t('worldstate.nav.bounties'),
+    items: BOUNTY_HUB_ORDER.map((hubId) => ({
+      key: `bounty:${hubId}` as ViewKey,
+      label: t(`worldstate.bounty.hubs.${hubId}`),
+    })),
+  },
+  {
+    key: 'daily',
+    label: t('worldstate.nav.daily'),
+    items: [
+      { key: 'sortie', label: t('worldstate.nav.sortie') },
+      { key: 'syndicates', label: t('worldstate.nav.syndicates') },
+    ],
+  },
+  {
+    key: 'weekly',
+    label: t('worldstate.nav.weekly'),
+    items: [
+      { key: 'archonHunt', label: t('worldstate.nav.archonHunt') },
+      { key: 'archimedea:deep', label: t('worldstate.archimedea.deep') },
+      { key: 'archimedea:temporal', label: t('worldstate.archimedea.temporal') },
+      { key: 'descendia', label: t('worldstate.nav.descendia') },
+      { key: 'steelPath', label: t('worldstate.nav.steelPath') },
+    ],
+  },
+  {
+    key: 'shops',
+    label: t('worldstate.nav.shops'),
+    items: [
+      { key: 'voidTrader', label: t('worldstate.nav.voidTrader') },
+      { key: 'darvo', label: t('worldstate.nav.darvo') },
+    ],
+  },
+  {
+    key: 'others',
+    label: t('worldstate.nav.others'),
+    items: [
+      { key: 'arbitration', label: t('worldstate.nav.arbitration') },
+      { key: 'sentient', label: t('worldstate.nav.sentient') },
+      { key: 'nightwave', label: t('worldstate.nav.nightwave') },
+      { key: 'alerts', label: t('worldstate.nav.alerts') },
+      { key: 'invasions', label: t('worldstate.nav.invasions') },
+      { key: 'events', label: t('worldstate.nav.events') },
+    ],
+  },
+])
+
+function navTestId(key: ViewKey): string {
+  return key.replace(/:/g, '-')
+}
+
+function selectView(key: ViewKey): void {
+  activeView.value = key
+}
+
+const activeNavItem = computed<NavItem | null>(() => {
+  for (const group of navGroups.value) {
+    const item = group.items.find((entry) => entry.key === activeView.value)
+    if (item) return item
+  }
+  return null
+})
+
+const activeDescription = computed(() => {
+  const view = activeView.value
+  if (view === 'custom') return t('worldstate.desc.custom')
+  if (view.startsWith('bounty:')) return t('worldstate.desc.bounties')
+  if (view.startsWith('archimedea:')) return t('worldstate.desc.archimedea')
+  switch (view) {
+    case 'cycles':
+      return t('worldstate.desc.cycles')
+    case 'sortie':
+      return t('worldstate.desc.sortie')
+    case 'syndicates':
+      return t('worldstate.desc.syndicates')
+    case 'archonHunt':
+      return t('worldstate.desc.archonHunt')
+    case 'descendia':
+      return t('worldstate.desc.descendia')
+    case 'steelPath':
+      return t('worldstate.desc.steelPath')
+    case 'nightwave':
+      return t('worldstate.desc.nightwave')
+    case 'voidTrader':
+      return t('worldstate.desc.voidTrader')
+    case 'darvo':
+      return t('worldstate.desc.darvo')
+    case 'arbitration':
+      return t('worldstate.desc.arbitration')
+    case 'sentient':
+      return t('worldstate.desc.sentient')
+    case 'alerts':
+      return t('worldstate.desc.alerts')
+    case 'invasions':
+      return t('worldstate.desc.invasions')
+    case 'events':
+      return t('worldstate.desc.events')
+    default:
+      return ''
+  }
+})
+
+const activeBountyHubId = computed<BountyHubId | null>(() =>
+  activeView.value.startsWith('bounty:')
+    ? (activeView.value.slice('bounty:'.length) as BountyHubId)
+    : null,
+)
+
+const activeBountyLabel = computed(() =>
+  activeBountyHubId.value ? t(`worldstate.bounty.hubs.${activeBountyHubId.value}`) : '',
+)
+
+const activeBountyGroup = computed<BountyGroup | null>(() => {
+  const hubId = activeBountyHubId.value
+  if (!hubId) return null
+  return data.value?.bounties.find((group) => group.hubId === hubId) ?? null
+})
+
+const activeArchimedeaType = computed<'deep' | 'temporal' | null>(() => {
+  if (activeView.value === 'archimedea:deep') return 'deep'
+  if (activeView.value === 'archimedea:temporal') return 'temporal'
+  return null
+})
 </script>
 
 <template>
   <div class="space-y-6" data-testid="worldstate-page">
     <div class="flex flex-wrap items-start justify-between gap-4">
-      <div>
+      <div class="min-w-0">
         <div class="flex flex-wrap items-center gap-2">
           <h1 class="text-2xl font-bold tracking-tight text-highlighted">
             {{ t('worldstate.title') }}
@@ -230,10 +575,10 @@ function systemTaskBySource(sourceKey: string): SystemTask | null {
     <UCard v-if="isPending">
       <div class="space-y-4" data-testid="worldstate-loading">
         <p class="text-sm text-muted">{{ t('worldstate.loading') }}</p>
-        <div class="grid gap-3 md:grid-cols-3">
-          <div v-for="index in 3" :key="index" class="h-28 animate-pulse rounded-xl bg-elevated" />
+        <div class="grid gap-3 md:grid-cols-4">
+          <div v-for="index in 4" :key="index" class="h-24 animate-pulse rounded-xl bg-elevated" />
         </div>
-        <div class="h-48 animate-pulse rounded-xl bg-elevated" />
+        <div class="h-64 animate-pulse rounded-xl bg-elevated" />
       </div>
     </UCard>
 
@@ -262,641 +607,1748 @@ function systemTaskBySource(sourceKey: string): SystemTask | null {
         :description="t('worldstate.staleDescription')"
       />
 
-      <section class="grid gap-4 lg:grid-cols-3">
-        <UCard>
-          <template #header>
-            <h2 class="font-semibold text-highlighted">{{ t('worldstate.sections.clock') }}</h2>
-          </template>
-          <dl class="space-y-3 text-sm">
-            <div>
-              <dt class="text-xs uppercase tracking-wide text-muted">{{ t('worldstate.clock.time') }}</dt>
-              <dd class="mt-0.5 font-medium text-highlighted">{{ formatFullDateTime(data.world.time) }}</dd>
-            </div>
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <dt class="text-xs uppercase tracking-wide text-muted">{{ t('worldstate.clock.dailyReset') }}</dt>
-                <dd class="mt-0.5 font-medium text-highlighted">{{ remainingLabel(data.world.dailyReset) }}</dd>
-                <dd class="text-xs text-muted">{{ formatDateTime(data.world.dailyReset) }}</dd>
-              </div>
-              <div>
-                <dt class="text-xs uppercase tracking-wide text-muted">{{ t('worldstate.clock.weeklyReset') }}</dt>
-                <dd class="mt-0.5 font-medium text-highlighted">{{ remainingLabel(data.world.weeklyReset) }}</dd>
-                <dd class="text-xs text-muted">{{ formatDateTime(data.world.weeklyReset) }}</dd>
-              </div>
-            </div>
-            <div>
-              <dt class="text-xs uppercase tracking-wide text-muted">{{ t('worldstate.clock.buildLabel') }}</dt>
-              <dd class="mt-0.5 font-mono text-xs break-all text-muted">{{ data.world.buildLabel }}</dd>
-            </div>
-          </dl>
-        </UCard>
+      <section class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-testid="worldstate-top-info">
+        <article
+          class="rounded-2xl border border-default bg-elevated/20 p-4"
+          data-testid="worldstate-utc-now"
+        >
+          <div class="text-xs font-medium uppercase tracking-wide text-muted">
+            {{ t('worldstate.clock.utcNow') }}
+          </div>
+          <p class="mt-2 font-mono text-base font-semibold tabular-nums text-highlighted sm:text-lg">
+            {{ utcNowLabel }}
+          </p>
+          <p class="mt-1 text-xs text-muted">{{ t('worldstate.badgeRealm') }}</p>
+        </article>
 
-        <UCard class="lg:col-span-2">
-          <template #header>
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h2 class="font-semibold text-highlighted">{{ t('worldstate.sections.sortie') }}</h2>
-              <TodoQuickAddButton :task="systemTaskBySource('sortie')" />
-            </div>
-          </template>
-          <div v-if="data.sortie" class="space-y-4">
-            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-              <span class="text-muted">
-                {{ t('worldstate.sortie.boss') }}:
-                <span class="text-highlighted">{{ data.sortie.boss ?? t('worldstate.notAvailable') }}</span>
-              </span>
-              <span class="text-muted">
-                {{ t('worldstate.sortie.faction') }}:
-                <span class="text-highlighted">{{ data.sortie.faction }}</span>
-              </span>
-              <UBadge color="neutral" variant="soft" size="sm">
-                {{ remainingLabel(data.sortie.expiry) }}
-              </UBadge>
-            </div>
-            <ol class="grid gap-3 md:grid-cols-3">
-              <li
-                v-for="(mission, index) in data.sortie.missions"
-                :key="`${mission.nodeKey}-${index}`"
-                class="rounded-xl border border-default p-3.5"
-              >
-                <div class="text-xs font-medium uppercase tracking-wide text-muted">
-                  {{ t('worldstate.sortie.stage', { n: index + 1 }) }}
+        <article
+          class="rounded-2xl border border-default bg-elevated/20 p-4"
+          data-testid="worldstate-daily-reset"
+        >
+          <div class="text-xs font-medium uppercase tracking-wide text-muted">
+            {{ t('worldstate.clock.dailyReset') }}
+          </div>
+          <p class="mt-2 text-base font-semibold tabular-nums text-highlighted sm:text-lg">
+            {{ remainingLabel(data.world.dailyReset) }}
+          </p>
+          <p class="mt-1 text-xs text-muted">{{ formatUtcDateTime(data.world.dailyReset) }}</p>
+        </article>
+
+        <article
+          class="rounded-2xl border border-default bg-elevated/20 p-4"
+          data-testid="worldstate-weekly-reset"
+        >
+          <div class="text-xs font-medium uppercase tracking-wide text-muted">
+            {{ t('worldstate.clock.weeklyReset') }}
+          </div>
+          <p class="mt-2 text-base font-semibold tabular-nums text-highlighted sm:text-lg">
+            {{ remainingLabel(data.world.weeklyReset) }}
+          </p>
+          <p class="mt-1 text-xs text-muted">{{ formatUtcDateTime(data.world.weeklyReset) }}</p>
+        </article>
+
+        <article
+          class="rounded-2xl border border-default bg-elevated/20 p-4"
+          data-testid="worldstate-build"
+        >
+          <div class="text-xs font-medium uppercase tracking-wide text-muted">
+            {{ t('worldstate.clock.buildLabel') }}
+          </div>
+          <p class="mt-2 font-mono text-xs leading-5 break-all text-highlighted">
+            {{ data.world.buildLabel }}
+          </p>
+        </article>
+      </section>
+
+      <div class="grid items-start gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
+        <aside class="min-w-0 lg:sticky lg:top-24 lg:self-start">
+          <div class="rounded-2xl border border-default bg-elevated/20 p-3">
+            <nav
+              class="flex gap-4 overflow-x-auto pb-1 lg:max-h-[calc(100vh-8rem)] lg:flex-col lg:gap-5 lg:overflow-x-hidden lg:overflow-y-auto lg:pb-0 lg:pr-1"
+              :aria-label="t('worldstate.title')"
+            >
+              <div v-for="group in navGroups" :key="group.key" class="shrink-0 lg:shrink">
+                <p
+                  v-if="group.label"
+                  class="mb-1.5 hidden px-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted lg:block"
+                >
+                  {{ group.label }}
+                </p>
+                <div class="flex gap-1 lg:flex-col">
+                  <button
+                    v-for="item in group.items"
+                    :key="item.key"
+                    type="button"
+                    class="flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-lg px-2.5 py-2 text-left text-sm transition-colors lg:w-full lg:whitespace-normal"
+                    :class="
+                      activeView === item.key
+                        ? 'bg-primary/10 font-medium text-primary'
+                        : 'text-toned hover:bg-elevated hover:text-highlighted'
+                    "
+                    :aria-current="activeView === item.key ? 'true' : undefined"
+                    :data-nav-key="item.key"
+                    :data-testid="`worldstate-nav-${navTestId(item.key)}`"
+                    @click="selectView(item.key)"
+                  >
+                    <span class="truncate">{{ item.label }}</span>
+                  </button>
                 </div>
-                <div class="mt-1 font-semibold text-highlighted">{{ mission.missionType }}</div>
-                <div class="text-sm text-toned">{{ mission.node }}</div>
-                <div v-if="mission.modifier" class="mt-2 text-sm text-muted">
-                  <span class="font-medium text-highlighted">{{ mission.modifier }}</span>
-                  <p v-if="mission.modifierDescription" class="mt-1 text-xs leading-5">
-                    {{ mission.modifierDescription }}
+              </div>
+            </nav>
+          </div>
+        </aside>
+
+        <section class="min-w-0 space-y-4" data-testid="worldstate-content">
+          <template v-if="activeView === 'custom'">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="min-w-0">
+                <h2 class="text-xl font-bold tracking-tight text-highlighted">
+                  {{ t('worldstate.nav.custom') }}
+                </h2>
+                <p class="mt-1 text-sm text-muted">{{ t('worldstate.desc.custom') }}</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <UBadge color="neutral" variant="soft" size="sm" data-testid="worldstate-panel-count">
+                  {{ t('worldstate.panels.selected', { count: selectedPanels.length }) }}
+                </UBadge>
+                <UButton
+                  v-if="selectedPanels.length"
+                  variant="ghost"
+                  color="neutral"
+                  size="sm"
+                  data-testid="worldstate-panel-reset"
+                  @click="resetPanels"
+                >
+                  {{ t('worldstate.panels.reset') }}
+                </UButton>
+                <UButton
+                  variant="outline"
+                  color="neutral"
+                  size="sm"
+                  :aria-expanded="panelPickerOpen"
+                  aria-controls="worldstate-panel-picker"
+                  data-testid="worldstate-panel-toggle"
+                  @click="panelPickerOpen = !panelPickerOpen"
+                >
+                  {{
+                    panelPickerOpen
+                      ? t('worldstate.panels.collapse')
+                      : t('worldstate.panels.toggle')
+                  }}
+                </UButton>
+              </div>
+            </div>
+
+            <UCard v-if="panelPickerOpen" id="worldstate-panel-picker" data-testid="worldstate-panel-picker">
+              <template #header>
+                <div>
+                  <h3 class="font-semibold text-highlighted">{{ t('worldstate.panels.title') }}</h3>
+                  <p class="mt-0.5 text-xs leading-5 text-muted">
+                    {{ t('worldstate.panels.hint') }}
                   </p>
                 </div>
-              </li>
-            </ol>
-          </div>
-          <p v-else class="text-sm text-muted">{{ t('worldstate.notAvailable') }}</p>
-        </UCard>
-      </section>
-
-      <section class="grid gap-4 lg:grid-cols-3">
-        <UCard>
-          <template #header>
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h2 class="font-semibold text-highlighted">{{ t('worldstate.sections.archonHunt') }}</h2>
-              <TodoQuickAddButton :task="systemTaskBySource('archonHunt')" />
-            </div>
-          </template>
-          <div v-if="data.archonHunt" class="space-y-3">
-            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-              <span class="text-muted">
-                {{ t('worldstate.sortie.boss') }}:
-                <span class="text-highlighted">{{ data.archonHunt.boss ?? t('worldstate.notAvailable') }}</span>
-              </span>
-              <UBadge color="neutral" variant="soft" size="sm">
-                {{ remainingLabel(data.archonHunt.expiry) }}
-              </UBadge>
-            </div>
-            <ol class="space-y-2">
-              <li
-                v-for="(mission, index) in data.archonHunt.missions"
-                :key="`${mission.nodeKey}-${index}`"
-                class="flex items-start justify-between gap-3 rounded-lg border border-default p-3 text-sm"
-              >
-                <div>
-                  <div class="font-medium text-highlighted">{{ mission.missionType }}</div>
-                  <div class="text-xs text-muted">{{ mission.node }}</div>
-                </div>
-                <span class="text-xs text-muted">{{ index + 1 }}</span>
-              </li>
-            </ol>
-          </div>
-          <p v-else class="text-sm text-muted">{{ t('worldstate.notAvailable') }}</p>
-        </UCard>
-
-        <UCard>
-          <template #header>
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h2 class="font-semibold text-highlighted">{{ t('worldstate.sections.arbitration') }}</h2>
-              <TodoQuickAddButton :task="systemTaskBySource('arbitration')" />
-            </div>
-          </template>
-          <div v-if="data.arbitration" class="space-y-3 text-sm">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-semibold text-highlighted">{{ data.arbitration.node }}</span>
-              <UBadge color="warning" variant="soft" size="sm">
-                {{ remainingLabel(data.arbitration.expiry) }}
-              </UBadge>
-            </div>
-            <dl class="space-y-1.5 text-sm">
-              <div class="flex justify-between gap-3">
-                <dt class="text-muted">{{ t('worldstate.arbitration.missionType') }}</dt>
-                <dd class="text-highlighted">{{ data.arbitration.missionType }}</dd>
-              </div>
-              <div class="flex justify-between gap-3">
-                <dt class="text-muted">{{ t('worldstate.arbitration.faction') }}</dt>
-                <dd class="text-highlighted">{{ data.arbitration.faction }}</dd>
-              </div>
-            </dl>
-          </div>
-          <p v-else class="text-sm text-muted">{{ t('worldstate.notAvailable') }}</p>
-        </UCard>
-
-        <UCard>
-          <template #header>
-            <h2 class="font-semibold text-highlighted">{{ t('worldstate.sections.sentient') }}</h2>
-          </template>
-          <div v-if="data.sentientOutpost" class="space-y-2 text-sm">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-semibold text-highlighted">{{ data.sentientOutpost.node }}</span>
-              <UBadge :color="data.sentientOutpost.active ? 'success' : 'neutral'" variant="soft" size="sm">
-                {{
-                  data.sentientOutpost.active
-                    ? t('worldstate.sentient.active')
-                    : t('worldstate.sentient.inactive')
-                }}
-              </UBadge>
-            </div>
-            <dl class="space-y-1.5">
-              <div class="flex justify-between gap-3">
-                <dt class="text-muted">{{ t('worldstate.sentient.faction') }}</dt>
-                <dd class="text-highlighted">{{ data.sentientOutpost.faction }}</dd>
-              </div>
-              <div class="flex justify-between gap-3">
-                <dt class="text-muted">{{ t('worldstate.sentient.missionType') }}</dt>
-                <dd class="text-highlighted">{{ data.sentientOutpost.missionType }}</dd>
-              </div>
-              <div class="flex justify-between gap-3">
-                <dt class="text-muted">{{ t('worldstate.clock.time') }}</dt>
-                <dd class="text-highlighted">{{ remainingLabel(data.sentientOutpost.expiry) }}</dd>
-              </div>
-            </dl>
-          </div>
-          <p v-else class="text-sm text-muted">{{ t('worldstate.sentient.empty') }}</p>
-        </UCard>
-      </section>
-
-      <section class="space-y-3">
-        <div>
-          <h2 class="text-lg font-semibold text-highlighted">{{ t('worldstate.sections.cycles') }}</h2>
-        </div>
-        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <article
-            v-for="item in basicCycles"
-            :key="item.key"
-            class="rounded-xl border border-default p-4"
-          >
-            <div class="flex items-center justify-between gap-2">
-              <h3 class="font-medium text-highlighted">{{ t(`worldstate.cycles.${item.key}`) }}</h3>
-              <UBadge color="primary" variant="soft" size="sm">
-                {{ cycleStateLabel(item.cycle.state) }}
-              </UBadge>
-            </div>
-            <p class="mt-2 text-sm text-muted">{{ remainingLabel(item.cycle.expiry) }}</p>
-            <p class="mt-0.5 text-xs text-muted">{{ formatDateTime(item.cycle.expiry) }}</p>
-          </article>
-
-          <article class="rounded-xl border border-default p-4 sm:col-span-2 lg:col-span-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <h3 class="font-medium text-highlighted">{{ t('worldstate.cycles.duviri') }}</h3>
-                <UBadge color="primary" variant="soft" size="sm">
-                  {{ cycleStateLabel(data.cycles.duviri.state) }}
-                </UBadge>
-              </div>
-              <span class="text-sm text-muted">{{ remainingLabel(data.cycles.duviri.expiry) }}</span>
-            </div>
-            <div class="mt-3 grid gap-3 sm:grid-cols-2">
-              <div
-                v-for="choice in data.cycles.duviri.choices"
-                :key="choice.categoryKey"
-                class="rounded-lg border border-default p-3"
-              >
-                <div class="text-xs uppercase tracking-wide text-muted">
-                  {{
-                    choice.categoryKey === 'EXC_NORMAL'
-                      ? t('worldstate.cycles.normal')
-                      : t('worldstate.cycles.hard')
-                  }}
-                </div>
-                <div class="mt-1 text-sm text-highlighted">{{ choice.choices.join(' · ') }}</div>
-              </div>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <section class="space-y-3">
-        <div>
-          <h2 class="text-lg font-semibold text-highlighted">{{ t('worldstate.sections.bounties') }}</h2>
-          <p class="mt-1 text-sm text-muted">{{ t('worldstate.sections.bountiesDesc') }}</p>
-        </div>
-        <div class="grid gap-4 lg:grid-cols-2">
-          <UCard v-for="group in data.bounties" :key="group.hubId" data-testid="bounty-hub">
-            <template #header>
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <h3 class="font-semibold text-highlighted">{{ t(`worldstate.bounty.hubs.${group.hubId}`) }}</h3>
-                <UBadge color="neutral" variant="soft" size="sm">
-                  {{ remainingLabel(group.expiry) }}
-                </UBadge>
-              </div>
-            </template>
-            <ol class="space-y-3">
-              <li
-                v-for="(job, index) in group.jobs"
-                :key="job.id"
-                class="rounded-lg border border-default p-3"
-              >
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-xs font-medium uppercase tracking-wide text-muted">
-                    {{ t('worldstate.bounty.tier', { n: index + 1 }) }}
+              </template>
+              <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                <button
+                  v-for="panel in panelOptions"
+                  :key="panel.key"
+                  type="button"
+                  class="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors"
+                  :class="
+                    isPanelSelected(panel.key)
+                      ? 'border-primary/50 bg-primary/10 text-primary'
+                      : 'border-default text-toned hover:bg-elevated'
+                  "
+                  :aria-pressed="isPanelSelected(panel.key)"
+                  :data-testid="`worldstate-panel-option-${panel.key}`"
+                  @click="togglePanel(panel.key)"
+                >
+                  <span>{{ panel.label }}</span>
+                  <span
+                    class="flex size-4 shrink-0 items-center justify-center rounded border text-[10px] leading-none"
+                    :class="
+                      isPanelSelected(panel.key)
+                        ? 'border-primary bg-primary text-inverted'
+                        : 'border-default'
+                    "
+                    aria-hidden="true"
+                  >
+                    {{ isPanelSelected(panel.key) ? '✓' : '' }}
                   </span>
-                  <UBadge color="neutral" variant="soft" size="sm">
-                    {{ t('worldstate.bounty.levels', { min: job.minLevel, max: job.maxLevel }) }}
-                  </UBadge>
-                  <UBadge v-if="job.isVault" color="secondary" variant="soft" size="sm">
-                    {{ t('worldstate.bounty.vault') }}
-                  </UBadge>
-                  <UBadge v-if="job.steelPathBonus" color="warning" variant="soft" size="sm">
-                    {{ t('worldstate.bounty.steelPathBonus', { bonus: job.steelPathBonus }) }}
-                  </UBadge>
-                </div>
-                <div class="mt-1.5 font-medium text-highlighted">{{ job.name }}</div>
-                <p v-if="jobDescription(job)" class="mt-1 text-xs leading-5 text-muted">
-                  {{ jobDescription(job) }}
-                </p>
-                <div
-                  v-if="job.nodeName || job.allyName"
-                  class="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-toned"
-                >
-                  <span v-if="job.nodeName">
-                    {{ job.nodeName }}<template v-if="job.nodeMissionType"> · {{ job.nodeMissionType }}</template>
-                  </span>
-                  <span v-if="job.allyName">
-                    {{ t('worldstate.bounty.ally', { name: job.allyName }) }}
-                  </span>
-                </div>
-              </li>
-            </ol>
-          </UCard>
-        </div>
-      </section>
+                </button>
+              </div>
+            </UCard>
 
-      <section class="grid gap-4 lg:grid-cols-2">
-        <UCard>
-          <template #header>
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h2 class="font-semibold text-highlighted">{{ t('worldstate.sections.voidTrader') }}</h2>
-              <div class="flex flex-wrap items-center gap-1.5">
-                <UBadge
-                  v-if="data.voidTrader"
-                  :color="data.voidTrader.active ? 'success' : 'neutral'"
-                  variant="soft"
-                  size="sm"
-                >
-                  {{ traderStatus(data.voidTrader) }}
-                </UBadge>
-                <TodoQuickAddButton :task="systemTaskBySource('voidTrader')" />
-              </div>
-            </div>
-          </template>
-          <div v-if="data.voidTrader" class="space-y-2 text-sm">
-            <div class="font-semibold text-highlighted">{{ data.voidTrader.character }}</div>
-            <p class="text-toned">{{ data.voidTrader.location }}</p>
-            <dl class="grid gap-2 sm:grid-cols-2">
-              <div>
-                <dt class="text-xs uppercase tracking-wide text-muted">{{ t('worldstate.voidTrader.arrival') }}</dt>
-                <dd class="text-highlighted">{{ formatDateTime(data.voidTrader.activation) }}</dd>
-              </div>
-              <div>
-                <dt class="text-xs uppercase tracking-wide text-muted">{{ t('worldstate.voidTrader.departure') }}</dt>
-                <dd class="text-highlighted">{{ formatDateTime(data.voidTrader.expiry) }}</dd>
-              </div>
-            </dl>
-            <p class="text-xs text-muted">{{ traderTimeLabel(data.voidTrader) }}</p>
-          </div>
-          <p v-else class="text-sm text-muted">{{ t('worldstate.notAvailable') }}</p>
-        </UCard>
-
-        <UCard>
-          <template #header>
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h2 class="font-semibold text-highlighted">{{ t('worldstate.sections.darvo') }}</h2>
-              <UBadge v-if="data.darvo" color="success" variant="soft" size="sm">
-                {{ t('worldstate.darvo.discount', { discount: data.darvo.discount }) }}
-              </UBadge>
-            </div>
-          </template>
-          <div v-if="data.darvo" class="space-y-3 text-sm">
-            <div class="flex flex-wrap items-baseline gap-3">
-              <span class="font-semibold text-highlighted">{{ data.darvo.item }}</span>
-              <span class="text-muted line-through">
-                {{ t('worldstate.darvo.originalPrice', { price: data.darvo.originalPrice }) }}
-              </span>
-              <span class="font-medium text-success">
-                {{ t('worldstate.darvo.salePrice', { price: data.darvo.salePrice }) }}
-              </span>
-            </div>
-            <div>
-              <div class="h-2 overflow-hidden rounded-full bg-elevated">
-                <div class="h-full rounded-full bg-primary" :style="{ width: `${darvoSoldPercent()}%` }" />
-              </div>
-              <div class="mt-1 flex justify-between text-xs text-muted">
-                <span>{{ t('worldstate.darvo.sold', { sold: data.darvo.sold, total: data.darvo.total }) }}</span>
-                <span>{{ t('worldstate.darvo.remaining', { remaining: data.darvo.remaining }) }}</span>
-              </div>
-            </div>
-            <p class="text-xs text-muted">{{ remainingLabel(data.darvo.expiry) }}</p>
-          </div>
-          <p v-else class="text-sm text-muted">{{ t('worldstate.notAvailable') }}</p>
-        </UCard>
-      </section>
-
-      <UCard>
-        <template #header>
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <h2 class="font-semibold text-highlighted">{{ t('worldstate.sections.nightwave') }}</h2>
-              <UBadge v-if="data.nightwave?.season" color="secondary" variant="soft" size="sm">
-                {{ t('worldstate.nightwave.season', { season: data.nightwave.season }) }}
-              </UBadge>
-            </div>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <TodoQuickAddButton
-                :task="systemTaskBySource('nightwaveDaily')"
-                :label="t('worldstate.nightwave.daily')"
-              />
-              <TodoQuickAddButton
-                :task="systemTaskBySource('nightwaveWeekly')"
-                :label="t('worldstate.nightwave.weekly')"
-              />
-              <span v-if="data.nightwave" class="text-xs text-muted">{{ data.nightwave.tag }}</span>
-            </div>
-          </div>
-        </template>
-        <div v-if="data.nightwave && data.nightwave.activeChallenges.length" class="grid gap-3 md:grid-cols-2">
-          <article
-            v-for="challenge in data.nightwave.activeChallenges"
-            :key="challenge.id"
-            class="rounded-xl border border-default p-3.5"
-          >
-            <div class="flex flex-wrap items-start justify-between gap-2">
-              <div class="font-medium text-highlighted">{{ challenge.title }}</div>
-              <div class="flex flex-wrap items-center gap-1.5">
-                <UBadge
-                  :color="nightwaveBadge(challenge) === 'elite' ? 'error' : nightwaveBadge(challenge) === 'daily' ? 'primary' : 'neutral'"
-                  variant="soft"
-                  size="sm"
-                >
-                  {{ t(`worldstate.nightwave.${nightwaveBadge(challenge)}`) }}
-                </UBadge>
-                <span class="text-xs text-muted">
-                  {{ t('worldstate.nightwave.reputation', { value: challenge.reputation }) }}
-                </span>
-              </div>
-            </div>
-            <p class="mt-1.5 text-sm text-toned">{{ challenge.description }}</p>
-            <p v-if="challenge.expiry" class="mt-1.5 text-xs text-muted">
-              {{ remainingLabel(challenge.expiry) }}
-            </p>
-          </article>
-        </div>
-        <p v-else class="text-sm text-muted">{{ t('worldstate.nightwave.empty') }}</p>
-      </UCard>
-
-      <section class="grid gap-4 lg:grid-cols-2">
-        <UCard>
-          <template #header>
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h2 class="font-semibold text-highlighted">{{ t('worldstate.sections.steelPath') }}</h2>
-              <div class="flex flex-wrap items-center gap-1.5">
-                <UBadge v-if="data.steelPath" color="warning" variant="soft" size="sm">
-                  {{ remainingLabel(data.steelPath.expiry) }}
-                </UBadge>
-                <TodoQuickAddButton :task="systemTaskBySource('steelPathIncursions')" />
-              </div>
-            </div>
-          </template>
-          <div v-if="data.steelPath" class="space-y-4">
-            <div v-if="data.steelPath.currentReward" class="rounded-xl border border-default p-3.5">
-              <div class="text-xs uppercase tracking-wide text-muted">
-                {{ t('worldstate.steelPath.currentReward') }}
-              </div>
-              <div class="mt-1 flex flex-wrap items-baseline justify-between gap-2">
-                <span class="font-semibold text-highlighted">{{ data.steelPath.currentReward.name }}</span>
-                <span class="text-sm text-muted">
-                  {{ t('worldstate.steelPath.cost', { cost: data.steelPath.currentReward.cost }) }}
-                </span>
-              </div>
-            </div>
-
-            <div>
-              <h3 class="text-sm font-medium text-highlighted">{{ t('worldstate.steelPath.incursions') }}</h3>
-              <ul v-if="data.steelPath.incursions?.nodes.length" class="mt-2 grid gap-2 sm:grid-cols-2">
-                <li
-                  v-for="node in data.steelPath.incursions.nodes"
-                  :key="node.nodeKey"
-                  class="rounded-lg border border-default px-3 py-2 text-sm"
-                >
-                  <div class="font-medium text-highlighted">{{ node.missionType }}</div>
-                  <div class="text-xs text-muted">{{ node.nodeName }}</div>
-                </li>
-              </ul>
-              <p v-else class="mt-2 text-sm text-muted">{{ t('worldstate.steelPath.emptyIncursions') }}</p>
-            </div>
-
-            <div class="grid gap-3 sm:grid-cols-2">
-              <div>
-                <h3 class="text-sm font-medium text-highlighted">{{ t('worldstate.steelPath.rotation') }}</h3>
-                <ul class="mt-2 space-y-1 text-sm text-toned">
-                  <li v-for="reward in data.steelPath.rotation" :key="reward.name" class="flex justify-between gap-2">
-                    <span>{{ reward.name }}</span>
-                    <span class="text-xs text-muted">{{ reward.cost }}</span>
-                  </li>
-                </ul>
-              </div>
-              <div>
-                <h3 class="text-sm font-medium text-highlighted">{{ t('worldstate.steelPath.evergreens') }}</h3>
-                <ul class="mt-2 space-y-1 text-sm text-toned">
-                  <li v-for="reward in data.steelPath.evergreens" :key="reward.name" class="flex justify-between gap-2">
-                    <span>{{ reward.name }}</span>
-                    <span class="text-xs text-muted">{{ reward.cost }}</span>
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </div>
-          <p v-else class="text-sm text-muted">{{ t('worldstate.notAvailable') }}</p>
-        </UCard>
-
-        <UCard>
-          <template #header>
-            <h2 class="font-semibold text-highlighted">{{ t('worldstate.sections.archimedea') }}</h2>
-          </template>
-          <div v-if="data.archimedea.length" class="space-y-4">
-            <article
-              v-for="entry in data.archimedea"
-              :key="entry.id"
-              class="rounded-xl border border-default p-4"
+            <div
+              v-if="orderedSelectedPanels.length"
+              class="grid gap-4 xl:grid-cols-2"
+              data-testid="worldstate-custom-panels"
             >
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <h3 class="font-semibold text-highlighted">
-                  {{ t(`worldstate.archimedea.${entry.typeId}`) }}
-                </h3>
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <UBadge color="neutral" variant="soft" size="sm">
-                    {{ remainingLabel(entry.expiry) }}
-                  </UBadge>
-                  <TodoQuickAddButton :task="systemTaskBySource(`archimedea.${entry.typeId}`)" />
-                </div>
-              </div>
-              <div class="mt-3 space-y-3">
-                <div
-                  v-for="(mission, index) in entry.missions"
-                  :key="`${entry.id}-${index}`"
-                  class="rounded-lg border border-default p-3 text-sm"
+              <template v-for="panel in orderedSelectedPanels" :key="panel">
+                <UCard
+                  v-if="panel === 'cycles'"
+                  class="xl:col-span-2"
+                  :data-testid="`worldstate-panel-card-${panel}`"
                 >
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="font-medium text-highlighted">{{ mission.missionType }}</span>
-                    <span class="text-xs text-muted">{{ mission.faction }}</span>
-                  </div>
-                  <div v-if="mission.deviation" class="mt-2 text-xs">
-                    <span class="font-medium text-toned">
-                      {{ t('worldstate.archimedea.deviation') }}:
-                    </span>
-                    <span class="text-highlighted">{{ mission.deviation.name }}</span>
-                    <p class="mt-0.5 leading-5 text-muted">{{ mission.deviation.description }}</p>
-                  </div>
-                  <div v-if="mission.risks.length" class="mt-2 space-y-1.5">
-                    <div class="text-xs font-medium text-toned">{{ t('worldstate.archimedea.risks') }}</div>
-                    <div
-                      v-for="risk in mission.risks"
-                      :key="risk.key"
-                      class="text-xs leading-5 text-muted"
-                    >
-                      <span class="text-highlighted">{{ risk.name }}</span>
-                      <UBadge
-                        v-if="risk.isHard"
-                        color="error"
-                        variant="soft"
-                        size="xs"
-                        class="ml-1 align-middle"
+                  <template #header>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <h3 class="font-semibold text-highlighted">
+                        {{ t('worldstate.panels.items.cycles') }}
+                      </h3>
+                      <UButton
+                        variant="link"
+                        color="primary"
+                        size="sm"
+                        class="px-0"
+                        @click="selectView('cycles')"
                       >
-                        {{ t('worldstate.archimedea.hard') }}
-                      </UBadge>
-                      <span> — {{ risk.description }}</span>
+                        {{ t('worldstate.panels.viewDetail') }}
+                      </UButton>
+                    </div>
+                  </template>
+                  <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    <div
+                      v-for="item in basicCycles"
+                      :key="item.key"
+                      class="flex items-center justify-between gap-2 rounded-lg border border-default p-3"
+                    >
+                      <div class="min-w-0">
+                        <div class="text-xs text-muted">
+                          {{ t(`worldstate.cycles.${item.key}`) }}
+                        </div>
+                        <UBadge color="primary" variant="soft" size="sm" class="mt-1">
+                          {{ cycleStateLabel(item.cycle.state) }}
+                        </UBadge>
+                      </div>
+                      <span class="shrink-0 text-right text-xs tabular-nums text-muted">
+                        {{ remainingLabel(item.cycle.expiry) }}
+                      </span>
+                    </div>
+                    <div
+                      class="flex items-center justify-between gap-2 rounded-lg border border-default p-3 sm:col-span-2 lg:col-span-3"
+                    >
+                      <div class="flex items-center gap-1.5">
+                        <span class="text-xs text-muted">{{ t('worldstate.cycles.duviri') }}</span>
+                        <UBadge color="primary" variant="soft" size="sm">
+                          {{ cycleStateLabel(data.cycles.duviri.state) }}
+                        </UBadge>
+                      </div>
+                      <span class="shrink-0 text-xs tabular-nums text-muted">
+                        {{ remainingLabel(data.cycles.duviri.expiry) }}
+                      </span>
                     </div>
                   </div>
-                </div>
-              </div>
-            </article>
-          </div>
-          <p v-else class="text-sm text-muted">{{ t('worldstate.notAvailable') }}</p>
-        </UCard>
-      </section>
+                </UCard>
 
-      <section class="grid gap-4 lg:grid-cols-2">
-        <UCard>
-          <template #header>
-            <h2 class="font-semibold text-highlighted">{{ t('worldstate.sections.alerts') }}</h2>
-          </template>
-          <div v-if="data.alerts.length" class="space-y-3">
-            <article v-for="alert in data.alerts" :key="alert.id" class="rounded-xl border border-default p-3.5">
-              <div class="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <div class="font-medium text-highlighted">{{ alert.description }}</div>
-                  <div class="text-sm text-toned">{{ alert.missionType }} · {{ alert.node }}</div>
-                </div>
-                <UBadge color="warning" variant="soft" size="sm">
-                  {{ remainingLabel(alert.expiry) }}
-                </UBadge>
-              </div>
-              <div class="mt-2 flex flex-wrap gap-1.5">
-                <UBadge
-                  v-for="item in alert.rewards.items"
-                  :key="`${alert.id}-${item.name}`"
-                  color="primary"
-                  variant="soft"
-                  size="sm"
+                <UCard
+                  v-else-if="panel === 'sortie'"
+                  :data-testid="`worldstate-panel-card-${panel}`"
                 >
-                  {{ rewardText(item.name, item.count) }}
-                </UBadge>
-                <UBadge v-if="alert.rewards.credits > 0" color="neutral" variant="soft" size="sm">
-                  {{ t('worldstate.alerts.credits', { amount: alert.rewards.credits }) }}
-                </UBadge>
-              </div>
-            </article>
-          </div>
-          <p v-else class="text-sm text-muted">{{ t('worldstate.alerts.empty') }}</p>
-        </UCard>
-
-        <UCard>
-          <template #header>
-            <h2 class="font-semibold text-highlighted">{{ t('worldstate.sections.invasions') }}</h2>
-          </template>
-          <div v-if="data.invasions.length" class="space-y-3">
-            <article v-for="invasion in data.invasions" :key="invasion.id" class="rounded-xl border border-default p-3.5">
-              <div class="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <div class="font-medium text-highlighted">{{ invasion.description }}</div>
-                  <div class="text-sm text-toned">{{ invasion.node }}</div>
-                </div>
-                <UBadge color="neutral" variant="soft" size="sm">
-                  {{ t('worldstate.invasions.progress', { value: Math.round(invasion.completion) }) }}
-                </UBadge>
-              </div>
-              <div class="mt-2">
-                <div class="h-2 overflow-hidden rounded-full bg-elevated">
-                  <div
-                    class="h-full rounded-full bg-primary"
-                    :style="{ width: invasionProgress(invasion.completion) }"
-                  />
-                </div>
-              </div>
-              <div class="mt-2 grid gap-2 text-xs sm:grid-cols-2">
-                <div>
-                  <div class="text-muted">{{ t('worldstate.invasions.attacker') }} · {{ invasion.attacker.faction }}</div>
-                  <div class="mt-0.5 flex flex-wrap gap-1 text-highlighted">
-                    <span v-for="item in invasion.attacker.rewards.items" :key="`a-${item.name}`">
-                      {{ rewardText(item.name, item.count) }}
-                    </span>
+                  <template #header>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <h3 class="font-semibold text-highlighted">
+                        {{ t('worldstate.panels.items.sortie') }}
+                      </h3>
+                      <div class="flex items-center gap-1.5">
+                        <TodoQuickAddButton :task="systemTaskBySource('sortie')" />
+                        <UButton
+                          variant="link"
+                          color="primary"
+                          size="sm"
+                          class="px-0"
+                          @click="selectView('sortie')"
+                        >
+                          {{ t('worldstate.panels.viewDetail') }}
+                        </UButton>
+                      </div>
+                    </div>
+                  </template>
+                  <div v-if="data.sortie" class="space-y-3">
+                    <div class="flex flex-wrap items-center gap-2 text-sm">
+                      <UBadge color="neutral" variant="soft" size="sm">
+                        {{ remainingLabel(data.sortie.expiry) }}
+                      </UBadge>
+                      <span class="text-muted">
+                        {{ t('worldstate.sortie.boss') }}:
+                        <span class="text-highlighted">
+                          {{ data.sortie.boss ?? t('worldstate.notAvailable') }}
+                        </span>
+                      </span>
+                    </div>
+                    <ol class="space-y-2">
+                      <li
+                        v-for="(mission, index) in data.sortie.missions"
+                        :key="`${mission.nodeKey}-${index}`"
+                        class="rounded-lg border border-default px-3 py-2 text-sm"
+                      >
+                        <div class="flex items-center gap-2">
+                          <span
+                            class="flex size-5 shrink-0 items-center justify-center rounded-md bg-primary/10 text-[11px] font-semibold text-primary"
+                          >
+                            {{ index + 1 }}
+                          </span>
+                          <span class="font-medium text-highlighted">{{ mission.missionType }}</span>
+                          <span class="ml-auto min-w-0 truncate text-xs text-muted">
+                            {{ mission.node }}
+                          </span>
+                        </div>
+                        <p
+                          v-if="mission.modifier"
+                          class="mt-1 pl-7 text-xs leading-5 text-muted"
+                        >
+                          {{ mission.modifier }}
+                        </p>
+                      </li>
+                    </ol>
                   </div>
-                </div>
-                <div>
-                  <div class="text-muted">{{ t('worldstate.invasions.defender') }} · {{ invasion.defender.faction }}</div>
-                  <div class="mt-0.5 flex flex-wrap gap-1 text-highlighted">
-                    <span v-for="item in invasion.defender.rewards.items" :key="`d-${item.name}`">
-                      {{ rewardText(item.name, item.count) }}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </article>
-          </div>
-          <p v-else class="text-sm text-muted">{{ t('worldstate.invasions.empty') }}</p>
-        </UCard>
-      </section>
+                  <p v-else class="text-sm text-muted">{{ t('worldstate.notAvailable') }}</p>
+                </UCard>
 
-      <UCard>
-        <template #header>
-          <h2 class="font-semibold text-highlighted">{{ t('worldstate.sections.events') }}</h2>
-        </template>
-        <div v-if="data.events.length" class="space-y-3">
-          <article v-for="event in data.events" :key="event.id" class="rounded-xl border border-default p-3.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="font-medium text-highlighted">{{ event.description }}</span>
-              <div class="flex flex-wrap items-center gap-1.5">
-                <UBadge v-if="event.expiry" color="warning" variant="soft" size="sm">
-                  {{ remainingLabel(event.expiry) }}
-                </UBadge>
-                <TodoQuickAddButton
-                  v-if="event.expiry"
-                  :task="systemTaskBySource(`event.${event.id}`)"
-                />
-              </div>
+                <UCard
+                  v-else-if="panel === 'archonHunt'"
+                  :data-testid="`worldstate-panel-card-${panel}`"
+                >
+                  <template #header>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <h3 class="font-semibold text-highlighted">
+                        {{ t('worldstate.panels.items.archonHunt') }}
+                      </h3>
+                      <div class="flex items-center gap-1.5">
+                        <TodoQuickAddButton :task="systemTaskBySource('archonHunt')" />
+                        <UButton
+                          variant="link"
+                          color="primary"
+                          size="sm"
+                          class="px-0"
+                          @click="selectView('archonHunt')"
+                        >
+                          {{ t('worldstate.panels.viewDetail') }}
+                        </UButton>
+                      </div>
+                    </div>
+                  </template>
+                  <div v-if="data.archonHunt" class="space-y-3">
+                    <div class="flex flex-wrap items-center gap-2 text-sm">
+                      <UBadge color="neutral" variant="soft" size="sm">
+                        {{ remainingLabel(data.archonHunt.expiry) }}
+                      </UBadge>
+                      <span class="text-muted">
+                        {{ t('worldstate.sortie.boss') }}:
+                        <span class="text-highlighted">
+                          {{ data.archonHunt.boss ?? t('worldstate.notAvailable') }}
+                        </span>
+                      </span>
+                    </div>
+                    <ol class="space-y-2">
+                      <li
+                        v-for="(mission, index) in data.archonHunt.missions"
+                        :key="`${mission.nodeKey}-${index}`"
+                        class="flex items-center gap-2 rounded-lg border border-default px-3 py-2 text-sm"
+                      >
+                        <span
+                          class="flex size-5 shrink-0 items-center justify-center rounded-md bg-primary/10 text-[11px] font-semibold text-primary"
+                        >
+                          {{ index + 1 }}
+                        </span>
+                        <span class="font-medium text-highlighted">{{ mission.missionType }}</span>
+                        <span class="ml-auto min-w-0 truncate text-xs text-muted">
+                          {{ mission.node }}
+                        </span>
+                      </li>
+                    </ol>
+                  </div>
+                  <p v-else class="text-sm text-muted">{{ t('worldstate.notAvailable') }}</p>
+                </UCard>
+
+                <UCard
+                  v-else-if="panel === 'arbitration'"
+                  :data-testid="`worldstate-panel-card-${panel}`"
+                >
+                  <template #header>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <h3 class="font-semibold text-highlighted">
+                        {{ t('worldstate.panels.items.arbitration') }}
+                      </h3>
+                      <div class="flex items-center gap-1.5">
+                        <TodoQuickAddButton :task="systemTaskBySource('arbitration')" />
+                        <UButton
+                          variant="link"
+                          color="primary"
+                          size="sm"
+                          class="px-0"
+                          @click="selectView('arbitration')"
+                        >
+                          {{ t('worldstate.panels.viewDetail') }}
+                        </UButton>
+                      </div>
+                    </div>
+                  </template>
+                  <div v-if="data.arbitration" class="space-y-3 text-sm">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-semibold text-highlighted">
+                        {{ data.arbitration.node }}
+                      </span>
+                      <UBadge color="warning" variant="soft" size="sm">
+                        {{ remainingLabel(data.arbitration.expiry) }}
+                      </UBadge>
+                    </div>
+                    <dl class="grid grid-cols-2 gap-2 text-xs">
+                      <div class="rounded-lg border border-default p-2.5">
+                        <dt class="text-muted">{{ t('worldstate.arbitration.missionType') }}</dt>
+                        <dd class="mt-1 font-medium text-highlighted">
+                          {{ data.arbitration.missionType }}
+                        </dd>
+                      </div>
+                      <div class="rounded-lg border border-default p-2.5">
+                        <dt class="text-muted">{{ t('worldstate.arbitration.faction') }}</dt>
+                        <dd class="mt-1 font-medium text-highlighted">
+                          {{ data.arbitration.faction }}
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+                  <p v-else class="text-sm text-muted">{{ t('worldstate.notAvailable') }}</p>
+                </UCard>
+
+                <UCard
+                  v-else-if="panel === 'bounties'"
+                  :data-testid="`worldstate-panel-card-${panel}`"
+                >
+                  <template #header>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <h3 class="font-semibold text-highlighted">
+                        {{ t('worldstate.panels.items.bounties') }}
+                      </h3>
+                      <div class="flex items-center gap-1.5">
+                        <UBadge
+                          v-if="data.bounties[0]"
+                          color="neutral"
+                          variant="soft"
+                          size="sm"
+                        >
+                          {{ remainingLabel(data.bounties[0].expiry) }}
+                        </UBadge>
+                        <UButton
+                          variant="link"
+                          color="primary"
+                          size="sm"
+                          class="px-0"
+                          @click="selectView('bounty:cetus')"
+                        >
+                          {{ t('worldstate.panels.viewDetail') }}
+                        </UButton>
+                      </div>
+                    </div>
+                  </template>
+                  <div v-if="data.bounties.length" class="flex flex-wrap gap-1.5">
+                    <button
+                      v-for="group in data.bounties"
+                      :key="group.hubId"
+                      type="button"
+                      class="rounded-full border border-default px-2.5 py-1 text-xs text-toned transition-colors hover:border-primary/40 hover:text-primary"
+                      @click="selectView(`bounty:${group.hubId}`)"
+                    >
+                      {{ t(`worldstate.bounty.hubs.${group.hubId}`) }} · {{ group.jobs.length }}
+                    </button>
+                  </div>
+                  <p v-else class="text-sm text-muted">{{ t('worldstate.notAvailable') }}</p>
+                </UCard>
+
+                <UCard
+                  v-else-if="panel === 'voidTrader'"
+                  :data-testid="`worldstate-panel-card-${panel}`"
+                >
+                  <template #header>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <h3 class="font-semibold text-highlighted">
+                        {{ t('worldstate.panels.items.voidTrader') }}
+                      </h3>
+                      <div class="flex items-center gap-1.5">
+                        <UBadge
+                          v-if="data.voidTrader"
+                          :color="data.voidTrader.active ? 'success' : 'neutral'"
+                          variant="soft"
+                          size="sm"
+                        >
+                          {{ traderStatus(data.voidTrader) }}
+                        </UBadge>
+                        <UButton
+                          variant="link"
+                          color="primary"
+                          size="sm"
+                          class="px-0"
+                          @click="selectView('voidTrader')"
+                        >
+                          {{ t('worldstate.panels.viewDetail') }}
+                        </UButton>
+                      </div>
+                    </div>
+                  </template>
+                  <div v-if="data.voidTrader" class="space-y-2 text-sm">
+                    <div class="font-semibold text-highlighted">
+                      {{ data.voidTrader.character }}
+                    </div>
+                    <p class="text-toned">{{ data.voidTrader.location }}</p>
+                    <dl class="grid gap-2 text-xs sm:grid-cols-2">
+                      <div>
+                        <dt class="text-muted">{{ t('worldstate.voidTrader.arrival') }}</dt>
+                        <dd class="mt-0.5 text-highlighted">
+                          {{ formatDateTime(data.voidTrader.activation) }}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt class="text-muted">{{ t('worldstate.voidTrader.departure') }}</dt>
+                        <dd class="mt-0.5 text-highlighted">
+                          {{ formatDateTime(data.voidTrader.expiry) }}
+                        </dd>
+                      </div>
+                    </dl>
+                    <p class="text-xs text-muted">{{ traderTimeLabel(data.voidTrader) }}</p>
+                  </div>
+                  <p v-else class="text-sm text-muted">{{ t('worldstate.notAvailable') }}</p>
+                </UCard>
+
+                <UCard
+                  v-else-if="panel === 'darvo'"
+                  :data-testid="`worldstate-panel-card-${panel}`"
+                >
+                  <template #header>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <h3 class="font-semibold text-highlighted">
+                        {{ t('worldstate.panels.items.darvo') }}
+                      </h3>
+                      <div class="flex items-center gap-1.5">
+                        <UBadge v-if="data.darvo" color="success" variant="soft" size="sm">
+                          {{ t('worldstate.darvo.discount', { discount: data.darvo.discount }) }}
+                        </UBadge>
+                        <UButton
+                          variant="link"
+                          color="primary"
+                          size="sm"
+                          class="px-0"
+                          @click="selectView('darvo')"
+                        >
+                          {{ t('worldstate.panels.viewDetail') }}
+                        </UButton>
+                      </div>
+                    </div>
+                  </template>
+                  <div v-if="data.darvo" class="space-y-3 text-sm">
+                    <div class="flex flex-wrap items-baseline gap-3">
+                      <span class="font-semibold text-highlighted">{{ data.darvo.item }}</span>
+                      <span class="text-muted line-through">
+                        {{ t('worldstate.darvo.originalPrice', { price: data.darvo.originalPrice }) }}
+                      </span>
+                      <span class="font-medium text-success">
+                        {{ t('worldstate.darvo.salePrice', { price: data.darvo.salePrice }) }}
+                      </span>
+                    </div>
+                    <div>
+                      <div class="h-2 overflow-hidden rounded-full bg-elevated">
+                        <div
+                          class="h-full rounded-full bg-primary"
+                          :style="{ width: `${darvoSoldPercent()}%` }"
+                        />
+                      </div>
+                      <div class="mt-1 flex justify-between text-xs text-muted">
+                        <span>
+                          {{ t('worldstate.darvo.sold', { sold: data.darvo.sold, total: data.darvo.total }) }}
+                        </span>
+                        <span>
+                          {{ t('worldstate.darvo.remaining', { remaining: data.darvo.remaining }) }}
+                        </span>
+                      </div>
+                    </div>
+                    <p class="text-xs text-muted">{{ remainingLabel(data.darvo.expiry) }}</p>
+                  </div>
+                  <p v-else class="text-sm text-muted">{{ t('worldstate.notAvailable') }}</p>
+                </UCard>
+
+                <UCard
+                  v-else-if="panel === 'nightwave'"
+                  :data-testid="`worldstate-panel-card-${panel}`"
+                >
+                  <template #header>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex items-center gap-2">
+                        <h3 class="font-semibold text-highlighted">
+                          {{ t('worldstate.panels.items.nightwave') }}
+                        </h3>
+                        <UBadge v-if="data.nightwave?.season" color="secondary" variant="soft" size="sm">
+                          {{ t('worldstate.nightwave.season', { season: data.nightwave.season }) }}
+                        </UBadge>
+                      </div>
+                      <UButton
+                        variant="link"
+                        color="primary"
+                        size="sm"
+                        class="px-0"
+                        @click="selectView('nightwave')"
+                      >
+                        {{ t('worldstate.panels.viewDetail') }}
+                      </UButton>
+                    </div>
+                  </template>
+                  <div v-if="data.nightwave && data.nightwave.activeChallenges.length" class="space-y-2">
+                    <div class="flex flex-wrap items-center gap-2 text-xs text-muted">
+                      <span>{{ t('worldstate.nightwave.daily') }}: {{ data.nightwave.activeChallenges.filter((challenge) => nightwaveBadge(challenge) === 'daily').length }}</span>
+                      <span>·</span>
+                      <span>{{ t('worldstate.nightwave.weekly') }}: {{ data.nightwave.activeChallenges.filter((challenge) => nightwaveBadge(challenge) === 'weekly').length }}</span>
+                      <span>·</span>
+                      <span>{{ t('worldstate.nightwave.elite') }}: {{ data.nightwave.activeChallenges.filter((challenge) => nightwaveBadge(challenge) === 'elite').length }}</span>
+                    </div>
+                    <ul class="space-y-1.5">
+                      <li
+                        v-for="challenge in data.nightwave.activeChallenges.slice(0, 4)"
+                        :key="challenge.id"
+                        class="flex items-start justify-between gap-2 rounded-lg border border-default px-3 py-2 text-sm"
+                      >
+                        <span class="min-w-0 truncate text-toned">{{ challenge.title }}</span>
+                        <span class="shrink-0 text-xs text-muted">
+                          {{ t('worldstate.nightwave.reputation', { value: challenge.reputation }) }}
+                        </span>
+                      </li>
+                    </ul>
+                    <p v-if="data.nightwave.activeChallenges.length > 4" class="text-xs text-muted">
+                      +{{ data.nightwave.activeChallenges.length - 4 }}
+                    </p>
+                  </div>
+                  <p v-else class="text-sm text-muted">{{ t('worldstate.nightwave.empty') }}</p>
+                </UCard>
+
+                <UCard
+                  v-else-if="panel === 'steelPath'"
+                  :data-testid="`worldstate-panel-card-${panel}`"
+                >
+                  <template #header>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <h3 class="font-semibold text-highlighted">
+                        {{ t('worldstate.panels.items.steelPath') }}
+                      </h3>
+                      <div class="flex items-center gap-1.5">
+                        <UBadge v-if="data.steelPath" color="warning" variant="soft" size="sm">
+                          {{ remainingLabel(data.steelPath.expiry) }}
+                        </UBadge>
+                        <UButton
+                          variant="link"
+                          color="primary"
+                          size="sm"
+                          class="px-0"
+                          @click="selectView('steelPath')"
+                        >
+                          {{ t('worldstate.panels.viewDetail') }}
+                        </UButton>
+                      </div>
+                    </div>
+                  </template>
+                  <div v-if="data.steelPath" class="space-y-3 text-sm">
+                    <div v-if="data.steelPath.currentReward" class="rounded-lg border border-default p-3">
+                      <div class="text-xs text-muted">
+                        {{ t('worldstate.steelPath.currentReward') }}
+                      </div>
+                      <div class="mt-1 flex flex-wrap items-baseline justify-between gap-2">
+                        <span class="font-semibold text-highlighted">
+                          {{ data.steelPath.currentReward.name }}
+                        </span>
+                        <span class="text-xs text-muted">
+                          {{ t('worldstate.steelPath.cost', { cost: data.steelPath.currentReward.cost }) }}
+                        </span>
+                      </div>
+                    </div>
+                    <div v-if="data.steelPath.incursions?.nodes.length">
+                      <div class="text-xs text-muted">{{ t('worldstate.steelPath.incursions') }}</div>
+                      <ul class="mt-1.5 flex flex-wrap gap-1.5">
+                        <li
+                          v-for="node in data.steelPath.incursions.nodes"
+                          :key="node.nodeKey"
+                          class="rounded-md border border-default px-2 py-1 text-xs text-toned"
+                        >
+                          {{ node.missionType }} · {{ node.nodeName }}
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
+                  <p v-else class="text-sm text-muted">{{ t('worldstate.notAvailable') }}</p>
+                </UCard>
+
+                <UCard
+                  v-else-if="panel === 'archimedea'"
+                  :data-testid="`worldstate-panel-card-${panel}`"
+                >
+                  <template #header>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <h3 class="font-semibold text-highlighted">
+                        {{ t('worldstate.panels.items.archimedea') }}
+                      </h3>
+                      <UButton
+                        variant="link"
+                        color="primary"
+                        size="sm"
+                        class="px-0"
+                        @click="selectView('archimedea:deep')"
+                      >
+                        {{ t('worldstate.panels.viewDetail') }}
+                      </UButton>
+                    </div>
+                  </template>
+                  <div v-if="data.archimedea.length" class="space-y-2">
+                    <div
+                      v-for="entry in data.archimedea"
+                      :key="entry.id"
+                      class="rounded-lg border border-default p-3 text-sm"
+                    >
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-medium text-highlighted">
+                          {{ t(`worldstate.archimedea.${entry.typeId}`) }}
+                        </span>
+                        <UBadge color="neutral" variant="soft" size="sm">
+                          {{ remainingLabel(entry.expiry) }}
+                        </UBadge>
+                      </div>
+                      <p class="mt-1 text-xs text-muted">
+                        {{ entry.missions.map((mission) => mission.missionType).join(' · ') }}
+                      </p>
+                    </div>
+                  </div>
+                  <p v-else class="text-sm text-muted">{{ t('worldstate.notAvailable') }}</p>
+                </UCard>
+
+                <UCard
+                  v-else-if="panel === 'syndicates'"
+                  :data-testid="`worldstate-panel-card-${panel}`"
+                >
+                  <template #header>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <h3 class="font-semibold text-highlighted">
+                        {{ t('worldstate.panels.items.syndicates') }}
+                      </h3>
+                      <UButton
+                        variant="link"
+                        color="primary"
+                        size="sm"
+                        class="px-0"
+                        @click="selectView('syndicates')"
+                      >
+                        {{ t('worldstate.panels.viewDetail') }}
+                      </UButton>
+                    </div>
+                  </template>
+                  <div v-if="data.syndicates.length" class="grid gap-2 sm:grid-cols-2">
+                    <div
+                      v-for="mission in data.syndicates"
+                      :key="mission.id"
+                      class="flex items-center justify-between gap-2 rounded-lg border border-default px-3 py-2 text-sm"
+                    >
+                      <span class="min-w-0 truncate font-medium text-highlighted">
+                        {{ mission.syndicate }}
+                      </span>
+                      <span class="shrink-0 text-xs text-muted">
+                        {{ mission.nodes.length }}
+                      </span>
+                    </div>
+                  </div>
+                  <p v-else class="text-sm text-muted">{{ t('worldstate.syndicates.empty') }}</p>
+                </UCard>
+
+                <UCard
+                  v-else-if="panel === 'descendia'"
+                  :data-testid="`worldstate-panel-card-${panel}`"
+                >
+                  <template #header>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <h3 class="font-semibold text-highlighted">
+                        {{ t('worldstate.panels.items.descendia') }}
+                      </h3>
+                      <div class="flex items-center gap-1.5">
+                        <UBadge v-if="data.descendia" color="neutral" variant="soft" size="sm">
+                          {{ remainingLabel(data.descendia.expiry) }}
+                        </UBadge>
+                        <UButton
+                          variant="link"
+                          color="primary"
+                          size="sm"
+                          class="px-0"
+                          @click="selectView('descendia')"
+                        >
+                          {{ t('worldstate.panels.viewDetail') }}
+                        </UButton>
+                      </div>
+                    </div>
+                  </template>
+                  <div v-if="data.descendia" class="space-y-3">
+                    <div class="flex flex-wrap gap-1.5">
+                      <UBadge
+                        v-for="challenge in data.descendia.challenges.slice(0, 6)"
+                        :key="challenge.index"
+                        color="neutral"
+                        variant="soft"
+                        size="sm"
+                      >
+                        {{ challenge.index }} · {{ descendiaTypeLabel(challenge.typeKey) }}
+                      </UBadge>
+                      <UBadge
+                        v-if="data.descendia.challenges.length > 6"
+                        color="primary"
+                        variant="soft"
+                        size="sm"
+                      >
+                        +{{ data.descendia.challenges.length - 6 }}
+                      </UBadge>
+                    </div>
+                    <p class="text-xs text-muted">
+                      {{ t('worldstate.descendia.floors') }} · {{ data.descendia.challenges.length }}
+                    </p>
+                  </div>
+                  <p v-else class="text-sm text-muted">{{ t('worldstate.descendia.empty') }}</p>
+                </UCard>
+
+                <UCard
+                  v-else-if="panel === 'sentient'"
+                  :data-testid="`worldstate-panel-card-${panel}`"
+                >
+                  <template #header>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <h3 class="font-semibold text-highlighted">
+                        {{ t('worldstate.panels.items.sentient') }}
+                      </h3>
+                      <UButton
+                        variant="link"
+                        color="primary"
+                        size="sm"
+                        class="px-0"
+                        @click="selectView('sentient')"
+                      >
+                        {{ t('worldstate.panels.viewDetail') }}
+                      </UButton>
+                    </div>
+                  </template>
+                  <div v-if="data.sentientOutpost" class="space-y-2 text-sm">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-semibold text-highlighted">
+                        {{ data.sentientOutpost.node }}
+                      </span>
+                      <UBadge
+                        :color="data.sentientOutpost.active ? 'success' : 'neutral'"
+                        variant="soft"
+                        size="sm"
+                      >
+                        {{
+                          data.sentientOutpost.active
+                            ? t('worldstate.sentient.active')
+                            : t('worldstate.sentient.inactive')
+                        }}
+                      </UBadge>
+                    </div>
+                    <p class="text-xs text-muted">
+                      {{ data.sentientOutpost.missionType }} · {{ data.sentientOutpost.faction }}
+                    </p>
+                  </div>
+                  <p v-else class="text-sm text-muted">{{ t('worldstate.sentient.empty') }}</p>
+                </UCard>
+
+                <UCard
+                  v-else-if="panel === 'alerts'"
+                  :data-testid="`worldstate-panel-card-${panel}`"
+                >
+                  <template #header>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <h3 class="font-semibold text-highlighted">
+                        {{ t('worldstate.panels.items.alerts') }}
+                      </h3>
+                      <UButton
+                        variant="link"
+                        color="primary"
+                        size="sm"
+                        class="px-0"
+                        @click="selectView('alerts')"
+                      >
+                        {{ t('worldstate.panels.viewDetail') }}
+                      </UButton>
+                    </div>
+                  </template>
+                  <ul v-if="data.alerts.length" class="space-y-2">
+                    <li
+                      v-for="alert in data.alerts.slice(0, 3)"
+                      :key="alert.id"
+                      class="flex items-center justify-between gap-2 rounded-lg border border-default px-3 py-2 text-sm"
+                    >
+                      <span class="min-w-0 truncate text-highlighted">{{ alert.description }}</span>
+                      <UBadge color="warning" variant="soft" size="sm" class="shrink-0">
+                        {{ remainingLabel(alert.expiry) }}
+                      </UBadge>
+                    </li>
+                  </ul>
+                  <p v-else class="text-sm text-muted">{{ t('worldstate.alerts.empty') }}</p>
+                </UCard>
+
+                <UCard
+                  v-else-if="panel === 'invasions'"
+                  :data-testid="`worldstate-panel-card-${panel}`"
+                >
+                  <template #header>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <h3 class="font-semibold text-highlighted">
+                        {{ t('worldstate.panels.items.invasions') }}
+                      </h3>
+                      <UButton
+                        variant="link"
+                        color="primary"
+                        size="sm"
+                        class="px-0"
+                        @click="selectView('invasions')"
+                      >
+                        {{ t('worldstate.panels.viewDetail') }}
+                      </UButton>
+                    </div>
+                  </template>
+                  <ul v-if="data.invasions.length" class="space-y-2">
+                    <li
+                      v-for="invasion in data.invasions.slice(0, 3)"
+                      :key="invasion.id"
+                      class="flex items-center justify-between gap-2 rounded-lg border border-default px-3 py-2 text-sm"
+                    >
+                      <span class="min-w-0 truncate text-highlighted">
+                        {{ invasion.description }} · {{ invasion.node }}
+                      </span>
+                      <UBadge color="neutral" variant="soft" size="sm" class="shrink-0">
+                        {{ invasionProgress(invasion.completion) }}
+                      </UBadge>
+                    </li>
+                  </ul>
+                  <p v-else class="text-sm text-muted">{{ t('worldstate.invasions.empty') }}</p>
+                </UCard>
+
+                <UCard
+                  v-else-if="panel === 'events'"
+                  :data-testid="`worldstate-panel-card-${panel}`"
+                >
+                  <template #header>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <h3 class="font-semibold text-highlighted">
+                        {{ t('worldstate.panels.items.events') }}
+                      </h3>
+                      <UButton
+                        variant="link"
+                        color="primary"
+                        size="sm"
+                        class="px-0"
+                        @click="selectView('events')"
+                      >
+                        {{ t('worldstate.panels.viewDetail') }}
+                      </UButton>
+                    </div>
+                  </template>
+                  <ul v-if="data.events.length" class="space-y-2">
+                    <li
+                      v-for="event in data.events.slice(0, 3)"
+                      :key="event.id"
+                      class="flex items-center justify-between gap-2 rounded-lg border border-default px-3 py-2 text-sm"
+                    >
+                      <span class="min-w-0 truncate text-highlighted">{{ event.description }}</span>
+                      <UBadge v-if="event.expiry" color="warning" variant="soft" size="sm" class="shrink-0">
+                        {{ remainingLabel(event.expiry) }}
+                      </UBadge>
+                    </li>
+                  </ul>
+                  <p v-else class="text-sm text-muted">{{ t('worldstate.events.empty') }}</p>
+                </UCard>
+              </template>
             </div>
-            <p v-if="event.node" class="mt-1 text-sm text-toned">{{ event.node }}</p>
-          </article>
-        </div>
-        <p v-else class="text-sm text-muted">{{ t('worldstate.events.empty') }}</p>
-      </UCard>
+
+            <UCard v-else data-testid="worldstate-custom-empty">
+              <p class="text-sm text-muted">{{ t('worldstate.panels.empty') }}</p>
+            </UCard>
+          </template>
+
+          <template v-else>
+            <div class="min-w-0">
+              <h2 class="text-xl font-bold tracking-tight text-highlighted">
+                {{ activeNavItem?.label ?? t('worldstate.title') }}
+              </h2>
+              <p class="mt-1 text-sm text-muted">{{ activeDescription }}</p>
+            </div>
+
+            <UCard v-if="activeView === 'cycles'">
+              <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                <article
+                  v-for="item in basicCycles"
+                  :key="item.key"
+                  class="rounded-xl border border-default p-4"
+                >
+                  <div class="flex items-center justify-between gap-2">
+                    <h3 class="font-medium text-highlighted">
+                      {{ t(`worldstate.cycles.${item.key}`) }}
+                    </h3>
+                    <UBadge color="primary" variant="soft" size="sm">
+                      {{ cycleStateLabel(item.cycle.state) }}
+                    </UBadge>
+                  </div>
+                  <p class="mt-2 text-sm text-muted">{{ remainingLabel(item.cycle.expiry) }}</p>
+                  <p class="mt-0.5 text-xs text-muted">{{ formatDateTime(item.cycle.expiry) }}</p>
+                </article>
+
+                <article class="rounded-xl border border-default p-4 sm:col-span-2 xl:col-span-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      <h3 class="font-medium text-highlighted">
+                        {{ t('worldstate.cycles.duviri') }}
+                      </h3>
+                      <UBadge color="primary" variant="soft" size="sm">
+                        {{ cycleStateLabel(data.cycles.duviri.state) }}
+                      </UBadge>
+                    </div>
+                    <span class="text-sm text-muted">
+                      {{ remainingLabel(data.cycles.duviri.expiry) }}
+                    </span>
+                  </div>
+                  <div class="mt-3 grid gap-3 sm:grid-cols-2">
+                    <div
+                      v-for="choice in data.cycles.duviri.choices"
+                      :key="choice.categoryKey"
+                      class="rounded-lg border border-default p-3"
+                    >
+                      <div class="text-xs uppercase tracking-wide text-muted">
+                        {{
+                          choice.categoryKey === 'EXC_NORMAL'
+                            ? t('worldstate.cycles.normal')
+                            : t('worldstate.cycles.hard')
+                        }}
+                      </div>
+                      <div class="mt-1 text-sm text-highlighted">
+                        {{ choice.choices.join(' · ') }}
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              </div>
+            </UCard>
+
+            <UCard v-else-if="activeBountyHubId" data-testid="bounty-hub">
+              <template #header>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="font-semibold text-highlighted">{{ activeBountyLabel }}</h3>
+                  <UBadge v-if="activeBountyGroup" color="neutral" variant="soft" size="sm">
+                    {{ remainingLabel(activeBountyGroup.expiry) }}
+                  </UBadge>
+                </div>
+              </template>
+              <ol v-if="activeBountyGroup" class="space-y-3">
+                <li
+                  v-for="(job, index) in activeBountyGroup.jobs"
+                  :key="job.id"
+                  class="rounded-lg border border-default p-3"
+                >
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-medium uppercase tracking-wide text-muted">
+                      {{ t('worldstate.bounty.tier', { n: index + 1 }) }}
+                    </span>
+                    <UBadge color="neutral" variant="soft" size="sm">
+                      {{ t('worldstate.bounty.levels', { min: job.minLevel, max: job.maxLevel }) }}
+                    </UBadge>
+                    <UBadge v-if="job.isVault" color="secondary" variant="soft" size="sm">
+                      {{ t('worldstate.bounty.vault') }}
+                    </UBadge>
+                    <UBadge v-if="job.steelPathBonus" color="warning" variant="soft" size="sm">
+                      {{ t('worldstate.bounty.steelPathBonus', { bonus: job.steelPathBonus }) }}
+                    </UBadge>
+                  </div>
+                  <div class="mt-1.5 font-medium text-highlighted">{{ jobName(job) }}</div>
+                  <p v-if="jobDescription(job)" class="mt-1 text-xs leading-5 text-muted">
+                    {{ jobDescription(job) }}
+                  </p>
+                  <div
+                    v-if="job.nodeName || job.allyName"
+                    class="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-toned"
+                  >
+                    <span v-if="job.nodeName">
+                      {{ job.nodeName
+                      }}<template v-if="job.nodeMissionType"> · {{ job.nodeMissionType }}</template>
+                    </span>
+                    <span v-if="job.allyName">
+                      {{ t('worldstate.bounty.ally', { name: job.allyName }) }}
+                    </span>
+                  </div>
+                </li>
+              </ol>
+              <p v-else class="text-sm text-muted">{{ t('worldstate.notAvailable') }}</p>
+            </UCard>
+
+            <UCard v-else-if="activeView === 'sortie'">
+              <template #header>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="font-semibold text-highlighted">{{ t('worldstate.sections.sortie') }}</h3>
+                  <TodoQuickAddButton :task="systemTaskBySource('sortie')" />
+                </div>
+              </template>
+              <div v-if="data.sortie" class="space-y-4">
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                  <UBadge color="neutral" variant="soft" size="sm">
+                    {{ remainingLabel(data.sortie.expiry) }}
+                  </UBadge>
+                  <span class="text-muted">
+                    {{ t('worldstate.sortie.boss') }}:
+                    <span class="text-highlighted">
+                      {{ data.sortie.boss ?? t('worldstate.notAvailable') }}
+                    </span>
+                  </span>
+                  <span class="text-muted">
+                    {{ t('worldstate.sortie.faction') }}:
+                    <span class="text-highlighted">{{ data.sortie.faction }}</span>
+                  </span>
+                  <span v-if="data.sortie.rewardPool" class="text-muted">
+                    {{ t('worldstate.sortie.rewardPool') }}:
+                    <span class="text-highlighted">{{ data.sortie.rewardPool }}</span>
+                  </span>
+                </div>
+                <ol class="grid gap-3 md:grid-cols-3">
+                  <li
+                    v-for="(mission, index) in data.sortie.missions"
+                    :key="`${mission.nodeKey}-${index}`"
+                    class="rounded-xl border border-default p-3.5"
+                  >
+                    <div class="text-xs font-medium uppercase tracking-wide text-muted">
+                      {{ t('worldstate.sortie.stage', { n: index + 1 }) }}
+                    </div>
+                    <div class="mt-1 font-semibold text-highlighted">{{ mission.missionType }}</div>
+                    <div class="text-sm text-toned">{{ mission.node }}</div>
+                    <div v-if="mission.modifier" class="mt-2 text-sm text-muted">
+                      <span class="font-medium text-highlighted">{{ mission.modifier }}</span>
+                      <p v-if="mission.modifierDescription" class="mt-1 text-xs leading-5">
+                        {{ mission.modifierDescription }}
+                      </p>
+                    </div>
+                  </li>
+                </ol>
+              </div>
+              <p v-else class="text-sm text-muted">{{ t('worldstate.notAvailable') }}</p>
+            </UCard>
+
+            <UCard v-else-if="activeView === 'syndicates'">
+              <template #header>
+                <h3 class="font-semibold text-highlighted">{{ t('worldstate.sections.syndicates') }}</h3>
+              </template>
+              <div v-if="data.syndicates.length" class="space-y-3">
+                <article
+                  v-for="mission in data.syndicates"
+                  :key="mission.id"
+                  class="rounded-xl border border-default p-4"
+                >
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h4 class="font-semibold text-highlighted">{{ mission.syndicate }}</h4>
+                    <UBadge color="neutral" variant="soft" size="sm">
+                      {{ remainingLabel(mission.expiry) }}
+                    </UBadge>
+                  </div>
+                  <div class="mt-2 text-xs uppercase tracking-wide text-muted">
+                    {{ t('worldstate.syndicates.missionNodes') }}
+                  </div>
+                  <ul class="mt-2 grid gap-2 sm:grid-cols-2">
+                    <li
+                      v-for="node in mission.nodes"
+                      :key="node.nodeKey"
+                      class="rounded-lg border border-default/70 bg-elevated/30 px-3 py-2 text-sm"
+                    >
+                      <div class="font-medium text-highlighted">{{ node.nodeName }}</div>
+                      <div class="mt-0.5 text-xs text-muted">{{ node.missionType }}</div>
+                    </li>
+                  </ul>
+                </article>
+              </div>
+              <p v-else class="text-sm text-muted">{{ t('worldstate.syndicates.empty') }}</p>
+            </UCard>
+
+            <UCard v-else-if="activeView === 'archonHunt'">
+              <template #header>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="font-semibold text-highlighted">{{ t('worldstate.sections.archonHunt') }}</h3>
+                  <TodoQuickAddButton :task="systemTaskBySource('archonHunt')" />
+                </div>
+              </template>
+              <div v-if="data.archonHunt" class="space-y-4">
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                  <UBadge color="neutral" variant="soft" size="sm">
+                    {{ remainingLabel(data.archonHunt.expiry) }}
+                  </UBadge>
+                  <span class="text-muted">
+                    {{ t('worldstate.sortie.boss') }}:
+                    <span class="text-highlighted">
+                      {{ data.archonHunt.boss ?? t('worldstate.notAvailable') }}
+                    </span>
+                  </span>
+                  <span class="text-muted">
+                    {{ t('worldstate.sortie.faction') }}:
+                    <span class="text-highlighted">{{ data.archonHunt.faction }}</span>
+                  </span>
+                </div>
+                <ol class="grid gap-3 md:grid-cols-3">
+                  <li
+                    v-for="(mission, index) in data.archonHunt.missions"
+                    :key="`${mission.nodeKey}-${index}`"
+                    class="rounded-xl border border-default p-3.5"
+                  >
+                    <div class="text-xs font-medium uppercase tracking-wide text-muted">
+                      {{ t('worldstate.sortie.stage', { n: index + 1 }) }}
+                    </div>
+                    <div class="mt-1 font-semibold text-highlighted">{{ mission.missionType }}</div>
+                    <div class="text-sm text-toned">{{ mission.node }}</div>
+                  </li>
+                </ol>
+              </div>
+              <p v-else class="text-sm text-muted">{{ t('worldstate.notAvailable') }}</p>
+            </UCard>
+
+            <template v-else-if="activeArchimedeaType">
+              <UCard>
+                <template #header>
+                  <h3 class="font-semibold text-highlighted">{{ activeNavItem?.label }}</h3>
+                </template>
+                <div v-if="data.archimedea.length" class="space-y-4">
+                  <template
+                    v-for="entry in data.archimedea"
+                    :key="entry.id"
+                  >
+                    <article
+                      v-if="entry.typeId === activeArchimedeaType"
+                      class="rounded-xl border border-default p-4"
+                    >
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="font-semibold text-highlighted">
+                          {{ t(`worldstate.archimedea.${entry.typeId}`) }}
+                        </h4>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          <UBadge color="neutral" variant="soft" size="sm">
+                            {{ remainingLabel(entry.expiry) }}
+                          </UBadge>
+                          <TodoQuickAddButton
+                            :task="systemTaskBySource(`archimedea.${entry.typeId}`)"
+                          />
+                        </div>
+                      </div>
+                      <div class="mt-3 space-y-3">
+                        <div
+                          v-for="(mission, index) in entry.missions"
+                          :key="`${entry.id}-${index}`"
+                          class="rounded-lg border border-default p-3 text-sm"
+                        >
+                          <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-medium text-highlighted">
+                              {{ mission.missionType }}
+                            </span>
+                            <span class="text-xs text-muted">{{ mission.faction }}</span>
+                          </div>
+                          <div v-if="mission.deviation" class="mt-2 text-xs">
+                            <span class="font-medium text-toned">
+                              {{ t('worldstate.archimedea.deviation') }}:
+                            </span>
+                            <span class="text-highlighted">{{ mission.deviation.name }}</span>
+                            <p class="mt-0.5 leading-5 text-muted">
+                              {{ mission.deviation.description }}
+                            </p>
+                          </div>
+                          <div v-if="mission.risks.length" class="mt-2 space-y-1.5">
+                            <div class="text-xs font-medium text-toned">
+                              {{ t('worldstate.archimedea.risks') }}
+                            </div>
+                            <div
+                              v-for="risk in mission.risks"
+                              :key="risk.key"
+                              class="text-xs leading-5 text-muted"
+                            >
+                              <span class="text-highlighted">{{ risk.name }}</span>
+                              <UBadge
+                                v-if="risk.isHard"
+                                color="error"
+                                variant="soft"
+                                size="xs"
+                                class="ml-1 align-middle"
+                              >
+                                {{ t('worldstate.archimedea.hard') }}
+                              </UBadge>
+                              <span> — {{ risk.description }}</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </article>
+                  </template>
+                  <p
+                    v-if="!data.archimedea.some((entry) => entry.typeId === activeArchimedeaType)"
+                    class="text-sm text-muted"
+                  >
+                    {{ t('worldstate.notAvailable') }}
+                  </p>
+                </div>
+                <p v-else class="text-sm text-muted">{{ t('worldstate.notAvailable') }}</p>
+              </UCard>
+            </template>
+
+            <UCard v-else-if="activeView === 'descendia'">
+              <template #header>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="font-semibold text-highlighted">{{ t('worldstate.sections.descendia') }}</h3>
+                  <UBadge v-if="data.descendia" color="neutral" variant="soft" size="sm">
+                    {{ remainingLabel(data.descendia.expiry) }}
+                  </UBadge>
+                </div>
+              </template>
+              <div v-if="data.descendia" class="space-y-4">
+                <p class="text-sm text-muted">
+                  {{ t('worldstate.descendia.floors') }} · {{ data.descendia.challenges.length }}
+                </p>
+                <ol class="grid gap-2 sm:grid-cols-2">
+                  <li
+                    v-for="challenge in data.descendia.challenges"
+                    :key="challenge.index"
+                    class="rounded-xl border border-default p-3.5"
+                  >
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span
+                        class="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-xs font-semibold text-primary"
+                      >
+                        {{ challenge.index }}
+                      </span>
+                      <span class="font-medium text-highlighted">
+                        {{ descendiaChallengeLabel(challenge) }}
+                      </span>
+                      <UBadge color="neutral" variant="soft" size="sm">
+                        {{ descendiaTypeLabel(challenge.typeKey) }}
+                      </UBadge>
+                    </div>
+                    <div v-if="challenge.specs.length" class="mt-2 text-xs leading-5 text-muted">
+                      <span class="font-medium text-toned">
+                        {{ t('worldstate.descendia.specs') }}:
+                      </span>
+                      {{ challenge.specs.map((item) => descendiaItemLabel(item.key, item.name)).join(' · ') }}
+                    </div>
+                    <div v-if="challenge.auras.length" class="mt-1 text-xs leading-5 text-muted">
+                      <span class="font-medium text-toned">
+                        {{ t('worldstate.descendia.auras') }}:
+                      </span>
+                      {{ challenge.auras.map((item) => descendiaItemLabel(item.key, item.name)).join(' · ') }}
+                    </div>
+                  </li>
+                </ol>
+              </div>
+              <p v-else class="text-sm text-muted">{{ t('worldstate.descendia.empty') }}</p>
+            </UCard>
+
+            <UCard v-else-if="activeView === 'steelPath'">
+              <template #header>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="font-semibold text-highlighted">{{ t('worldstate.sections.steelPath') }}</h3>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <UBadge v-if="data.steelPath" color="warning" variant="soft" size="sm">
+                      {{ remainingLabel(data.steelPath.expiry) }}
+                    </UBadge>
+                    <TodoQuickAddButton :task="systemTaskBySource('steelPathIncursions')" />
+                  </div>
+                </div>
+              </template>
+              <div v-if="data.steelPath" class="space-y-4">
+                <div v-if="data.steelPath.currentReward" class="rounded-xl border border-default p-3.5">
+                  <div class="text-xs uppercase tracking-wide text-muted">
+                    {{ t('worldstate.steelPath.currentReward') }}
+                  </div>
+                  <div class="mt-1 flex flex-wrap items-baseline justify-between gap-2">
+                    <span class="font-semibold text-highlighted">
+                      {{ data.steelPath.currentReward.name }}
+                    </span>
+                    <span class="text-sm text-muted">
+                      {{ t('worldstate.steelPath.cost', { cost: data.steelPath.currentReward.cost }) }}
+                    </span>
+                  </div>
+                </div>
+
+                <div>
+                  <h4 class="text-sm font-medium text-highlighted">
+                    {{ t('worldstate.steelPath.incursions') }}
+                  </h4>
+                  <ul v-if="data.steelPath.incursions?.nodes.length" class="mt-2 grid gap-2 sm:grid-cols-2">
+                    <li
+                      v-for="node in data.steelPath.incursions.nodes"
+                      :key="node.nodeKey"
+                      class="rounded-lg border border-default px-3 py-2 text-sm"
+                    >
+                      <div class="font-medium text-highlighted">{{ node.missionType }}</div>
+                      <div class="text-xs text-muted">{{ node.nodeName }}</div>
+                    </li>
+                  </ul>
+                  <p v-else class="mt-2 text-sm text-muted">
+                    {{ t('worldstate.steelPath.emptyIncursions') }}
+                  </p>
+                </div>
+
+                <div class="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <h4 class="text-sm font-medium text-highlighted">
+                      {{ t('worldstate.steelPath.rotation') }}
+                    </h4>
+                    <ul class="mt-2 space-y-1 text-sm text-toned">
+                      <li
+                        v-for="reward in data.steelPath.rotation"
+                        :key="reward.name"
+                        class="flex justify-between gap-2"
+                      >
+                        <span>{{ reward.name }}</span>
+                        <span class="text-xs text-muted">{{ reward.cost }}</span>
+                      </li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h4 class="text-sm font-medium text-highlighted">
+                      {{ t('worldstate.steelPath.evergreens') }}
+                    </h4>
+                    <ul class="mt-2 space-y-1 text-sm text-toned">
+                      <li
+                        v-for="reward in data.steelPath.evergreens"
+                        :key="reward.name"
+                        class="flex justify-between gap-2"
+                      >
+                        <span>{{ reward.name }}</span>
+                        <span class="text-xs text-muted">{{ reward.cost }}</span>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+              <p v-else class="text-sm text-muted">{{ t('worldstate.notAvailable') }}</p>
+            </UCard>
+
+            <UCard v-else-if="activeView === 'nightwave'">
+              <template #header>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <h3 class="font-semibold text-highlighted">{{ t('worldstate.sections.nightwave') }}</h3>
+                    <UBadge v-if="data.nightwave?.season" color="secondary" variant="soft" size="sm">
+                      {{ t('worldstate.nightwave.season', { season: data.nightwave.season }) }}
+                    </UBadge>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <TodoQuickAddButton
+                      :task="systemTaskBySource('nightwaveDaily')"
+                      :label="t('worldstate.nightwave.daily')"
+                    />
+                    <TodoQuickAddButton
+                      :task="systemTaskBySource('nightwaveWeekly')"
+                      :label="t('worldstate.nightwave.weekly')"
+                    />
+                    <span v-if="data.nightwave" class="text-xs text-muted">{{ data.nightwave.tag }}</span>
+                  </div>
+                </div>
+              </template>
+              <div v-if="data.nightwave && data.nightwave.activeChallenges.length" class="grid gap-3 md:grid-cols-2">
+                <article
+                  v-for="challenge in data.nightwave.activeChallenges"
+                  :key="challenge.id"
+                  class="rounded-xl border border-default p-3.5"
+                >
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div class="font-medium text-highlighted">{{ challenge.title }}</div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <UBadge
+                        :color="
+                          nightwaveBadge(challenge) === 'elite'
+                            ? 'error'
+                            : nightwaveBadge(challenge) === 'daily'
+                              ? 'primary'
+                              : 'neutral'
+                        "
+                        variant="soft"
+                        size="sm"
+                      >
+                        {{ t(`worldstate.nightwave.${nightwaveBadge(challenge)}`) }}
+                      </UBadge>
+                      <span class="text-xs text-muted">
+                        {{ t('worldstate.nightwave.reputation', { value: challenge.reputation }) }}
+                      </span>
+                    </div>
+                  </div>
+                  <p class="mt-1.5 text-sm text-toned">{{ challenge.description }}</p>
+                  <p v-if="challenge.expiry" class="mt-1.5 text-xs text-muted">
+                    {{ remainingLabel(challenge.expiry) }}
+                  </p>
+                </article>
+              </div>
+              <p v-else class="text-sm text-muted">{{ t('worldstate.nightwave.empty') }}</p>
+            </UCard>
+
+            <UCard v-else-if="activeView === 'voidTrader'">
+              <template #header>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="font-semibold text-highlighted">{{ t('worldstate.sections.voidTrader') }}</h3>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <UBadge
+                      v-if="data.voidTrader"
+                      :color="data.voidTrader.active ? 'success' : 'neutral'"
+                      variant="soft"
+                      size="sm"
+                    >
+                      {{ traderStatus(data.voidTrader) }}
+                    </UBadge>
+                    <TodoQuickAddButton :task="systemTaskBySource('voidTrader')" />
+                  </div>
+                </div>
+              </template>
+              <div v-if="data.voidTrader" class="space-y-2 text-sm">
+                <div class="text-lg font-semibold text-highlighted">
+                  {{ data.voidTrader.character }}
+                </div>
+                <p class="text-toned">{{ data.voidTrader.location }}</p>
+                <dl class="grid gap-2 sm:grid-cols-2">
+                  <div>
+                    <dt class="text-xs uppercase tracking-wide text-muted">
+                      {{ t('worldstate.voidTrader.arrival') }}
+                    </dt>
+                    <dd class="text-highlighted">
+                      {{ formatDateTime(data.voidTrader.activation) }}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs uppercase tracking-wide text-muted">
+                      {{ t('worldstate.voidTrader.departure') }}
+                    </dt>
+                    <dd class="text-highlighted">{{ formatDateTime(data.voidTrader.expiry) }}</dd>
+                  </div>
+                </dl>
+                <p class="text-xs text-muted">{{ traderTimeLabel(data.voidTrader) }}</p>
+              </div>
+              <p v-else class="text-sm text-muted">{{ t('worldstate.notAvailable') }}</p>
+            </UCard>
+
+            <UCard v-else-if="activeView === 'darvo'">
+              <template #header>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="font-semibold text-highlighted">{{ t('worldstate.sections.darvo') }}</h3>
+                  <UBadge v-if="data.darvo" color="success" variant="soft" size="sm">
+                    {{ t('worldstate.darvo.discount', { discount: data.darvo.discount }) }}
+                  </UBadge>
+                </div>
+              </template>
+              <div v-if="data.darvo" class="space-y-3 text-sm">
+                <div class="flex flex-wrap items-baseline gap-3">
+                  <span class="text-lg font-semibold text-highlighted">{{ data.darvo.item }}</span>
+                  <span class="text-muted line-through">
+                    {{ t('worldstate.darvo.originalPrice', { price: data.darvo.originalPrice }) }}
+                  </span>
+                  <span class="font-medium text-success">
+                    {{ t('worldstate.darvo.salePrice', { price: data.darvo.salePrice }) }}
+                  </span>
+                </div>
+                <div>
+                  <div class="h-2 overflow-hidden rounded-full bg-elevated">
+                    <div
+                      class="h-full rounded-full bg-primary"
+                      :style="{ width: `${darvoSoldPercent()}%` }"
+                    />
+                  </div>
+                  <div class="mt-1 flex justify-between text-xs text-muted">
+                    <span>
+                      {{ t('worldstate.darvo.sold', { sold: data.darvo.sold, total: data.darvo.total }) }}
+                    </span>
+                    <span>
+                      {{ t('worldstate.darvo.remaining', { remaining: data.darvo.remaining }) }}
+                    </span>
+                  </div>
+                </div>
+                <p class="text-xs text-muted">{{ remainingLabel(data.darvo.expiry) }}</p>
+              </div>
+              <p v-else class="text-sm text-muted">{{ t('worldstate.notAvailable') }}</p>
+            </UCard>
+
+            <UCard v-else-if="activeView === 'arbitration'">
+              <template #header>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="font-semibold text-highlighted">{{ t('worldstate.sections.arbitration') }}</h3>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <UBadge v-if="data.arbitration" color="warning" variant="soft" size="sm">
+                      {{ remainingLabel(data.arbitration.expiry) }}
+                    </UBadge>
+                    <TodoQuickAddButton :task="systemTaskBySource('arbitration')" />
+                  </div>
+                </div>
+              </template>
+              <div v-if="data.arbitration" class="space-y-3 text-sm">
+                <div class="text-lg font-semibold text-highlighted">{{ data.arbitration.node }}</div>
+                <dl class="grid gap-2 sm:grid-cols-2">
+                  <div class="rounded-xl border border-default p-3">
+                    <dt class="text-xs uppercase tracking-wide text-muted">
+                      {{ t('worldstate.arbitration.missionType') }}
+                    </dt>
+                    <dd class="mt-1 font-medium text-highlighted">
+                      {{ data.arbitration.missionType }}
+                    </dd>
+                  </div>
+                  <div class="rounded-xl border border-default p-3">
+                    <dt class="text-xs uppercase tracking-wide text-muted">
+                      {{ t('worldstate.arbitration.faction') }}
+                    </dt>
+                    <dd class="mt-1 font-medium text-highlighted">
+                      {{ data.arbitration.faction }}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+              <p v-else class="text-sm text-muted">{{ t('worldstate.notAvailable') }}</p>
+            </UCard>
+
+            <UCard v-else-if="activeView === 'sentient'">
+              <template #header>
+                <h3 class="font-semibold text-highlighted">{{ t('worldstate.sections.sentient') }}</h3>
+              </template>
+              <div v-if="data.sentientOutpost" class="space-y-2 text-sm">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-lg font-semibold text-highlighted">
+                    {{ data.sentientOutpost.node }}
+                  </span>
+                  <UBadge
+                    :color="data.sentientOutpost.active ? 'success' : 'neutral'"
+                    variant="soft"
+                    size="sm"
+                  >
+                    {{
+                      data.sentientOutpost.active
+                        ? t('worldstate.sentient.active')
+                        : t('worldstate.sentient.inactive')
+                    }}
+                  </UBadge>
+                </div>
+                <dl class="grid gap-2 sm:grid-cols-2">
+                  <div class="rounded-xl border border-default p-3">
+                    <dt class="text-xs uppercase tracking-wide text-muted">
+                      {{ t('worldstate.sentient.faction') }}
+                    </dt>
+                    <dd class="mt-1 text-highlighted">{{ data.sentientOutpost.faction }}</dd>
+                  </div>
+                  <div class="rounded-xl border border-default p-3">
+                    <dt class="text-xs uppercase tracking-wide text-muted">
+                      {{ t('worldstate.sentient.missionType') }}
+                    </dt>
+                    <dd class="mt-1 text-highlighted">{{ data.sentientOutpost.missionType }}</dd>
+                  </div>
+                </dl>
+                <p class="text-xs text-muted">{{ remainingLabel(data.sentientOutpost.expiry) }}</p>
+              </div>
+              <p v-else class="text-sm text-muted">{{ t('worldstate.sentient.empty') }}</p>
+            </UCard>
+
+            <UCard v-else-if="activeView === 'alerts'">
+              <template #header>
+                <h3 class="font-semibold text-highlighted">{{ t('worldstate.sections.alerts') }}</h3>
+              </template>
+              <div v-if="data.alerts.length" class="space-y-3">
+                <article v-for="alert in data.alerts" :key="alert.id" class="rounded-xl border border-default p-3.5">
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <div class="font-medium text-highlighted">{{ alert.description }}</div>
+                      <div class="text-sm text-toned">{{ alert.missionType }} · {{ alert.node }}</div>
+                    </div>
+                    <UBadge color="warning" variant="soft" size="sm">
+                      {{ remainingLabel(alert.expiry) }}
+                    </UBadge>
+                  </div>
+                  <div class="mt-2 flex flex-wrap gap-1.5">
+                    <UBadge
+                      v-for="item in alert.rewards.items"
+                      :key="`${alert.id}-${item.name}`"
+                      color="primary"
+                      variant="soft"
+                      size="sm"
+                    >
+                      {{ rewardText(item.name, item.count) }}
+                    </UBadge>
+                    <UBadge v-if="alert.rewards.credits > 0" color="neutral" variant="soft" size="sm">
+                      {{ t('worldstate.alerts.credits', { amount: alert.rewards.credits }) }}
+                    </UBadge>
+                  </div>
+                </article>
+              </div>
+              <p v-else class="text-sm text-muted">{{ t('worldstate.alerts.empty') }}</p>
+            </UCard>
+
+            <UCard v-else-if="activeView === 'invasions'">
+              <template #header>
+                <h3 class="font-semibold text-highlighted">{{ t('worldstate.sections.invasions') }}</h3>
+              </template>
+              <div v-if="data.invasions.length" class="space-y-3">
+                <article
+                  v-for="invasion in data.invasions"
+                  :key="invasion.id"
+                  class="rounded-xl border border-default p-3.5"
+                >
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <div class="font-medium text-highlighted">{{ invasion.description }}</div>
+                      <div class="text-sm text-toned">{{ invasion.node }}</div>
+                    </div>
+                    <UBadge color="neutral" variant="soft" size="sm">
+                      {{ t('worldstate.invasions.progress', { value: Math.round(invasion.completion) }) }}
+                    </UBadge>
+                  </div>
+                  <div class="mt-2">
+                    <div class="h-2 overflow-hidden rounded-full bg-elevated">
+                      <div
+                        class="h-full rounded-full bg-primary"
+                        :style="{ width: invasionProgress(invasion.completion) }"
+                      />
+                    </div>
+                  </div>
+                  <div class="mt-2 grid gap-2 text-xs sm:grid-cols-2">
+                    <div>
+                      <div class="text-muted">
+                        {{ t('worldstate.invasions.attacker') }} · {{ invasion.attacker.faction }}
+                      </div>
+                      <div class="mt-0.5 flex flex-wrap gap-1 text-highlighted">
+                        <span v-for="item in invasion.attacker.rewards.items" :key="`a-${item.name}`">
+                          {{ rewardText(item.name, item.count) }}
+                        </span>
+                      </div>
+                    </div>
+                    <div>
+                      <div class="text-muted">
+                        {{ t('worldstate.invasions.defender') }} · {{ invasion.defender.faction }}
+                      </div>
+                      <div class="mt-0.5 flex flex-wrap gap-1 text-highlighted">
+                        <span v-for="item in invasion.defender.rewards.items" :key="`d-${item.name}`">
+                          {{ rewardText(item.name, item.count) }}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              </div>
+              <p v-else class="text-sm text-muted">{{ t('worldstate.invasions.empty') }}</p>
+            </UCard>
+
+            <UCard v-else-if="activeView === 'events'">
+              <template #header>
+                <h3 class="font-semibold text-highlighted">{{ t('worldstate.sections.events') }}</h3>
+              </template>
+              <div v-if="data.events.length" class="space-y-3">
+                <article
+                  v-for="event in data.events"
+                  :key="event.id"
+                  class="rounded-xl border border-default p-3.5"
+                >
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="font-medium text-highlighted">{{ event.description }}</span>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <UBadge v-if="event.expiry" color="warning" variant="soft" size="sm">
+                        {{ remainingLabel(event.expiry) }}
+                      </UBadge>
+                      <TodoQuickAddButton
+                        v-if="event.expiry"
+                        :task="systemTaskBySource(`event.${event.id}`)"
+                      />
+                    </div>
+                  </div>
+                  <p v-if="event.node" class="mt-1 text-sm text-toned">{{ event.node }}</p>
+                </article>
+              </div>
+              <p v-else class="text-sm text-muted">{{ t('worldstate.events.empty') }}</p>
+            </UCard>
+          </template>
+        </section>
+      </div>
     </template>
   </div>
 </template>

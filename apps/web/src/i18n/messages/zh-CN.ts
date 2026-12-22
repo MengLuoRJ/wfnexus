@@ -55,7 +55,7 @@ export default {
     disclaimer:
       '本应用由独立开发者制作，与 Digital Extremes 没有任何关联，也未获得其支持或赞助。Digital Extremes、Warframe 及其相关名称、标识、商标均归其各自权利人所有。',
     icp: 'ICP 备案号：待补充',
-    legacyCopyright: 'Copyright 2015~2016 AirComment.net',
+    legacyCopyright: 'Copyright © 2015-2016 AiurCovenant.Net',
   },
   home: {
     badge: 'Warframe 国际服 · 实时助手',
@@ -302,7 +302,7 @@ export default {
       bounties: '赏金任务',
       daily: '每日任务',
       weekly: '每周任务',
-      shops: '交易商店',
+      shops: '游戏商店',
       others: '其他',
       sortie: '突击任务',
       syndicates: '集团任务',
@@ -316,6 +316,7 @@ export default {
       nightwave: '午夜电波',
       alerts: '警报',
       invasions: '入侵',
+      alertsInvasions: '警报与入侵',
       events: '活动',
     },
     desc: {
@@ -335,6 +336,7 @@ export default {
       nightwave: '午夜电波进行中的每日、每周与精英挑战。',
       alerts: '限时警报任务与奖励。',
       invasions: '进行中的入侵任务与双方奖励。',
+      alertsInvasions: '限时警报与进行中的入侵任务。',
       events: '当前开放的世界活动。',
     },
     panels: {

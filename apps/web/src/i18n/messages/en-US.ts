@@ -55,7 +55,7 @@ export default {
     disclaimer:
       'This app is made by an independent developer and is not affiliated with, endorsed by, or sponsored by Digital Extremes. Digital Extremes, Warframe, and all related names, logos, and trademarks are the property of their respective owners.',
     icp: 'ICP filing: pending',
-    legacyCopyright: 'Copyright 2015~2016 AirComment.net',
+    legacyCopyright: 'Copyright © 2015-2016 AiurCovenant.Net',
   },
   home: {
     badge: 'Warframe Global · Live companion',
@@ -305,7 +305,7 @@ export default {
       bounties: 'Bounties',
       daily: 'Daily',
       weekly: 'Weekly',
-      shops: 'Trading & shops',
+      shops: 'Game store',
       others: 'More',
       sortie: 'Sortie',
       syndicates: 'Syndicate missions',
@@ -319,6 +319,7 @@ export default {
       nightwave: 'Nightwave',
       alerts: 'Alerts',
       invasions: 'Invasions',
+      alertsInvasions: 'Alerts & invasions',
       events: 'Events',
     },
     desc: {
@@ -338,6 +339,7 @@ export default {
       nightwave: 'Active daily, weekly and elite Nightwave challenges.',
       alerts: 'Limited-time alerts and rewards.',
       invasions: 'Ongoing invasions and rewards for both sides.',
+      alertsInvasions: 'Limited-time alerts and ongoing invasions.',
       events: 'Currently active world events.',
     },
     panels: {

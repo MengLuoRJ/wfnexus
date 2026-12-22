@@ -76,8 +76,7 @@ type ViewKey =
   | 'darvo'
   | 'arbitration'
   | 'sentient'
-  | 'alerts'
-  | 'invasions'
+  | 'alertsInvasions'
   | 'events'
   | `bounty:${BountyHubId}`
 
@@ -395,14 +394,6 @@ const navGroups = computed<NavGroup[]>(() => [
     items: [{ key: 'cycles', label: t('worldstate.nav.cycles') }],
   },
   {
-    key: 'bounties',
-    label: t('worldstate.nav.bounties'),
-    items: BOUNTY_HUB_ORDER.map((hubId) => ({
-      key: `bounty:${hubId}` as ViewKey,
-      label: t(`worldstate.bounty.hubs.${hubId}`),
-    })),
-  },
-  {
     key: 'daily',
     label: t('worldstate.nav.daily'),
     items: [
@@ -422,6 +413,14 @@ const navGroups = computed<NavGroup[]>(() => [
     ],
   },
   {
+    key: 'bounties',
+    label: t('worldstate.nav.bounties'),
+    items: BOUNTY_HUB_ORDER.map((hubId) => ({
+      key: `bounty:${hubId}` as ViewKey,
+      label: t(`worldstate.bounty.hubs.${hubId}`),
+    })),
+  },
+  {
     key: 'shops',
     label: t('worldstate.nav.shops'),
     items: [
@@ -430,16 +429,19 @@ const navGroups = computed<NavGroup[]>(() => [
     ],
   },
   {
-    key: 'others',
-    label: t('worldstate.nav.others'),
+    key: 'standalone',
+    label: null,
     items: [
       { key: 'arbitration', label: t('worldstate.nav.arbitration') },
-      { key: 'sentient', label: t('worldstate.nav.sentient') },
       { key: 'nightwave', label: t('worldstate.nav.nightwave') },
-      { key: 'alerts', label: t('worldstate.nav.alerts') },
-      { key: 'invasions', label: t('worldstate.nav.invasions') },
+      { key: 'alertsInvasions', label: t('worldstate.nav.alertsInvasions') },
       { key: 'events', label: t('worldstate.nav.events') },
     ],
+  },
+  {
+    key: 'others',
+    label: t('worldstate.nav.others'),
+    items: [{ key: 'sentient', label: t('worldstate.nav.sentient') }],
   },
 ])
 
@@ -487,10 +489,8 @@ const activeDescription = computed(() => {
       return t('worldstate.desc.arbitration')
     case 'sentient':
       return t('worldstate.desc.sentient')
-    case 'alerts':
-      return t('worldstate.desc.alerts')
-    case 'invasions':
-      return t('worldstate.desc.invasions')
+    case 'alertsInvasions':
+      return t('worldstate.desc.alertsInvasions')
     case 'events':
       return t('worldstate.desc.events')
     default:
@@ -660,36 +660,50 @@ const activeArchimedeaType = computed<'deep' | 'temporal' | null>(() => {
         </article>
       </section>
 
-      <div class="grid items-start gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
+      <div class="grid items-start gap-6 lg:grid-cols-[236px_minmax(0,1fr)]">
         <aside class="min-w-0 lg:sticky lg:top-24 lg:self-start">
-          <div class="rounded-2xl border border-default bg-elevated/20 p-3">
+          <div class="rounded-2xl border border-default/80 bg-elevated/30 p-2.5 shadow-sm">
             <nav
-              class="flex gap-4 overflow-x-auto pb-1 lg:max-h-[calc(100vh-8rem)] lg:flex-col lg:gap-5 lg:overflow-x-hidden lg:overflow-y-auto lg:pb-0 lg:pr-1"
+              class="flex gap-3 overflow-x-auto px-1 py-1 [scrollbar-width:none] lg:max-h-[calc(100vh-7.5rem)] lg:flex-col lg:gap-3.5 lg:overflow-x-hidden lg:overflow-y-auto lg:px-0 lg:py-0 [&::-webkit-scrollbar]:hidden"
               :aria-label="t('worldstate.title')"
             >
-              <div v-for="group in navGroups" :key="group.key" class="shrink-0 lg:shrink">
+              <div
+                v-for="group in navGroups"
+                :key="group.key"
+                class="shrink-0 lg:shrink"
+                :class="
+                  group.key === 'standalone' || group.key === 'others'
+                    ? 'lg:border-t lg:border-default/70 lg:pt-3.5'
+                    : ''
+                "
+              >
                 <p
                   v-if="group.label"
-                  class="mb-1.5 hidden px-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted lg:block"
+                  class="mb-1.5 hidden px-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted lg:block"
                 >
                   {{ group.label }}
                 </p>
-                <div class="flex gap-1 lg:flex-col">
+                <div class="flex gap-1 lg:flex-col lg:gap-1">
                   <button
                     v-for="item in group.items"
                     :key="item.key"
                     type="button"
-                    class="flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-lg px-2.5 py-2 text-left text-sm transition-colors lg:w-full lg:whitespace-normal"
+                    class="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-left text-sm transition-colors lg:w-full lg:whitespace-normal"
                     :class="
                       activeView === item.key
-                        ? 'bg-primary/10 font-medium text-primary'
-                        : 'text-toned hover:bg-elevated hover:text-highlighted'
+                        ? 'bg-primary/10 font-medium text-primary ring-1 ring-primary/20 ring-inset'
+                        : 'text-toned hover:bg-elevated/80 hover:text-highlighted'
                     "
                     :aria-current="activeView === item.key ? 'true' : undefined"
                     :data-nav-key="item.key"
                     :data-testid="`worldstate-nav-${navTestId(item.key)}`"
                     @click="selectView(item.key)"
                   >
+                    <span
+                      class="hidden size-1.5 shrink-0 rounded-full transition-colors lg:block"
+                      :class="activeView === item.key ? 'bg-primary' : 'bg-transparent'"
+                      aria-hidden="true"
+                    />
                     <span class="truncate">{{ item.label }}</span>
                   </button>
                 </div>
@@ -739,7 +753,12 @@ const activeArchimedeaType = computed<'deep' | 'temporal' | null>(() => {
               </div>
             </div>
 
-            <UCard v-if="panelPickerOpen" id="worldstate-panel-picker" data-testid="worldstate-panel-picker">
+            <UCard
+              v-if="panelPickerOpen"
+              id="worldstate-panel-picker"
+              class="rounded-2xl border-default/70 bg-elevated/20"
+              data-testid="worldstate-panel-picker"
+            >
               <template #header>
                 <div>
                   <h3 class="font-semibold text-highlighted">{{ t('worldstate.panels.title') }}</h3>
@@ -748,24 +767,24 @@ const activeArchimedeaType = computed<'deep' | 'temporal' | null>(() => {
                   </p>
                 </div>
               </template>
-              <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+              <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 <button
                   v-for="panel in panelOptions"
                   :key="panel.key"
                   type="button"
-                  class="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors"
+                  class="flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-sm transition-all"
                   :class="
                     isPanelSelected(panel.key)
-                      ? 'border-primary/50 bg-primary/10 text-primary'
-                      : 'border-default text-toned hover:bg-elevated'
+                      ? 'border-primary/40 bg-primary/10 text-primary shadow-sm'
+                      : 'border-default/80 bg-default/40 text-toned hover:border-primary/30 hover:bg-elevated'
                   "
                   :aria-pressed="isPanelSelected(panel.key)"
                   :data-testid="`worldstate-panel-option-${panel.key}`"
                   @click="togglePanel(panel.key)"
                 >
-                  <span>{{ panel.label }}</span>
+                  <span class="truncate">{{ panel.label }}</span>
                   <span
-                    class="flex size-4 shrink-0 items-center justify-center rounded border text-[10px] leading-none"
+                    class="flex size-4 shrink-0 items-center justify-center rounded-md border text-[10px] leading-none"
                     :class="
                       isPanelSelected(panel.key)
                         ? 'border-primary bg-primary text-inverted'
@@ -781,13 +800,13 @@ const activeArchimedeaType = computed<'deep' | 'temporal' | null>(() => {
 
             <div
               v-if="orderedSelectedPanels.length"
-              class="grid gap-4 xl:grid-cols-2"
+              class="grid items-start gap-4 xl:grid-cols-2"
               data-testid="worldstate-custom-panels"
             >
               <template v-for="panel in orderedSelectedPanels" :key="panel">
                 <UCard
                   v-if="panel === 'cycles'"
-                  class="xl:col-span-2"
+                  class="rounded-2xl border-default/70 bg-elevated/15 shadow-sm xl:col-span-2"
                   :data-testid="`worldstate-panel-card-${panel}`"
                 >
                   <template #header>
@@ -842,6 +861,7 @@ const activeArchimedeaType = computed<'deep' | 'temporal' | null>(() => {
 
                 <UCard
                   v-else-if="panel === 'sortie'"
+                  class="rounded-2xl border-default/70 bg-elevated/15 shadow-sm"
                   :data-testid="`worldstate-panel-card-${panel}`"
                 >
                   <template #header>
@@ -906,6 +926,7 @@ const activeArchimedeaType = computed<'deep' | 'temporal' | null>(() => {
 
                 <UCard
                   v-else-if="panel === 'archonHunt'"
+                  class="rounded-2xl border-default/70 bg-elevated/15 shadow-sm"
                   :data-testid="`worldstate-panel-card-${panel}`"
                 >
                   <template #header>
@@ -962,6 +983,7 @@ const activeArchimedeaType = computed<'deep' | 'temporal' | null>(() => {
 
                 <UCard
                   v-else-if="panel === 'arbitration'"
+                  class="rounded-2xl border-default/70 bg-elevated/15 shadow-sm"
                   :data-testid="`worldstate-panel-card-${panel}`"
                 >
                   <template #header>
@@ -1012,6 +1034,7 @@ const activeArchimedeaType = computed<'deep' | 'temporal' | null>(() => {
 
                 <UCard
                   v-else-if="panel === 'bounties'"
+                  class="rounded-2xl border-default/70 bg-elevated/15 shadow-sm"
                   :data-testid="`worldstate-panel-card-${panel}`"
                 >
                   <template #header>
@@ -1056,6 +1079,7 @@ const activeArchimedeaType = computed<'deep' | 'temporal' | null>(() => {
 
                 <UCard
                   v-else-if="panel === 'voidTrader'"
+                  class="rounded-2xl border-default/70 bg-elevated/15 shadow-sm"
                   :data-testid="`worldstate-panel-card-${panel}`"
                 >
                   <template #header>
@@ -1110,6 +1134,7 @@ const activeArchimedeaType = computed<'deep' | 'temporal' | null>(() => {
 
                 <UCard
                   v-else-if="panel === 'darvo'"
+                  class="rounded-2xl border-default/70 bg-elevated/15 shadow-sm"
                   :data-testid="`worldstate-panel-card-${panel}`"
                 >
                   <template #header>
@@ -1166,6 +1191,7 @@ const activeArchimedeaType = computed<'deep' | 'temporal' | null>(() => {
 
                 <UCard
                   v-else-if="panel === 'nightwave'"
+                  class="rounded-2xl border-default/70 bg-elevated/15 shadow-sm"
                   :data-testid="`worldstate-panel-card-${panel}`"
                 >
                   <template #header>
@@ -1218,6 +1244,7 @@ const activeArchimedeaType = computed<'deep' | 'temporal' | null>(() => {
 
                 <UCard
                   v-else-if="panel === 'steelPath'"
+                  class="rounded-2xl border-default/70 bg-elevated/15 shadow-sm"
                   :data-testid="`worldstate-panel-card-${panel}`"
                 >
                   <template #header>
@@ -1273,6 +1300,7 @@ const activeArchimedeaType = computed<'deep' | 'temporal' | null>(() => {
 
                 <UCard
                   v-else-if="panel === 'archimedea'"
+                  class="rounded-2xl border-default/70 bg-elevated/15 shadow-sm"
                   :data-testid="`worldstate-panel-card-${panel}`"
                 >
                   <template #header>
@@ -1315,6 +1343,7 @@ const activeArchimedeaType = computed<'deep' | 'temporal' | null>(() => {
 
                 <UCard
                   v-else-if="panel === 'syndicates'"
+                  class="rounded-2xl border-default/70 bg-elevated/15 shadow-sm"
                   :data-testid="`worldstate-panel-card-${panel}`"
                 >
                   <template #header>
@@ -1352,6 +1381,7 @@ const activeArchimedeaType = computed<'deep' | 'temporal' | null>(() => {
 
                 <UCard
                   v-else-if="panel === 'descendia'"
+                  class="rounded-2xl border-default/70 bg-elevated/15 shadow-sm"
                   :data-testid="`worldstate-panel-card-${panel}`"
                 >
                   <template #header>
@@ -1404,6 +1434,7 @@ const activeArchimedeaType = computed<'deep' | 'temporal' | null>(() => {
 
                 <UCard
                   v-else-if="panel === 'sentient'"
+                  class="rounded-2xl border-default/70 bg-elevated/15 shadow-sm"
                   :data-testid="`worldstate-panel-card-${panel}`"
                 >
                   <template #header>
@@ -1448,6 +1479,7 @@ const activeArchimedeaType = computed<'deep' | 'temporal' | null>(() => {
 
                 <UCard
                   v-else-if="panel === 'alerts'"
+                  class="rounded-2xl border-default/70 bg-elevated/15 shadow-sm"
                   :data-testid="`worldstate-panel-card-${panel}`"
                 >
                   <template #header>
@@ -1460,7 +1492,7 @@ const activeArchimedeaType = computed<'deep' | 'temporal' | null>(() => {
                         color="primary"
                         size="sm"
                         class="px-0"
-                        @click="selectView('alerts')"
+                        @click="selectView('alertsInvasions')"
                       >
                         {{ t('worldstate.panels.viewDetail') }}
                       </UButton>
@@ -1483,6 +1515,7 @@ const activeArchimedeaType = computed<'deep' | 'temporal' | null>(() => {
 
                 <UCard
                   v-else-if="panel === 'invasions'"
+                  class="rounded-2xl border-default/70 bg-elevated/15 shadow-sm"
                   :data-testid="`worldstate-panel-card-${panel}`"
                 >
                   <template #header>
@@ -1495,7 +1528,7 @@ const activeArchimedeaType = computed<'deep' | 'temporal' | null>(() => {
                         color="primary"
                         size="sm"
                         class="px-0"
-                        @click="selectView('invasions')"
+                        @click="selectView('alertsInvasions')"
                       >
                         {{ t('worldstate.panels.viewDetail') }}
                       </UButton>
@@ -1520,6 +1553,7 @@ const activeArchimedeaType = computed<'deep' | 'temporal' | null>(() => {
 
                 <UCard
                   v-else-if="panel === 'events'"
+                  class="rounded-2xl border-default/70 bg-elevated/15 shadow-sm"
                   :data-testid="`worldstate-panel-card-${panel}`"
                 >
                   <template #header>
@@ -2231,93 +2265,115 @@ const activeArchimedeaType = computed<'deep' | 'temporal' | null>(() => {
               <p v-else class="text-sm text-muted">{{ t('worldstate.sentient.empty') }}</p>
             </UCard>
 
-            <UCard v-else-if="activeView === 'alerts'">
-              <template #header>
-                <h3 class="font-semibold text-highlighted">{{ t('worldstate.sections.alerts') }}</h3>
-              </template>
-              <div v-if="data.alerts.length" class="space-y-3">
-                <article v-for="alert in data.alerts" :key="alert.id" class="rounded-xl border border-default p-3.5">
-                  <div class="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <div class="font-medium text-highlighted">{{ alert.description }}</div>
-                      <div class="text-sm text-toned">{{ alert.missionType }} · {{ alert.node }}</div>
-                    </div>
-                    <UBadge color="warning" variant="soft" size="sm">
-                      {{ remainingLabel(alert.expiry) }}
-                    </UBadge>
-                  </div>
-                  <div class="mt-2 flex flex-wrap gap-1.5">
-                    <UBadge
-                      v-for="item in alert.rewards.items"
-                      :key="`${alert.id}-${item.name}`"
-                      color="primary"
-                      variant="soft"
-                      size="sm"
+            <template v-else-if="activeView === 'alertsInvasions'">
+              <div class="space-y-4" data-testid="worldstate-alerts-invasions">
+                <UCard data-testid="worldstate-alerts-section">
+                  <template #header>
+                    <h3 class="font-semibold text-highlighted">
+                      {{ t('worldstate.sections.alerts') }}
+                    </h3>
+                  </template>
+                  <div v-if="data.alerts.length" class="space-y-3">
+                    <article
+                      v-for="alert in data.alerts"
+                      :key="alert.id"
+                      class="rounded-xl border border-default p-3.5"
                     >
-                      {{ rewardText(item.name, item.count) }}
-                    </UBadge>
-                    <UBadge v-if="alert.rewards.credits > 0" color="neutral" variant="soft" size="sm">
-                      {{ t('worldstate.alerts.credits', { amount: alert.rewards.credits }) }}
-                    </UBadge>
+                      <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <div class="font-medium text-highlighted">{{ alert.description }}</div>
+                          <div class="text-sm text-toned">{{ alert.missionType }} · {{ alert.node }}</div>
+                        </div>
+                        <UBadge color="warning" variant="soft" size="sm">
+                          {{ remainingLabel(alert.expiry) }}
+                        </UBadge>
+                      </div>
+                      <div class="mt-2 flex flex-wrap gap-1.5">
+                        <UBadge
+                          v-for="item in alert.rewards.items"
+                          :key="`${alert.id}-${item.name}`"
+                          color="primary"
+                          variant="soft"
+                          size="sm"
+                        >
+                          {{ rewardText(item.name, item.count) }}
+                        </UBadge>
+                        <UBadge v-if="alert.rewards.credits > 0" color="neutral" variant="soft" size="sm">
+                          {{ t('worldstate.alerts.credits', { amount: alert.rewards.credits }) }}
+                        </UBadge>
+                      </div>
+                    </article>
                   </div>
-                </article>
-              </div>
-              <p v-else class="text-sm text-muted">{{ t('worldstate.alerts.empty') }}</p>
-            </UCard>
+                  <p v-else class="text-sm text-muted">{{ t('worldstate.alerts.empty') }}</p>
+                </UCard>
 
-            <UCard v-else-if="activeView === 'invasions'">
-              <template #header>
-                <h3 class="font-semibold text-highlighted">{{ t('worldstate.sections.invasions') }}</h3>
-              </template>
-              <div v-if="data.invasions.length" class="space-y-3">
-                <article
-                  v-for="invasion in data.invasions"
-                  :key="invasion.id"
-                  class="rounded-xl border border-default p-3.5"
-                >
-                  <div class="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <div class="font-medium text-highlighted">{{ invasion.description }}</div>
-                      <div class="text-sm text-toned">{{ invasion.node }}</div>
-                    </div>
-                    <UBadge color="neutral" variant="soft" size="sm">
-                      {{ t('worldstate.invasions.progress', { value: Math.round(invasion.completion) }) }}
-                    </UBadge>
+                <UCard data-testid="worldstate-invasions-section">
+                  <template #header>
+                    <h3 class="font-semibold text-highlighted">
+                      {{ t('worldstate.sections.invasions') }}
+                    </h3>
+                  </template>
+                  <div v-if="data.invasions.length" class="space-y-3">
+                    <article
+                      v-for="invasion in data.invasions"
+                      :key="invasion.id"
+                      class="rounded-xl border border-default p-3.5"
+                    >
+                      <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <div class="font-medium text-highlighted">{{ invasion.description }}</div>
+                          <div class="text-sm text-toned">{{ invasion.node }}</div>
+                        </div>
+                        <UBadge color="neutral" variant="soft" size="sm">
+                          {{
+                            t('worldstate.invasions.progress', {
+                              value: Math.round(invasion.completion),
+                            })
+                          }}
+                        </UBadge>
+                      </div>
+                      <div class="mt-2">
+                        <div class="h-2 overflow-hidden rounded-full bg-elevated">
+                          <div
+                            class="h-full rounded-full bg-primary"
+                            :style="{ width: invasionProgress(invasion.completion) }"
+                          />
+                        </div>
+                      </div>
+                      <div class="mt-2 grid gap-2 text-xs sm:grid-cols-2">
+                        <div>
+                          <div class="text-muted">
+                            {{ t('worldstate.invasions.attacker') }} · {{ invasion.attacker.faction }}
+                          </div>
+                          <div class="mt-0.5 flex flex-wrap gap-1 text-highlighted">
+                            <span
+                              v-for="item in invasion.attacker.rewards.items"
+                              :key="`a-${item.name}`"
+                            >
+                              {{ rewardText(item.name, item.count) }}
+                            </span>
+                          </div>
+                        </div>
+                        <div>
+                          <div class="text-muted">
+                            {{ t('worldstate.invasions.defender') }} · {{ invasion.defender.faction }}
+                          </div>
+                          <div class="mt-0.5 flex flex-wrap gap-1 text-highlighted">
+                            <span
+                              v-for="item in invasion.defender.rewards.items"
+                              :key="`d-${item.name}`"
+                            >
+                              {{ rewardText(item.name, item.count) }}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </article>
                   </div>
-                  <div class="mt-2">
-                    <div class="h-2 overflow-hidden rounded-full bg-elevated">
-                      <div
-                        class="h-full rounded-full bg-primary"
-                        :style="{ width: invasionProgress(invasion.completion) }"
-                      />
-                    </div>
-                  </div>
-                  <div class="mt-2 grid gap-2 text-xs sm:grid-cols-2">
-                    <div>
-                      <div class="text-muted">
-                        {{ t('worldstate.invasions.attacker') }} · {{ invasion.attacker.faction }}
-                      </div>
-                      <div class="mt-0.5 flex flex-wrap gap-1 text-highlighted">
-                        <span v-for="item in invasion.attacker.rewards.items" :key="`a-${item.name}`">
-                          {{ rewardText(item.name, item.count) }}
-                        </span>
-                      </div>
-                    </div>
-                    <div>
-                      <div class="text-muted">
-                        {{ t('worldstate.invasions.defender') }} · {{ invasion.defender.faction }}
-                      </div>
-                      <div class="mt-0.5 flex flex-wrap gap-1 text-highlighted">
-                        <span v-for="item in invasion.defender.rewards.items" :key="`d-${item.name}`">
-                          {{ rewardText(item.name, item.count) }}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </article>
+                  <p v-else class="text-sm text-muted">{{ t('worldstate.invasions.empty') }}</p>
+                </UCard>
               </div>
-              <p v-else class="text-sm text-muted">{{ t('worldstate.invasions.empty') }}</p>
-            </UCard>
+            </template>
 
             <UCard v-else-if="activeView === 'events'">
               <template #header>

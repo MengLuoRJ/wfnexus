@@ -76,7 +76,7 @@ async function handleSignOut() {
 
 <template>
   <header class="sticky top-0 z-40 border-b border-default bg-default/85 backdrop-blur">
-    <div class="mx-auto flex w-full max-w-6xl items-center gap-2 px-4 py-2.5 sm:h-16 sm:gap-3 sm:py-0">
+    <div class="mx-auto flex w-full max-w-[1440px] items-center gap-2 px-4 py-2.5 sm:h-16 sm:gap-3 sm:px-6 sm:py-0">
       <RouterLink
         :to="{ name: 'home' }"
         class="flex shrink-0 items-center gap-2.5 font-semibold text-highlighted"
@@ -182,7 +182,7 @@ async function handleSignOut() {
       class="max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-default lg:hidden"
       data-testid="mobile-nav"
     >
-      <nav class="mx-auto w-full max-w-6xl space-y-1 px-4 py-3" :aria-label="t('nav.menuLabel')">
+      <nav class="mx-auto w-full max-w-[1440px] space-y-1 px-4 py-3 sm:px-6" :aria-label="t('nav.menuLabel')">
         <RouterLink
           v-for="item in navItems"
           :key="item.name"

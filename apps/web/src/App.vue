@@ -33,7 +33,7 @@ useHead({
   <UApp>
     <div class="flex min-h-screen flex-col bg-default text-default">
       <AppHeader />
-      <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:py-10">
+      <main class="mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-6 sm:py-10">
         <RouterView v-slot="{ Component }">
           <Transition name="page" mode="out-in">
             <component :is="Component" />

@@ -10,6 +10,7 @@ interface FooterLink {
 
 interface FooterColumn {
   title: string
+  wide?: boolean
   links: FooterLink[]
 }
 
@@ -26,6 +27,7 @@ const columns = computed<FooterColumn[]>(() => [
   },
   {
     title: t('footer.columns.features'),
+    wide: true,
     links: [
       { label: t('footer.links.worldState'), to: { name: 'world-state' } },
       { label: t('footer.links.fissures'), to: { name: 'fissures' } },
@@ -50,7 +52,7 @@ const columns = computed<FooterColumn[]>(() => [
 
 <template>
   <footer class="border-t border-default bg-elevated/20" data-testid="app-footer">
-    <div class="mx-auto w-full max-w-6xl px-4 py-10 sm:py-12">
+    <div class="mx-auto w-full max-w-[1440px] px-4 py-10 sm:px-6 sm:py-12">
       <div class="grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.9fr)] lg:gap-12">
         <div class="max-w-sm">
           <RouterLink
@@ -111,12 +113,19 @@ const columns = computed<FooterColumn[]>(() => [
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3">
+        <div class="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-[minmax(0,0.65fr)_minmax(0,1.3fr)_minmax(0,0.75fr)] sm:gap-x-8">
           <div v-for="column in columns" :key="column.title">
             <h3 class="text-xs font-semibold uppercase tracking-[0.14em] text-highlighted">
               {{ column.title }}
             </h3>
-            <ul class="mt-4 space-y-2.5">
+            <ul
+              class="mt-4"
+              :class="
+                column.wide
+                  ? 'grid gap-x-6 gap-y-2.5 sm:grid-cols-2'
+                  : 'space-y-2.5'
+              "
+            >
               <li v-for="link in column.links" :key="link.label">
                 <RouterLink
                   v-if="link.to"
@@ -149,13 +158,13 @@ const columns = computed<FooterColumn[]>(() => [
       <div
         class="mt-6 flex flex-col gap-3 border-t border-default pt-5 text-xs text-muted sm:flex-row sm:items-end sm:justify-between"
       >
-        <p data-testid="footer-copyright">
-          Copyright © 2025–2027 {{ t('common.appName') }} · {{ t('common.brandName') }}
-        </p>
-        <div class="flex flex-col gap-1 sm:items-end">
+        <div class="flex flex-col gap-1">
+          <p data-testid="footer-copyright">
+            Copyright © 2025–2027 {{ t('common.appName') }} · {{ t('common.brandName') }}
+          </p>
           <p data-testid="footer-legacy-copyright">{{ t('footer.legacyCopyright') }}</p>
-          <p data-testid="footer-icp">{{ t('footer.icp') }}</p>
         </div>
+        <p data-testid="footer-icp" class="sm:text-right">{{ t('footer.icp') }}</p>
       </div>
     </div>
   </footer>

@@ -1,0 +1,324 @@
+import { http } from '@/api/http'
+import type { WorldStateLang } from '@/api/worldstate'
+
+export interface CatalogMeta {
+  schemaVersion: 1
+  realm: 'global' | 'cn'
+  lang: WorldStateLang
+  dataVersion: string
+  dataGeneratedAt: string
+  serverTime: string
+  source: 'bundled-snapshot'
+}
+
+export interface FacetOption {
+  key: string
+  name: string
+  count: number
+}
+
+export interface DropEntry {
+  place: string
+  rarityKey: string
+  rarity: string
+  chance: number
+  source: string | null
+}
+
+export interface ItemSummary {
+  id: string
+  name: string
+  categoryKey: string
+  categoryName: string
+  type: string
+  typeName: string
+  masteryReq: number | null
+  isPrime: boolean
+  imageUrl: string | null
+  dropCount: number
+  hasRecipe: boolean
+}
+
+export interface ItemsListDto {
+  meta: CatalogMeta
+  filters: {
+    q: string | null
+    category: string | null
+  }
+  categories: FacetOption[]
+  total: number
+  page: number
+  totalPages: number
+  items: ItemSummary[]
+}
+
+export interface ItemStat {
+  key: string
+  label: string
+  value: string
+}
+
+export interface ItemRecipe {
+  credits: number | null
+  buildTime: number | null
+  items: {
+    uniqueName: string
+    name: string
+    count: number
+  }[]
+}
+
+export interface ItemAbility {
+  name: string
+  description: string
+}
+
+export interface ItemEffect {
+  rank: number
+  text: string
+}
+
+export interface ItemDetail extends ItemSummary {
+  nameEn: string
+  description: string
+  passive: string | null
+  tradable: boolean
+  releaseDate: string | null
+  stats: ItemStat[]
+  damage: ItemStat[]
+  abilities: ItemAbility[]
+  effects: ItemEffect[]
+  recipe: ItemRecipe | null
+  drops: DropEntry[]
+}
+
+export interface ItemDetailDto {
+  meta: CatalogMeta
+  item: ItemDetail
+}
+
+export interface ModSummary {
+  id: string
+  name: string
+  type: string
+  typeName: string
+  rarityKey: string | null
+  rarity: string | null
+  polarity: string | null
+  polarityName: string | null
+  baseDrain: number | null
+  fusionLimit: number | null
+  compatName: string | null
+  isAugment: boolean
+  imageUrl: string | null
+  dropCount: number
+}
+
+export interface ModsListDto {
+  meta: CatalogMeta
+  filters: {
+    q: string | null
+    type: string | null
+    polarity: string | null
+    rarity: string | null
+  }
+  facets: {
+    types: FacetOption[]
+    polarities: FacetOption[]
+    rarities: FacetOption[]
+  }
+  total: number
+  page: number
+  totalPages: number
+  items: ModSummary[]
+}
+
+export interface ModDetail extends ModSummary {
+  nameEn: string
+  description: string
+  tradable: boolean
+  effects: ItemEffect[]
+  drops: DropEntry[]
+}
+
+export interface ModDetailDto {
+  meta: CatalogMeta
+  mod: ModDetail
+}
+
+export interface ResourceSummary {
+  id: string
+  name: string
+  type: string
+  typeName: string
+  imageUrl: string | null
+  dropCount: number
+}
+
+export interface ResourcesListDto {
+  meta: CatalogMeta
+  filters: {
+    q: string | null
+    type: string | null
+  }
+  types: FacetOption[]
+  total: number
+  page: number
+  totalPages: number
+  items: ResourceSummary[]
+}
+
+export interface ResourceDetail extends ResourceSummary {
+  nameEn: string
+  description: string
+  tradable: boolean
+  drops: DropEntry[]
+}
+
+export interface ResourceDetailDto {
+  meta: CatalogMeta
+  resource: ResourceDetail
+}
+
+export interface DropEntityRef {
+  kind: 'item' | 'mod' | 'resource'
+  id: string
+}
+
+export interface DropRow {
+  item: string
+  itemNameEn: string
+  rarityKey: string
+  rarity: string
+  chance: number
+  entity: DropEntityRef | null
+}
+
+export interface DropGroup {
+  place: string
+  dropCount: number
+  drops: DropRow[]
+}
+
+export interface DropsListDto {
+  meta: CatalogMeta
+  filters: {
+    q: string | null
+  }
+  page: number
+  totalPages: number
+  totalGroups: number
+  totalRows: number
+  groups: DropGroup[]
+}
+
+export interface ItemsListParams {
+  q?: string
+  category?: string
+  page?: number
+}
+
+export interface ModsListParams {
+  q?: string
+  type?: string
+  polarity?: string
+  rarity?: string
+  page?: number
+}
+
+export interface ResourcesListParams {
+  q?: string
+  type?: string
+  page?: number
+}
+
+export interface DropsListParams {
+  q?: string
+  page?: number
+}
+
+function baseParams(lang: WorldStateLang): Record<string, string> {
+  return { realm: 'global', lang }
+}
+
+function appendPage(params: Record<string, string>, page?: number): void {
+  if (page && page > 1) params.page = String(page)
+}
+
+export async function fetchItems(
+  lang: WorldStateLang,
+  filters: ItemsListParams = {},
+): Promise<ItemsListDto> {
+  const params = baseParams(lang)
+  const q = filters.q?.trim()
+  if (q) params.q = q
+  if (filters.category) params.category = filters.category
+  appendPage(params, filters.page)
+  const response = await http.get<ItemsListDto>('/api/v1/items', { params })
+  return response.data
+}
+
+export async function fetchItemDetail(lang: WorldStateLang, id: string): Promise<ItemDetailDto> {
+  const response = await http.get<ItemDetailDto>(`/api/v1/items/${encodeURIComponent(id)}`, {
+    params: baseParams(lang),
+  })
+  return response.data
+}
+
+export async function fetchMods(
+  lang: WorldStateLang,
+  filters: ModsListParams = {},
+): Promise<ModsListDto> {
+  const params = baseParams(lang)
+  const q = filters.q?.trim()
+  if (q) params.q = q
+  if (filters.type) params.type = filters.type
+  if (filters.polarity) params.polarity = filters.polarity
+  if (filters.rarity) params.rarity = filters.rarity
+  appendPage(params, filters.page)
+  const response = await http.get<ModsListDto>('/api/v1/mods', { params })
+  return response.data
+}
+
+export async function fetchModDetail(lang: WorldStateLang, id: string): Promise<ModDetailDto> {
+  const response = await http.get<ModDetailDto>(`/api/v1/mods/${encodeURIComponent(id)}`, {
+    params: baseParams(lang),
+  })
+  return response.data
+}
+
+export async function fetchResources(
+  lang: WorldStateLang,
+  filters: ResourcesListParams = {},
+): Promise<ResourcesListDto> {
+  const params = baseParams(lang)
+  const q = filters.q?.trim()
+  if (q) params.q = q
+  if (filters.type) params.type = filters.type
+  appendPage(params, filters.page)
+  const response = await http.get<ResourcesListDto>('/api/v1/resources', { params })
+  return response.data
+}
+
+export async function fetchResourceDetail(
+  lang: WorldStateLang,
+  id: string,
+): Promise<ResourceDetailDto> {
+  const response = await http.get<ResourceDetailDto>(
+    `/api/v1/resources/${encodeURIComponent(id)}`,
+    { params: baseParams(lang) },
+  )
+  return response.data
+}
+
+export async function fetchDrops(
+  lang: WorldStateLang,
+  filters: DropsListParams = {},
+): Promise<DropsListDto> {
+  const params = baseParams(lang)
+  const q = filters.q?.trim()
+  if (q) params.q = q
+  appendPage(params, filters.page)
+  const response = await http.get<DropsListDto>('/api/v1/drops', { params })
+  return response.data
+}

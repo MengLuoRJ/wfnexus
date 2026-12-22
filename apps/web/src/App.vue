@@ -4,6 +4,7 @@ import { RouterView } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import { useI18n } from 'vue-i18n'
 import AppHeader from '@/components/AppHeader.vue'
+import AppFooter from '@/components/AppFooter.vue'
 import { usePreferencesStore } from '@/stores/preferences'
 
 const { t, locale } = useI18n()
@@ -39,9 +40,7 @@ useHead({
           </Transition>
         </RouterView>
       </main>
-      <footer class="border-t border-default py-4 text-center text-xs text-muted">
-        {{ t('common.appName') }} · {{ t('common.brandName') }}
-      </footer>
+      <AppFooter />
     </div>
   </UApp>
 </template>

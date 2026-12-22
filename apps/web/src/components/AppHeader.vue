@@ -81,13 +81,20 @@ async function handleSignOut() {
         :to="{ name: 'home' }"
         class="flex shrink-0 items-center gap-2.5 font-semibold text-highlighted"
       >
-        <span
-          class="flex size-8 items-center justify-center rounded-lg bg-primary text-sm font-bold text-inverted"
-        >
-          WF
+        <img
+          src="/wfnexus-mark.svg"
+          alt=""
+          width="36"
+          height="36"
+          class="size-9 shrink-0 drop-shadow-sm"
+          data-testid="brand-logo"
+        />
+        <span class="flex flex-col leading-none">
+          <span class="text-base font-semibold text-highlighted">{{ t('common.appName') }}</span>
+          <span class="mt-1 text-[10px] font-medium uppercase tracking-[0.12em] text-muted sm:text-[11px]">
+            {{ t('common.brandFullName') }}
+          </span>
         </span>
-        <span class="text-base">{{ t('common.brandName') }}</span>
-        <span class="hidden text-sm font-normal text-muted xl:inline">{{ t('common.appName') }}</span>
       </RouterLink>
 
       <nav class="ml-2 hidden min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] lg:flex [&::-webkit-scrollbar]:hidden">

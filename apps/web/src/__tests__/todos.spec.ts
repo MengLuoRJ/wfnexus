@@ -136,7 +136,11 @@ function makeWorldState(overrides: Partial<WorldStateDto> = {}): WorldStateDto {
       activation,
       expiry: weekly,
       active: true,
+      inventory: [],
     },
+    vaultTrader: null,
+    flashSales: [],
+    weaponShops: [],
     darvo: null,
     nightwave: {
       id: 'nw-1',

@@ -6,19 +6,24 @@ import { useI18n } from 'vue-i18n'
 import {
   fetchWorldState,
   toWorldStateLang,
-  type Activity,
   type ArbitrationScheduleEntry,
   type BountyGroup,
   type BountyHubId,
   type BountyJob,
   type Cycle,
   type DescendiaChallenge,
+  type FlashSale,
   type NightwaveChallenge,
+  type RotatingShop,
   type VoidTrader,
   type WorldEvent,
 } from '@/api/worldstate'
 import TodoQuickAddButton from '@/components/TodoQuickAddButton.vue'
+import WorldStateFactionBadge from '@/components/WorldStateFactionBadge.vue'
+import WorldStateItemIcon from '@/components/WorldStateItemIcon.vue'
 import WorldStateRewardTable from '@/components/WorldStateRewardTable.vue'
+import WorldStateSteelPathShop from '@/components/WorldStateSteelPathShop.vue'
+import WorldStateTraderInventory from '@/components/WorldStateTraderInventory.vue'
 import { buildSystemTasks, type SystemTask } from '@/lib/todos'
 import { clampPercent, computeClockOffset, formatDuration, remainingMs } from '@/lib/worldstate'
 import { usePreferencesStore } from '@/stores/preferences'
@@ -57,7 +62,6 @@ const PANEL_KEYS = [
   'alerts',
   'invasions',
   'events',
-  'news',
 ] as const
 type PanelKey = (typeof PANEL_KEYS)[number]
 const DEFAULT_PANELS: PanelKey[] = [
@@ -82,12 +86,16 @@ type ViewKey =
   | 'steelPath'
   | 'nightwave'
   | 'voidTrader'
+  | 'vaultTrader'
+  | 'flashSales'
+  | 'ergoGlast'
+  | 'eleanor'
+  | 'teshinShop'
   | 'darvo'
   | 'arbitration'
   | 'sentient'
   | 'alertsInvasions'
   | 'events'
-  | 'news'
   | `bounty:${BountyHubId}`
 
 interface NavItem {
@@ -104,6 +112,7 @@ interface NavGroup {
 const { t, te, locale } = useI18n()
 const preferences = usePreferencesStore()
 const apiLang = computed(() => toWorldStateLang(preferences.locale))
+const colon = computed(() => (locale.value.startsWith('zh') ? '：' : ':'))
 
 useHead({ title: computed(() => t('meta.worldStateTitle')) })
 
@@ -315,13 +324,11 @@ function descendiaFactionIcon(challenge: DescendiaChallenge): string | null {
   return match ? `/worldstate/factions/${match}.png` : null
 }
 
-const EVENT_IMAGE_FALLBACK = '/worldstate/events/fallback.svg'
-
-function handleEventImageError(event: Event): void {
-  const target = event.target as HTMLImageElement | null
-  if (!target || target.dataset.fallbackApplied === 'true') return
-  target.dataset.fallbackApplied = 'true'
-  target.src = EVENT_IMAGE_FALLBACK
+function descendiaFactionLabel(challenge: DescendiaChallenge): string {
+  const match = matchFaction(challenge.challengeKey, challenge.challenge)
+  if (!match) return ''
+  const key = `worldstate.factions.${match}`
+  return te(key) ? t(key) : match
 }
 
 function factionDisplay(faction: string | null | undefined, fallback?: string | null): string {
@@ -330,11 +337,6 @@ function factionDisplay(faction: string | null | undefined, fallback?: string | 
     return fallback?.trim() || value || t('worldstate.notAvailable')
   }
   return value
-}
-
-function newsCategoryLabel(category: Activity['category']): string {
-  const key = `worldstate.news.categories.${category}`
-  return te(key) ? t(key) : category
 }
 
 function eventProgress(event: WorldEvent): number {
@@ -468,8 +470,7 @@ function loadSelectedPanels(): PanelKey[] {
     const parsed: unknown = JSON.parse(legacy)
     if (!Array.isArray(parsed)) return [...DEFAULT_PANELS]
     const migrated = parsed.map((entry) => {
-      if (entry === 'operations') return 'events'
-      if (entry === 'events') return 'news'
+      if (entry === 'operations' || entry === 'events' || entry === 'news') return 'events'
       return entry
     })
     return parseSelectedPanels(migrated)
@@ -639,7 +640,12 @@ const navGroups = computed<NavGroup[]>(() => [
     label: t('worldstate.nav.shops'),
     items: [
       { key: 'voidTrader', label: t('worldstate.nav.voidTrader') },
+      { key: 'vaultTrader', label: t('worldstate.nav.vaultTrader') },
       { key: 'darvo', label: t('worldstate.nav.darvo') },
+      { key: 'flashSales', label: t('worldstate.nav.flashSales') },
+      { key: 'ergoGlast', label: t('worldstate.nav.ergoGlast') },
+      { key: 'eleanor', label: t('worldstate.nav.eleanor') },
+      { key: 'teshinShop', label: t('worldstate.nav.teshinShop') },
     ],
   },
   {
@@ -661,11 +667,6 @@ const navGroups = computed<NavGroup[]>(() => [
     key: 'events',
     label: t('worldstate.nav.events'),
     items: [{ key: 'events', label: t('worldstate.nav.events') }],
-  },
-  {
-    key: 'news',
-    label: t('worldstate.nav.news'),
-    items: [{ key: 'news', label: t('worldstate.nav.news') }],
   },
   {
     key: 'others',
@@ -712,6 +713,16 @@ const activeDescription = computed(() => {
       return t('worldstate.desc.nightwave')
     case 'voidTrader':
       return t('worldstate.desc.voidTrader')
+    case 'vaultTrader':
+      return t('worldstate.desc.vaultTrader')
+    case 'flashSales':
+      return t('worldstate.desc.flashSales')
+    case 'ergoGlast':
+      return t('worldstate.desc.ergoGlast')
+    case 'eleanor':
+      return t('worldstate.desc.eleanor')
+    case 'teshinShop':
+      return t('worldstate.desc.teshinShop')
     case 'darvo':
       return t('worldstate.desc.darvo')
     case 'arbitration':
@@ -722,12 +733,42 @@ const activeDescription = computed(() => {
       return t('worldstate.desc.alertsInvasions')
     case 'events':
       return t('worldstate.desc.events')
-    case 'news':
-      return t('worldstate.desc.news')
     default:
       return ''
   }
 })
+
+const vaultTrader = computed(() => data.value?.vaultTrader ?? null)
+const activeWeaponShop = computed<RotatingShop | null>(() => {
+  const id =
+    activeView.value === 'ergoGlast'
+      ? 'ergoGlast'
+      : activeView.value === 'eleanor'
+        ? 'eleanor'
+        : null
+  if (!id) return null
+  return data.value?.weaponShops?.find((shop) => shop.id === id) ?? null
+})
+const flashSalesExpanded = ref(false)
+const VISIBLE_FLASH_SALES = 24
+
+const visibleFlashSales = computed<FlashSale[]>(() => {
+  const sales = data.value?.flashSales ?? []
+  return flashSalesExpanded.value ? sales : sales.slice(0, VISIBLE_FLASH_SALES)
+})
+
+const hasHiddenFlashSales = computed(
+  () => (data.value?.flashSales?.length ?? 0) > VISIBLE_FLASH_SALES,
+)
+
+watch(activeView, () => {
+  flashSalesExpanded.value = false
+})
+
+function weaponCategoryLabel(category: string): string {
+  const key = `worldstate.shops.categories.${category}`
+  return te(key) ? t(key) : category
+}
 
 const activeBountyHubId = computed<BountyHubId | null>(() =>
   activeView.value.startsWith('bounty:')
@@ -1318,7 +1359,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                     </div>
                     <div
                       v-if="duviriSelected"
-                      class="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-default/70 bg-default/40 px-3 py-2.5 sm:col-span-2 lg:col-span-3"
+                      class="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-default/70 bg-default/40 px-3 py-2.5"
                       data-testid="worldstate-cycle-card-duviri"
                     >
                       <div class="flex min-w-0 items-center gap-2.5">
@@ -1385,21 +1426,19 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                         {{ remainingLabel(data.sortie.expiry) }}
                       </UBadge>
                       <span class="text-muted">
-                        {{ t('worldstate.sortie.boss') }}:
+                        {{ t('worldstate.sortie.boss') }}{{ colon }}
                         <span class="text-highlighted">
                           {{ data.sortie.boss ?? t('worldstate.notAvailable') }}
                         </span>
                       </span>
-                      <span
-                        v-if="data.sortie.faction"
-                        class="inline-flex items-center gap-1.5 text-muted"
-                      >
-                        <img
-                          :src="factionIcon(data.sortie.faction, data.sortie.factionKey)"
-                          alt=""
-                          class="size-4 shrink-0 rounded"
+                      <span v-if="data.sortie.faction" class="inline-flex items-center gap-1.5">
+                        <span class="text-muted">
+                          {{ t('worldstate.sortie.faction') }}{{ colon }}
+                        </span>
+                        <WorldStateFactionBadge
+                          :icon="factionIcon(data.sortie.faction, data.sortie.factionKey)"
+                          :label="data.sortie.faction"
                         />
-                        <span class="text-highlighted">{{ data.sortie.faction }}</span>
                       </span>
                     </div>
                     <ol class="space-y-2">
@@ -1461,21 +1500,19 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                         {{ remainingLabel(data.archonHunt.expiry) }}
                       </UBadge>
                       <span class="text-muted">
-                        {{ t('worldstate.sortie.boss') }}:
+                        {{ t('worldstate.sortie.boss') }}{{ colon }}
                         <span class="text-highlighted">
                           {{ data.archonHunt.boss ?? t('worldstate.notAvailable') }}
                         </span>
                       </span>
-                      <span
-                        v-if="data.archonHunt.faction"
-                        class="inline-flex items-center gap-1.5 text-muted"
-                      >
-                        <img
-                          :src="factionIcon(data.archonHunt.faction, data.archonHunt.factionKey)"
-                          alt=""
-                          class="size-4 shrink-0 rounded"
+                      <span v-if="data.archonHunt.faction" class="inline-flex items-center gap-1.5">
+                        <span class="text-muted">
+                          {{ t('worldstate.sortie.faction') }}{{ colon }}
+                        </span>
+                        <WorldStateFactionBadge
+                          :icon="factionIcon(data.archonHunt.faction, data.archonHunt.factionKey)"
+                          :label="data.archonHunt.faction"
                         />
-                        <span class="text-highlighted">{{ data.archonHunt.faction }}</span>
                       </span>
                     </div>
                     <ol class="space-y-2">
@@ -1541,13 +1578,11 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                       </div>
                       <div class="rounded-lg border border-default p-2.5">
                         <dt class="text-muted">{{ t('worldstate.arbitration.faction') }}</dt>
-                        <dd class="mt-1 flex items-center gap-1.5 font-medium text-highlighted">
-                          <img
-                            :src="factionIcon(data.arbitration.faction)"
-                            alt=""
-                            class="size-4 shrink-0 rounded"
+                        <dd class="mt-1 flex items-center">
+                          <WorldStateFactionBadge
+                            :icon="factionIcon(data.arbitration.faction)"
+                            :label="data.arbitration.faction"
                           />
-                          <span>{{ data.arbitration.faction }}</span>
                         </dd>
                       </div>
                     </dl>
@@ -1740,11 +1775,11 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                   </template>
                   <div v-if="data.nightwave && data.nightwave.activeChallenges.length" class="space-y-2">
                     <div class="flex flex-wrap items-center gap-2 text-xs text-muted">
-                      <span>{{ t('worldstate.nightwave.daily') }}: {{ data.nightwave.activeChallenges.filter((challenge) => nightwaveBadge(challenge) === 'daily').length }}</span>
+                      <span>{{ t('worldstate.nightwave.daily') }}{{ colon }} {{ data.nightwave.activeChallenges.filter((challenge) => nightwaveBadge(challenge) === 'daily').length }}</span>
                       <span>·</span>
-                      <span>{{ t('worldstate.nightwave.weekly') }}: {{ data.nightwave.activeChallenges.filter((challenge) => nightwaveBadge(challenge) === 'weekly').length }}</span>
+                      <span>{{ t('worldstate.nightwave.weekly') }}{{ colon }} {{ data.nightwave.activeChallenges.filter((challenge) => nightwaveBadge(challenge) === 'weekly').length }}</span>
                       <span>·</span>
-                      <span>{{ t('worldstate.nightwave.elite') }}: {{ data.nightwave.activeChallenges.filter((challenge) => nightwaveBadge(challenge) === 'elite').length }}</span>
+                      <span>{{ t('worldstate.nightwave.elite') }}{{ colon }} {{ data.nightwave.activeChallenges.filter((challenge) => nightwaveBadge(challenge) === 'elite').length }}</span>
                     </div>
                     <ul class="space-y-1.5">
                       <li
@@ -1861,20 +1896,14 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                       </p>
                       <div
                         v-if="archimedeaFactions(entry.missions).length"
-                        class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted"
+                        class="mt-1.5 flex flex-wrap items-center gap-1.5"
                       >
-                        <span
+                        <WorldStateFactionBadge
                           v-for="faction in archimedeaFactions(entry.missions)"
                           :key="faction.factionKey || faction.faction"
-                          class="inline-flex items-center gap-1.5"
-                        >
-                          <img
-                            :src="factionIcon(faction.faction, faction.factionKey)"
-                            alt=""
-                            class="size-4 shrink-0 rounded"
-                          />
-                          {{ factionDisplay(faction.faction, faction.factionKey) }}
-                        </span>
+                          :icon="factionIcon(faction.faction, faction.factionKey)"
+                          :label="factionDisplay(faction.faction, faction.factionKey)"
+                        />
                       </div>
                     </div>
                   </div>
@@ -1908,16 +1937,10 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                       :key="mission.id"
                       class="flex items-center justify-between gap-2 rounded-lg border border-default px-3 py-2 text-sm"
                     >
-                      <span class="flex min-w-0 items-center gap-2">
-                        <img
-                          :src="syndicateIcon(mission.syndicateKey, mission.syndicate)"
-                          alt=""
-                          class="size-4 shrink-0 rounded"
-                        />
-                        <span class="min-w-0 truncate font-medium text-highlighted">
-                          {{ mission.syndicate }}
-                        </span>
-                      </span>
+                      <WorldStateFactionBadge
+                        :icon="syndicateIcon(mission.syndicateKey, mission.syndicate)"
+                        :label="mission.syndicate"
+                      />
                       <span class="shrink-0 text-xs text-muted">
                         {{ mission.nodes.length }}
                       </span>
@@ -2017,9 +2040,14 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                         }}
                       </UBadge>
                     </div>
-                    <p class="text-xs text-muted">
-                      {{ data.sentientOutpost.missionType }} · {{ data.sentientOutpost.faction }}
-                    </p>
+                    <div class="flex flex-wrap items-center gap-1.5 text-xs text-muted">
+                      <span>{{ data.sentientOutpost.missionType }}</span>
+                      <span>·</span>
+                      <WorldStateFactionBadge
+                        :icon="factionIcon(data.sentientOutpost.faction)"
+                        :label="data.sentientOutpost.faction"
+                      />
+                    </div>
                   </div>
                   <p v-else class="text-sm text-muted">{{ t('worldstate.sentient.empty') }}</p>
                 </UCard>
@@ -2133,16 +2161,11 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                           {{ remainingLabel(event.expiry) }}
                         </UBadge>
                       </div>
-                      <div
-                        v-if="event.faction"
-                        class="mt-1.5 inline-flex items-center gap-1.5 text-xs text-muted"
-                      >
-                        <img
-                          :src="factionIcon(event.faction)"
-                          alt=""
-                          class="size-4 shrink-0 rounded"
+                      <div v-if="event.faction" class="mt-1.5">
+                        <WorldStateFactionBadge
+                          :icon="factionIcon(event.faction)"
+                          :label="factionDisplay(event.faction)"
                         />
-                        <span>{{ factionDisplay(event.faction) }}</span>
                       </div>
                       <div v-if="event.maximumScore > 0" class="mt-2">
                         <div class="h-1.5 overflow-hidden rounded-full bg-elevated">
@@ -2160,61 +2183,6 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                   <p v-else class="text-sm text-muted">{{ t('worldstate.events.empty') }}</p>
                 </UCard>
 
-                <UCard
-                  v-else-if="panel === 'news'"
-                  class="rounded-2xl border-default/70 bg-elevated/15 shadow-sm"
-                  :data-testid="`worldstate-panel-card-${panel}`"
-                >
-                  <template #header>
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                      <h3 class="font-semibold text-highlighted">
-                        {{ t('worldstate.panels.items.news') }}
-                      </h3>
-                      <UButton
-                        variant="link"
-                        color="primary"
-                        size="sm"
-                        class="px-0"
-                        @click="selectView('news')"
-                      >
-                        {{ t('worldstate.panels.viewDetail') }}
-                      </UButton>
-                    </div>
-                  </template>
-                  <ul v-if="data.news.length" class="space-y-2">
-                    <li
-                      v-for="item in data.news.slice(0, 3)"
-                      :key="item.id"
-                      class="rounded-lg border border-default px-3 py-2 text-sm"
-                    >
-                      <a
-                        :href="item.link"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="flex items-center gap-2.5"
-                      >
-                        <img
-                          v-if="item.imageUrl"
-                          :src="item.imageUrl"
-                          alt=""
-                          loading="lazy"
-                          class="h-10 w-16 shrink-0 rounded-md bg-elevated bg-cover bg-center object-cover"
-                          :style="{ backgroundImage: `url(${EVENT_IMAGE_FALLBACK})` }"
-                          @error="handleEventImageError"
-                        />
-                        <span class="min-w-0 flex-1">
-                          <span class="block truncate font-medium text-highlighted hover:text-primary">
-                            {{ item.title }}
-                          </span>
-                          <span class="mt-0.5 block text-xs text-muted">
-                            {{ newsCategoryLabel(item.category) }} · {{ formatDateTime(item.date) }}
-                          </span>
-                        </span>
-                      </a>
-                    </li>
-                  </ul>
-                  <p v-else class="text-sm text-muted">{{ t('worldstate.news.empty') }}</p>
-                </UCard>
               </template>
             </div>
 
@@ -2259,12 +2227,12 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                   </div>
                 </article>
 
-                <article class="overflow-hidden rounded-xl border border-default sm:col-span-2 xl:col-span-3">
+                <article class="overflow-hidden rounded-xl border border-default">
                   <img
                     :src="cycleImage('duviri')"
                     alt=""
                     loading="lazy"
-                    class="aspect-[21/9] w-full object-cover"
+                    class="aspect-[16/9] w-full object-cover"
                   />
                   <div class="p-4">
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -2459,19 +2427,19 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                     {{ remainingLabel(data.sortie.expiry) }}
                   </UBadge>
                   <span class="text-muted">
-                    {{ t('worldstate.sortie.boss') }}:
+                    {{ t('worldstate.sortie.boss') }}{{ colon }}
                     <span class="text-highlighted">
                       {{ data.sortie.boss ?? t('worldstate.notAvailable') }}
                     </span>
                   </span>
-                  <span class="inline-flex items-center gap-1.5 text-muted">
-                    {{ t('worldstate.sortie.faction') }}:
-                    <img
-                      :src="factionIcon(data.sortie.faction)"
-                      alt=""
-                      class="size-4 shrink-0 rounded"
+                  <span class="inline-flex items-center gap-1.5">
+                    <span class="text-muted">
+                      {{ t('worldstate.sortie.faction') }}{{ colon }}
+                    </span>
+                    <WorldStateFactionBadge
+                      :icon="factionIcon(data.sortie.faction)"
+                      :label="data.sortie.faction"
                     />
-                    <span class="text-highlighted">{{ data.sortie.faction }}</span>
                   </span>
                 </div>
                 <ol class="grid gap-3 md:grid-cols-3">
@@ -2514,13 +2482,11 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                   class="rounded-xl border border-default p-4"
                 >
                   <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h4 class="flex items-center gap-2 font-semibold text-highlighted">
-                      <img
-                        :src="syndicateIcon(mission.syndicateKey, mission.syndicate)"
-                        alt=""
-                        class="size-5 shrink-0 rounded"
+                    <h4 class="font-semibold text-highlighted">
+                      <WorldStateFactionBadge
+                        :icon="syndicateIcon(mission.syndicateKey, mission.syndicate)"
+                        :label="mission.syndicate"
                       />
-                      {{ mission.syndicate }}
                     </h4>
                     <UBadge color="neutral" variant="soft" size="sm">
                       {{ remainingLabel(mission.expiry) }}
@@ -2557,19 +2523,19 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                     {{ remainingLabel(data.archonHunt.expiry) }}
                   </UBadge>
                   <span class="text-muted">
-                    {{ t('worldstate.archonHunt.boss') }}:
+                    {{ t('worldstate.archonHunt.boss') }}{{ colon }}
                     <span class="text-highlighted">
                       {{ data.archonHunt.boss ?? t('worldstate.notAvailable') }}
                     </span>
                   </span>
-                  <span class="inline-flex items-center gap-1.5 text-muted">
-                    {{ t('worldstate.archonHunt.faction') }}:
-                    <img
-                      :src="factionIcon(data.archonHunt.faction)"
-                      alt=""
-                      class="size-4 shrink-0 rounded"
+                  <span class="inline-flex items-center gap-1.5">
+                    <span class="text-muted">
+                      {{ t('worldstate.archonHunt.faction') }}{{ colon }}
+                    </span>
+                    <WorldStateFactionBadge
+                      :icon="factionIcon(data.archonHunt.faction)"
+                      :label="data.archonHunt.faction"
                     />
-                    <span class="text-highlighted">{{ data.archonHunt.faction }}</span>
                   </span>
                 </div>
                 <div
@@ -2658,18 +2624,14 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                             <span class="font-medium text-highlighted">
                               {{ mission.missionType }}
                             </span>
-                            <span class="inline-flex items-center gap-1.5 text-xs text-muted">
-                              <img
-                                :src="factionIcon(mission.faction, mission.factionKey)"
-                                alt=""
-                                class="size-4 shrink-0 rounded"
-                              />
-                              {{ factionDisplay(mission.faction, mission.factionKey) }}
-                            </span>
+                            <WorldStateFactionBadge
+                              :icon="factionIcon(mission.faction, mission.factionKey)"
+                              :label="factionDisplay(mission.faction, mission.factionKey)"
+                            />
                           </div>
                           <div v-if="mission.deviation" class="mt-2 text-xs">
                             <span class="font-medium text-toned">
-                              {{ t('worldstate.archimedea.deviation') }}:
+                              {{ t('worldstate.archimedea.deviation') }}{{ colon }}
                             </span>
                             <span class="text-highlighted">{{ mission.deviation.name }}</span>
                             <p class="mt-0.5 leading-5 text-muted">
@@ -2741,11 +2703,10 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                       <span class="font-medium text-highlighted">
                         {{ descendiaChallengeLabel(challenge) }}
                       </span>
-                      <img
+                      <WorldStateFactionBadge
                         v-if="descendiaFactionIcon(challenge)"
-                        :src="descendiaFactionIcon(challenge) || undefined"
-                        alt=""
-                        class="size-4 shrink-0 rounded"
+                        :icon="descendiaFactionIcon(challenge) || ''"
+                        :label="descendiaFactionLabel(challenge)"
                       />
                       <UBadge color="neutral" variant="soft" size="sm">
                         {{ descendiaTypeLabel(challenge.typeKey, challenge.type) }}
@@ -2761,13 +2722,13 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                     </div>
                     <div v-if="challenge.specs.length" class="mt-2 text-xs leading-5 text-muted">
                       <span class="font-medium text-toned">
-                        {{ t('worldstate.descendia.specs') }}:
+                        {{ t('worldstate.descendia.specs') }}{{ colon }}
                       </span>
                       {{ challenge.specs.map((item) => descendiaItemLabel(item.key, item.name)).join(' · ') }}
                     </div>
                     <div v-if="challenge.auras.length" class="mt-1 text-xs leading-5 text-muted">
                       <span class="font-medium text-toned">
-                        {{ t('worldstate.descendia.auras') }}:
+                        {{ t('worldstate.descendia.auras') }}{{ colon }}
                       </span>
                       {{ challenge.auras.map((item) => descendiaItemLabel(item.key, item.name)).join(' · ') }}
                     </div>
@@ -2790,20 +2751,6 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                 </div>
               </template>
               <div v-if="data.steelPath" class="space-y-4">
-                <div v-if="data.steelPath.currentReward" class="rounded-xl border border-default p-3.5">
-                  <div class="text-xs uppercase tracking-wide text-muted">
-                    {{ t('worldstate.steelPath.currentReward') }}
-                  </div>
-                  <div class="mt-1 flex flex-wrap items-baseline justify-between gap-2">
-                    <span class="font-semibold text-highlighted">
-                      {{ data.steelPath.currentReward.name }}
-                    </span>
-                    <span class="text-sm text-muted">
-                      {{ t('worldstate.steelPath.cost', { cost: data.steelPath.currentReward.cost }) }}
-                    </span>
-                  </div>
-                </div>
-
                 <div>
                   <h4 class="text-sm font-medium text-highlighted">
                     {{ t('worldstate.steelPath.incursions') }}
@@ -2823,37 +2770,12 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                   </p>
                 </div>
 
-                <div class="grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <h4 class="text-sm font-medium text-highlighted">
-                      {{ t('worldstate.steelPath.rotation') }}
-                    </h4>
-                    <ul class="mt-2 space-y-1 text-sm text-toned">
-                      <li
-                        v-for="reward in data.steelPath.rotation"
-                        :key="reward.name"
-                        class="flex justify-between gap-2"
-                      >
-                        <span>{{ reward.name }}</span>
-                        <span class="text-xs text-muted">{{ reward.cost }}</span>
-                      </li>
-                    </ul>
-                  </div>
-                  <div>
-                    <h4 class="text-sm font-medium text-highlighted">
-                      {{ t('worldstate.steelPath.evergreens') }}
-                    </h4>
-                    <ul class="mt-2 space-y-1 text-sm text-toned">
-                      <li
-                        v-for="reward in data.steelPath.evergreens"
-                        :key="reward.name"
-                        class="flex justify-between gap-2"
-                      >
-                        <span>{{ reward.name }}</span>
-                        <span class="text-xs text-muted">{{ reward.cost }}</span>
-                      </li>
-                    </ul>
-                  </div>
+                <div class="border-t border-default pt-4">
+                  <h4 class="mb-2 text-sm font-medium text-highlighted">
+                    {{ t('worldstate.steelPath.shop') }}
+                  </h4>
+                  <WorldStateSteelPathShop :steel-path="data.steelPath" />
+                  <p class="mt-2 text-xs text-muted">{{ t('worldstate.steelPath.shopNote') }}</p>
                 </div>
               </div>
               <p v-else class="text-sm text-muted">{{ t('worldstate.notAvailable') }}</p>
@@ -2956,6 +2878,184 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                   </div>
                 </dl>
                 <p class="text-xs text-muted">{{ traderTimeLabel(data.voidTrader) }}</p>
+                <div class="border-t border-default pt-3">
+                  <WorldStateTraderInventory :items="data.voidTrader.inventory ?? []" />
+                </div>
+              </div>
+              <p v-else class="text-sm text-muted">{{ t('worldstate.notAvailable') }}</p>
+            </UCard>
+
+            <UCard v-else-if="activeView === 'vaultTrader'" data-testid="vault-trader-view">
+              <template #header>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="font-semibold text-highlighted">{{ t('worldstate.sections.vaultTrader') }}</h3>
+                  <UBadge
+                    v-if="vaultTrader"
+                    :color="vaultTrader.active ? 'success' : 'neutral'"
+                    variant="soft"
+                    size="sm"
+                  >
+                    {{ traderStatus(vaultTrader) }}
+                  </UBadge>
+                </div>
+              </template>
+              <div v-if="vaultTrader" class="space-y-3 text-sm">
+                <div class="text-lg font-semibold text-highlighted">
+                  {{ vaultTrader.character }}
+                </div>
+                <p class="text-toned">{{ vaultTrader.location }}</p>
+                <dl class="grid gap-2 sm:grid-cols-2">
+                  <div>
+                    <dt class="text-xs uppercase tracking-wide text-muted">
+                      {{ t('worldstate.voidTrader.arrival') }}
+                    </dt>
+                    <dd class="text-highlighted">{{ formatDateTime(vaultTrader.activation) }}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs uppercase tracking-wide text-muted">
+                      {{ t('worldstate.voidTrader.departure') }}
+                    </dt>
+                    <dd class="text-highlighted">{{ formatDateTime(vaultTrader.expiry) }}</dd>
+                  </div>
+                </dl>
+                <p class="text-xs text-muted">{{ traderTimeLabel(vaultTrader) }}</p>
+                <div class="border-t border-default pt-3">
+                  <WorldStateTraderInventory :items="vaultTrader.inventory ?? []" />
+                </div>
+              </div>
+              <p v-else class="text-sm text-muted">{{ t('worldstate.notAvailable') }}</p>
+            </UCard>
+
+            <UCard v-else-if="activeView === 'flashSales'" data-testid="flash-sales-view">
+              <template #header>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="font-semibold text-highlighted">{{ t('worldstate.sections.flashSales') }}</h3>
+                  <UBadge v-if="data.flashSales?.length" color="primary" variant="soft" size="sm">
+                    {{ t('worldstate.shops.itemCount', { count: data.flashSales.length }) }}
+                  </UBadge>
+                </div>
+              </template>
+              <div v-if="data.flashSales?.length" class="space-y-3">
+                <ul class="grid gap-2 sm:grid-cols-2">
+                  <li
+                    v-for="sale in visibleFlashSales"
+                    :key="sale.id"
+                    class="flex items-center justify-between gap-3 rounded-xl border border-default px-3 py-2.5 text-sm"
+                  >
+                    <div class="min-w-0">
+                      <div class="truncate font-medium text-highlighted" :title="sale.item">
+                        {{ sale.item }}
+                      </div>
+                      <div class="mt-0.5 text-xs text-muted">
+                        {{ remainingLabel(sale.expiry) }} · {{ formatDateTime(sale.expiry) }}
+                      </div>
+                    </div>
+                    <div class="flex shrink-0 flex-col items-end gap-1">
+                      <div class="flex items-center gap-1.5 text-xs">
+                        <span v-if="sale.regularPrice" class="text-muted line-through">
+                          {{ t('worldstate.shops.credits', { value: sale.regularPrice }) }}
+                        </span>
+                        <span v-if="sale.premiumPrice" class="font-medium text-highlighted">
+                          {{ t('worldstate.shops.platinum', { value: sale.premiumPrice }) }}
+                        </span>
+                      </div>
+                      <UBadge v-if="sale.discount !== null" color="success" variant="soft" size="sm">
+                        {{ t('worldstate.shops.discount', { discount: sale.discount }) }}
+                      </UBadge>
+                    </div>
+                  </li>
+                </ul>
+                <div v-if="hasHiddenFlashSales" class="flex justify-center">
+                  <UButton
+                    variant="outline"
+                    color="neutral"
+                    size="sm"
+                    data-testid="flash-sales-toggle"
+                    @click="flashSalesExpanded = !flashSalesExpanded"
+                  >
+                    {{
+                      flashSalesExpanded
+                        ? t('worldstate.shops.showLess')
+                        : t('worldstate.shops.showAll', { count: data.flashSales.length })
+                    }}
+                  </UButton>
+                </div>
+                <p class="text-xs text-muted">{{ t('worldstate.shops.flashSalesNote') }}</p>
+              </div>
+              <p v-else class="text-sm text-muted">{{ t('worldstate.shops.flashSalesEmpty') }}</p>
+            </UCard>
+
+            <UCard
+              v-else-if="activeView === 'ergoGlast' || activeView === 'eleanor'"
+              :data-testid="activeView === 'ergoGlast' ? 'ergo-glast-view' : 'eleanor-view'"
+            >
+              <template #header>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="font-semibold text-highlighted">
+                    {{
+                      activeView === 'ergoGlast'
+                        ? t('worldstate.sections.ergoGlast')
+                        : t('worldstate.sections.eleanor')
+                    }}
+                  </h3>
+                  <UBadge v-if="activeWeaponShop" color="warning" variant="soft" size="sm">
+                    {{ remainingLabel(activeWeaponShop.expiry) }}
+                  </UBadge>
+                </div>
+              </template>
+              <div v-if="activeWeaponShop" class="space-y-3">
+                <p class="text-sm text-toned">
+                  {{
+                    activeView === 'ergoGlast'
+                      ? t('worldstate.shops.ergoGlastLocation')
+                      : t('worldstate.shops.eleanorLocation')
+                  }}
+                </p>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+                  <span>{{ t('worldstate.shops.rotationResets') }}{{ colon }} {{ formatDateTime(activeWeaponShop.expiry) }}</span>
+                  <span>{{ t('worldstate.shops.itemCount', { count: activeWeaponShop.weapons.length }) }}</span>
+                </div>
+                <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  <li
+                    v-for="weapon in activeWeaponShop.weapons"
+                    :key="weapon.uniqueName"
+                    class="flex items-center gap-2.5 rounded-xl border border-default px-3 py-2.5"
+                  >
+                    <WorldStateItemIcon :src="weapon.iconUrl" :alt="weapon.name" size="md" />
+                    <div class="min-w-0 flex-1">
+                      <div class="truncate text-sm font-medium text-highlighted" :title="weapon.name">
+                        {{ weapon.name }}
+                      </div>
+                      <div
+                        v-if="weapon.nameEn && weapon.nameEn !== weapon.name"
+                        class="truncate text-xs text-muted"
+                      >
+                        {{ weapon.nameEn }}
+                      </div>
+                    </div>
+                    <UBadge color="neutral" variant="soft" size="sm">
+                      {{ weaponCategoryLabel(weapon.category) }}
+                    </UBadge>
+                  </li>
+                </ul>
+                <p class="text-xs text-muted">{{ t('worldstate.shops.weaponRotationNote') }}</p>
+              </div>
+              <p v-else class="text-sm text-muted">{{ t('worldstate.notAvailable') }}</p>
+            </UCard>
+
+            <UCard v-else-if="activeView === 'teshinShop'" data-testid="teshin-shop-view">
+              <template #header>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="font-semibold text-highlighted">{{ t('worldstate.sections.teshinShop') }}</h3>
+                  <UBadge v-if="data.steelPath" color="warning" variant="soft" size="sm">
+                    {{ remainingLabel(data.steelPath.expiry) }}
+                  </UBadge>
+                </div>
+              </template>
+              <div v-if="data.steelPath" class="space-y-3">
+                <p class="text-sm text-toned">{{ t('worldstate.shops.teshinLocation') }}</p>
+                <WorldStateSteelPathShop :steel-path="data.steelPath" />
+                <p class="text-xs text-muted">{{ t('worldstate.steelPath.shopNote') }}</p>
               </div>
               <p v-else class="text-sm text-muted">{{ t('worldstate.notAvailable') }}</p>
             </UCard>
@@ -3031,13 +3131,11 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                       <dt class="text-xs uppercase tracking-wide text-muted">
                         {{ t('worldstate.arbitration.faction') }}
                       </dt>
-                      <dd class="mt-1 flex items-center gap-1.5 font-medium text-highlighted">
-                        <img
-                          :src="factionIcon(data.arbitration.faction)"
-                          alt=""
-                          class="size-4 shrink-0 rounded"
+                      <dd class="mt-1 flex items-center">
+                        <WorldStateFactionBadge
+                          :icon="factionIcon(data.arbitration.faction)"
+                          :label="data.arbitration.faction"
                         />
-                        <span>{{ data.arbitration.faction }}</span>
                       </dd>
                     </div>
                   </dl>
@@ -3093,7 +3191,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                       data-testid="arbitration-mission-filter"
                     >
                       <option value="all">
-                        {{ t('worldstate.arbitration.missionFilter') }}: {{ t('worldstate.arbitration.all') }}
+                        {{ t('worldstate.arbitration.missionFilter') }}{{ colon }} {{ t('worldstate.arbitration.all') }}
                       </option>
                       <option v-for="mission in arbitrationMissionOptions" :key="mission" :value="mission">
                         {{ mission }}
@@ -3110,7 +3208,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                       data-testid="arbitration-faction-filter"
                     >
                       <option value="all">
-                        {{ t('worldstate.arbitration.factionFilter') }}: {{ t('worldstate.arbitration.all') }}
+                        {{ t('worldstate.arbitration.factionFilter') }}{{ colon }} {{ t('worldstate.arbitration.all') }}
                       </option>
                       <option v-for="faction in arbitrationFactionOptions" :key="faction" :value="faction">
                         {{ faction }}
@@ -3155,14 +3253,10 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                             <UBadge color="neutral" variant="soft" size="sm">
                               {{ entry.missionType }}
                             </UBadge>
-                            <span class="inline-flex items-center gap-1.5 text-toned">
-                              <img
-                                :src="factionIcon(entry.faction)"
-                                alt=""
-                                class="size-4 shrink-0 rounded"
-                              />
-                              <span>{{ entry.faction }}</span>
-                            </span>
+                            <WorldStateFactionBadge
+                              :icon="factionIcon(entry.faction)"
+                              :label="entry.faction"
+                            />
                           </div>
                         </div>
                       </div>
@@ -3204,13 +3298,11 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                     <dt class="text-xs uppercase tracking-wide text-muted">
                       {{ t('worldstate.sentient.faction') }}
                     </dt>
-                    <dd class="mt-1 flex items-center gap-1.5 text-highlighted">
-                      <img
-                        :src="factionIcon(data.sentientOutpost.faction)"
-                        alt=""
-                        class="size-4 shrink-0 rounded"
+                    <dd class="mt-1 flex items-center">
+                      <WorldStateFactionBadge
+                        :icon="factionIcon(data.sentientOutpost.faction)"
+                        :label="data.sentientOutpost.faction"
                       />
-                      <span>{{ data.sentientOutpost.faction }}</span>
                     </dd>
                   </div>
                   <div class="rounded-xl border border-default p-3">
@@ -3243,14 +3335,10 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                         <div>
                           <div class="font-medium text-highlighted">{{ alert.description }}</div>
                           <div class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-toned">
-                            <span class="inline-flex items-center gap-1.5">
-                              <img
-                                :src="factionIcon(alert.faction, alert.factionKey)"
-                                alt=""
-                                class="size-4 shrink-0 rounded"
-                              />
-                              <span>{{ factionDisplay(alert.faction, alert.factionKey) }}</span>
-                            </span>
+                            <WorldStateFactionBadge
+                              :icon="factionIcon(alert.faction, alert.factionKey)"
+                              :label="factionDisplay(alert.faction, alert.factionKey)"
+                            />
                             <span>· {{ alert.missionType }} · {{ alert.node }}</span>
                           </div>
                         </div>
@@ -3313,15 +3401,11 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                       <div class="mt-2 grid gap-2 text-xs sm:grid-cols-2">
                         <div>
                           <div class="flex items-center gap-1.5 text-muted">
-                            <img
-                              :src="factionIcon(invasion.attacker.faction)"
-                              alt=""
-                              class="size-4 shrink-0 rounded"
+                            <span>{{ t('worldstate.invasions.attacker') }}{{ colon }}</span>
+                            <WorldStateFactionBadge
+                              :icon="factionIcon(invasion.attacker.faction)"
+                              :label="factionDisplay(invasion.attacker.faction)"
                             />
-                            <span>
-                              {{ t('worldstate.invasions.attacker') }} ·
-                              {{ factionDisplay(invasion.attacker.faction) }}
-                            </span>
                           </div>
                           <div class="mt-0.5 flex flex-wrap gap-1 text-highlighted">
                             <span
@@ -3334,15 +3418,11 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                         </div>
                         <div>
                           <div class="flex items-center gap-1.5 text-muted">
-                            <img
-                              :src="factionIcon(invasion.defender.faction)"
-                              alt=""
-                              class="size-4 shrink-0 rounded"
+                            <span>{{ t('worldstate.invasions.defender') }}{{ colon }}</span>
+                            <WorldStateFactionBadge
+                              :icon="factionIcon(invasion.defender.faction)"
+                              :label="factionDisplay(invasion.defender.faction)"
                             />
-                            <span>
-                              {{ t('worldstate.invasions.defender') }} ·
-                              {{ factionDisplay(invasion.defender.faction) }}
-                            </span>
                           </div>
                           <div class="mt-0.5 flex flex-wrap gap-1 text-highlighted">
                             <span
@@ -3382,16 +3462,11 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                       {{ remainingLabel(event.expiry) }}
                     </UBadge>
                   </div>
-                  <div
-                    v-if="event.faction"
-                    class="mt-2 inline-flex items-center gap-1.5 text-xs text-muted"
-                  >
-                    <img
-                      :src="factionIcon(event.faction)"
-                      alt=""
-                      class="size-4 shrink-0 rounded"
+                  <div v-if="event.faction" class="mt-2">
+                    <WorldStateFactionBadge
+                      :icon="factionIcon(event.faction)"
+                      :label="factionDisplay(event.faction)"
                     />
-                    <span>{{ factionDisplay(event.faction) }}</span>
                   </div>
                   <div v-if="event.maximumScore > 0" class="mt-3">
                     <div class="h-2 overflow-hidden rounded-full bg-elevated">
@@ -3417,10 +3492,10 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                     class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted"
                   >
                     <span v-if="event.activation">
-                      {{ t('worldstate.events.startsAt') }}: {{ formatDateTime(event.activation) }}
+                      {{ t('worldstate.events.startsAt') }}{{ colon }} {{ formatDateTime(event.activation) }}
                     </span>
                     <span v-if="event.expiry">
-                      {{ t('worldstate.events.endsAt') }}: {{ formatDateTime(event.expiry) }}
+                      {{ t('worldstate.events.endsAt') }}{{ colon }} {{ formatDateTime(event.expiry) }}
                     </span>
                   </div>
                 </article>
@@ -3428,77 +3503,6 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
               <p v-else class="text-sm text-muted">{{ t('worldstate.events.empty') }}</p>
             </UCard>
 
-            <UCard v-else-if="activeView === 'news'" data-testid="news-view">
-              <template #header>
-                <h3 class="font-semibold text-highlighted">{{ t('worldstate.sections.news') }}</h3>
-              </template>
-              <div v-if="data.news.length" class="space-y-3">
-                <article
-                  v-for="item in data.news"
-                  :key="item.id"
-                  class="overflow-hidden rounded-xl border border-default sm:grid sm:grid-cols-[200px_minmax(0,1fr)]"
-                >
-                  <a
-                    v-if="item.imageUrl"
-                    :href="item.link"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="block bg-elevated"
-                  >
-                    <img
-                      :src="item.imageUrl"
-                      alt=""
-                      loading="lazy"
-                      class="aspect-video h-full w-full bg-elevated bg-cover bg-center object-cover"
-                      :style="{ backgroundImage: `url(${EVENT_IMAGE_FALLBACK})` }"
-                      @error="handleEventImageError"
-                    />
-                  </a>
-                  <div class="flex min-w-0 flex-col gap-2 p-4">
-                    <div class="flex flex-wrap items-center gap-2 text-xs">
-                      <UBadge
-                        :color="
-                          item.category === 'update'
-                            ? 'primary'
-                            : item.category === 'primeAccess'
-                              ? 'secondary'
-                              : item.category === 'stream'
-                                ? 'error'
-                                : 'neutral'
-                        "
-                        variant="soft"
-                        size="sm"
-                      >
-                        {{ newsCategoryLabel(item.category) }}
-                      </UBadge>
-                      <span class="text-muted">{{ formatDateTime(item.date) }}</span>
-                    </div>
-                    <h4 class="text-base font-semibold leading-snug text-highlighted">
-                      <a
-                        :href="item.link"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="hover:text-primary"
-                      >
-                        {{ item.title }}
-                      </a>
-                    </h4>
-                    <div class="mt-auto pt-1">
-                      <a
-                        :href="item.link"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
-                      >
-                        {{ t('worldstate.news.readMore') }}
-                        <UIcon name="i-lucide-external-link" class="size-3.5" />
-                      </a>
-                    </div>
-                  </div>
-                </article>
-              </div>
-              <p v-else class="text-sm text-muted">{{ t('worldstate.news.empty') }}</p>
-            </UCard>
           </template>
         </section>
       </div>

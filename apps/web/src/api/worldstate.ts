@@ -77,6 +77,7 @@ export interface DropReward {
   name: string
   rarity: string
   chance: number
+  iconUrl?: string | null
 }
 
 export interface ArchonShard {
@@ -144,6 +145,14 @@ export interface BountyGroup {
   jobs: BountyJob[]
 }
 
+export interface VoidTraderItem {
+  name: string
+  uniqueName: string
+  ducats: number
+  credits: number
+  iconUrl: string | null
+}
+
 export interface VoidTrader {
   id: string
   character: string
@@ -151,6 +160,33 @@ export interface VoidTrader {
   activation: string
   expiry: string
   active: boolean
+  inventory: VoidTraderItem[]
+}
+
+export interface FlashSale {
+  id: string
+  item: string
+  uniqueName: string
+  discount: number | null
+  regularPrice: number | null
+  premiumPrice: number | null
+  activation: string
+  expiry: string
+}
+
+export interface ShopWeapon {
+  uniqueName: string
+  name: string
+  nameEn: string
+  category: string
+  iconUrl: string | null
+}
+
+export interface RotatingShop {
+  id: 'ergoGlast' | 'eleanor'
+  activation: string
+  expiry: string
+  weapons: ShopWeapon[]
 }
 
 export interface DarvoDeal {
@@ -190,6 +226,7 @@ export interface Nightwave {
 export interface SteelPathReward {
   name: string
   cost: number
+  iconUrl?: string | null
 }
 
 export interface IncursionNode {
@@ -376,6 +413,9 @@ export interface WorldStateDto {
   arbitrationSchedule: ArbitrationScheduleEntry[]
   bounties: BountyGroup[]
   voidTrader: VoidTrader | null
+  vaultTrader: VoidTrader | null
+  flashSales: FlashSale[]
+  weaponShops: RotatingShop[]
   darvo: DarvoDeal | null
   nightwave: Nightwave | null
   steelPath: SteelPath | null

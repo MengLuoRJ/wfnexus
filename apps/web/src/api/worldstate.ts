@@ -383,8 +383,8 @@ export interface WorldStateDto {
   descendia: Descendia | null
   alerts: Alert[]
   invasions: Invasion[]
-  events: Activity[]
-  operations: WorldEvent[]
+  events: WorldEvent[]
+  news: Activity[]
   sentientOutpost: SentientOutpost | null
 }
 

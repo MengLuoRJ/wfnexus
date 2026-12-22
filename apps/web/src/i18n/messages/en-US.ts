@@ -293,7 +293,7 @@ export default {
       alerts: 'Alerts',
       invasions: 'Invasions',
       events: 'Events',
-      operations: 'Operations',
+      news: 'News',
       sentient: 'Sentient Outpost',
     },
     clock: {
@@ -327,7 +327,7 @@ export default {
       invasions: 'Invasions',
       alertsInvasions: 'Alerts & invasions',
       events: 'Events',
-      operations: 'Operations',
+      news: 'News',
     },
     desc: {
       custom: 'Pick the panels you want to see. Your selection is saved on this device.',
@@ -348,7 +348,7 @@ export default {
       invasions: 'Ongoing invasions and rewards for both sides.',
       alertsInvasions: 'Limited-time alerts and ongoing invasions.',
       events: 'Currently active world events.',
-      operations: 'Ongoing operations and their progress.',
+      news: 'Latest official news, updates and announcements.',
     },
     panels: {
       title: 'Choose panels',
@@ -376,7 +376,7 @@ export default {
         alerts: 'Alerts',
         invasions: 'Invasions',
         events: 'Events',
-        operations: 'Operations',
+        news: 'News',
       },
     },
     syndicates: {
@@ -563,6 +563,12 @@ export default {
     },
     events: {
       empty: 'No active events',
+      progress: 'Progress {current} / {max}',
+      startsAt: 'Starts',
+      endsAt: 'Ends',
+    },
+    news: {
+      empty: 'No news available',
       readMore: 'View details',
       categories: {
         update: 'Update',
@@ -570,12 +576,6 @@ export default {
         stream: 'Stream',
         event: 'Event',
       },
-    },
-    operations: {
-      empty: 'No active operations',
-      progress: 'Progress {current} / {max}',
-      startsAt: 'Starts',
-      endsAt: 'Ends',
     },
     sentient: {
       node: 'Node',
@@ -1052,7 +1052,7 @@ export default {
         subtitleActive: 'Now at {location}. Remember to trade in your Ducats.',
         subtitleUpcoming: 'Heading to {location}. Save up Credits and Ducats.',
       },
-      operationFallback: 'Limited operation',
+      eventFallback: 'Limited event',
     },
     custom: {
       titleLabel: 'Todo',

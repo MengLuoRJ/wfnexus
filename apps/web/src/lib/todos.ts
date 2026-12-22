@@ -403,15 +403,15 @@ export function buildSystemTasks(worldState: WorldStateDto, t: TranslateFn): Sys
     })
   }
 
-  for (const operation of worldState.operations) {
-    if (!operation.expiry) continue
+  for (const event of worldState.events) {
+    if (!event.expiry) continue
     tasks.push({
-      sourceKey: `operation.${operation.id}`,
-      cycleKey: cycleKey(operation.activation, operation.expiry),
+      sourceKey: `event.${event.id}`,
+      cycleKey: cycleKey(event.activation, event.expiry),
       category: 'limited',
-      title: operation.description.trim() || t('todos.system.operationFallback'),
-      subtitle: operation.node,
-      dueAt: operation.expiry,
+      title: event.description.trim() || t('todos.system.eventFallback'),
+      subtitle: event.node,
+      dueAt: event.expiry,
     })
   }
 

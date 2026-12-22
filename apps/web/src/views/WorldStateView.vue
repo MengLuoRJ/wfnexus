@@ -35,7 +35,8 @@ const BOUNTY_HUB_ORDER: BountyHubId[] = [
   'fornaxJunkyard',
 ]
 
-const CUSTOM_PANEL_STORAGE_KEY = 'wfnexus.worldstate.panels'
+const CUSTOM_PANEL_STORAGE_KEY = 'wfnexus.worldstate.panels.v2'
+const LEGACY_PANEL_STORAGE_KEY = 'wfnexus.worldstate.panels'
 const CUSTOM_CYCLE_STORAGE_KEY = 'wfnexus.worldstate.cycles'
 const CYCLE_KEYS = ['earth', 'cetus', 'vallis', 'cambion', 'zariman', 'duviri'] as const
 type CycleKey = (typeof CYCLE_KEYS)[number]
@@ -56,7 +57,7 @@ const PANEL_KEYS = [
   'alerts',
   'invasions',
   'events',
-  'operations',
+  'news',
 ] as const
 type PanelKey = (typeof PANEL_KEYS)[number]
 const DEFAULT_PANELS: PanelKey[] = [
@@ -86,7 +87,7 @@ type ViewKey =
   | 'sentient'
   | 'alertsInvasions'
   | 'events'
-  | 'operations'
+  | 'news'
   | `bounty:${BountyHubId}`
 
 interface NavItem {
@@ -265,24 +266,53 @@ function cycleImage(key: CycleKey): string {
   return `/worldstate/cycles/${key}.jpg`
 }
 
+function matchFaction(...values: (string | null | undefined)[]): string | null {
+  const text = values.filter(Boolean).join(' ').toLowerCase()
+  if (/crossfire|双方/.test(text)) return 'crossfire'
+  if (/grineer|克隆尼/.test(text)) return 'grineer'
+  if (/corpus|科普斯/.test(text)) return 'corpus'
+  if (/infested|感染体/.test(text)) return 'infested'
+  if (/narmer|合一众/.test(text)) return 'narmer'
+  if (/corrupted/.test(text)) return 'corrupted'
+  if (/orokin|奥罗金/.test(text)) return 'orokin'
+  if (/murmur|低语|man in the wall|墙中人/.test(text)) return 'murmur'
+  if (/scaldra/.test(text)) return 'scaldra'
+  if (/techrot/.test(text)) return 'techrot'
+  if (/forax|fornax|终绽/.test(text)) return 'forax'
+  if (/sentient|tau|灵煞/.test(text)) return 'sentient'
+  return null
+}
+
 function factionIcon(...values: (string | null | undefined)[]): string {
+  return `/worldstate/factions/${matchFaction(...values) ?? 'unknown'}.png`
+}
+
+function syndicateIcon(...values: (string | null | undefined)[]): string {
   const text = values.filter(Boolean).join(' ').toLowerCase()
   const match = (() => {
-    if (/crossfire|双方/.test(text)) return 'crossfire'
-    if (/grineer|克隆尼/.test(text)) return 'grineer'
-    if (/corpus|科普斯/.test(text)) return 'corpus'
-    if (/infested|感染体/.test(text)) return 'infested'
-    if (/narmer|合一众/.test(text)) return 'narmer'
-    if (/corrupted/.test(text)) return 'corrupted'
-    if (/orokin|奥罗金/.test(text)) return 'orokin'
-    if (/murmur|低语/.test(text)) return 'murmur'
-    if (/scaldra/.test(text)) return 'scaldra'
-    if (/techrot/.test(text)) return 'techrot'
-    if (/forax|fornax|终绽/.test(text)) return 'forax'
-    if (/sentient|tau/.test(text)) return 'sentient'
-    return 'unknown'
+    if (/arbiters of hexis|hexis|均衡仲裁者/.test(text)) return 'arbiters'
+    if (/cephalon suda|suda|中枢苏达/.test(text)) return 'suda'
+    if (/new loka|loka|新世间/.test(text)) return 'loka'
+    if (/perrin sequence|perrin|佩兰数列/.test(text)) return 'perrin'
+    if (/red veil|veil|血色面纱/.test(text)) return 'veil'
+    if (/steel meridian|meridian|钢铁防线/.test(text)) return 'meridian'
+    return 'neutral'
   })()
-  return `/worldstate/factions/${match}.png`
+  return `/worldstate/syndicates/${match}.png`
+}
+
+function archimedeaFactions(missions: { faction: string; factionKey: string }[]) {
+  const seen = new Map<string, { faction: string; factionKey: string }>()
+  for (const mission of missions) {
+    const key = mission.factionKey || mission.faction
+    if (key && !seen.has(key)) seen.set(key, { faction: mission.faction, factionKey: mission.factionKey })
+  }
+  return [...seen.values()]
+}
+
+function descendiaFactionIcon(challenge: DescendiaChallenge): string | null {
+  const match = matchFaction(challenge.challengeKey, challenge.challenge)
+  return match ? `/worldstate/factions/${match}.png` : null
 }
 
 const EVENT_IMAGE_FALLBACK = '/worldstate/events/fallback.svg'
@@ -302,12 +332,12 @@ function factionDisplay(faction: string | null | undefined, fallback?: string | 
   return value
 }
 
-function eventCategoryLabel(category: Activity['category']): string {
-  const key = `worldstate.events.categories.${category}`
+function newsCategoryLabel(category: Activity['category']): string {
+  const key = `worldstate.news.categories.${category}`
   return te(key) ? t(key) : category
 }
 
-function operationProgress(event: WorldEvent): number {
+function eventProgress(event: WorldEvent): number {
   if (!event.maximumScore || event.maximumScore <= 0) return 0
   return clampPercent((event.currentScore / event.maximumScore) * 100)
 }
@@ -430,18 +460,32 @@ function loadSelectedPanels(): PanelKey[] {
   try {
     if (typeof window === 'undefined') return [...DEFAULT_PANELS]
     const stored = window.localStorage.getItem(CUSTOM_PANEL_STORAGE_KEY)
-    if (!stored) return [...DEFAULT_PANELS]
-    const parsed: unknown = JSON.parse(stored)
+    if (stored) {
+      return parseSelectedPanels(JSON.parse(stored))
+    }
+    const legacy = window.localStorage.getItem(LEGACY_PANEL_STORAGE_KEY)
+    if (!legacy) return [...DEFAULT_PANELS]
+    const parsed: unknown = JSON.parse(legacy)
     if (!Array.isArray(parsed)) return [...DEFAULT_PANELS]
-    const valid = parsed.filter(
-      (entry): entry is PanelKey =>
-        typeof entry === 'string' && (PANEL_KEYS as readonly string[]).includes(entry),
-    )
-    if (valid.length === 0 && parsed.length > 0) return [...DEFAULT_PANELS]
-    return PANEL_KEYS.filter((key) => valid.includes(key))
+    const migrated = parsed.map((entry) => {
+      if (entry === 'operations') return 'events'
+      if (entry === 'events') return 'news'
+      return entry
+    })
+    return parseSelectedPanels(migrated)
   } catch {
     return [...DEFAULT_PANELS]
   }
+}
+
+function parseSelectedPanels(parsed: unknown): PanelKey[] {
+  if (!Array.isArray(parsed)) return [...DEFAULT_PANELS]
+  const valid = parsed.filter(
+    (entry): entry is PanelKey =>
+      typeof entry === 'string' && (PANEL_KEYS as readonly string[]).includes(entry),
+  )
+  if (valid.length === 0 && parsed.length > 0) return [...DEFAULT_PANELS]
+  return PANEL_KEYS.filter((key) => valid.includes(key))
 }
 
 const activeView = ref<ViewKey>('custom')
@@ -619,9 +663,9 @@ const navGroups = computed<NavGroup[]>(() => [
     items: [{ key: 'events', label: t('worldstate.nav.events') }],
   },
   {
-    key: 'operations',
-    label: t('worldstate.nav.operations'),
-    items: [{ key: 'operations', label: t('worldstate.nav.operations') }],
+    key: 'news',
+    label: t('worldstate.nav.news'),
+    items: [{ key: 'news', label: t('worldstate.nav.news') }],
   },
   {
     key: 'others',
@@ -678,8 +722,8 @@ const activeDescription = computed(() => {
       return t('worldstate.desc.alertsInvasions')
     case 'events':
       return t('worldstate.desc.events')
-    case 'operations':
-      return t('worldstate.desc.operations')
+    case 'news':
+      return t('worldstate.desc.news')
     default:
       return ''
   }
@@ -1346,6 +1390,17 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                           {{ data.sortie.boss ?? t('worldstate.notAvailable') }}
                         </span>
                       </span>
+                      <span
+                        v-if="data.sortie.faction"
+                        class="inline-flex items-center gap-1.5 text-muted"
+                      >
+                        <img
+                          :src="factionIcon(data.sortie.faction, data.sortie.factionKey)"
+                          alt=""
+                          class="size-4 shrink-0 rounded"
+                        />
+                        <span class="text-highlighted">{{ data.sortie.faction }}</span>
+                      </span>
                     </div>
                     <ol class="space-y-2">
                       <li
@@ -1411,6 +1466,17 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                           {{ data.archonHunt.boss ?? t('worldstate.notAvailable') }}
                         </span>
                       </span>
+                      <span
+                        v-if="data.archonHunt.faction"
+                        class="inline-flex items-center gap-1.5 text-muted"
+                      >
+                        <img
+                          :src="factionIcon(data.archonHunt.faction, data.archonHunt.factionKey)"
+                          alt=""
+                          class="size-4 shrink-0 rounded"
+                        />
+                        <span class="text-highlighted">{{ data.archonHunt.faction }}</span>
+                      </span>
                     </div>
                     <ol class="space-y-2">
                       <li
@@ -1475,8 +1541,13 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                       </div>
                       <div class="rounded-lg border border-default p-2.5">
                         <dt class="text-muted">{{ t('worldstate.arbitration.faction') }}</dt>
-                        <dd class="mt-1 font-medium text-highlighted">
-                          {{ data.arbitration.faction }}
+                        <dd class="mt-1 flex items-center gap-1.5 font-medium text-highlighted">
+                          <img
+                            :src="factionIcon(data.arbitration.faction)"
+                            alt=""
+                            class="size-4 shrink-0 rounded"
+                          />
+                          <span>{{ data.arbitration.faction }}</span>
                         </dd>
                       </div>
                     </dl>
@@ -1788,6 +1859,23 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                       <p class="mt-1 text-xs text-muted">
                         {{ entry.missions.map((mission) => mission.missionType).join(' · ') }}
                       </p>
+                      <div
+                        v-if="archimedeaFactions(entry.missions).length"
+                        class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted"
+                      >
+                        <span
+                          v-for="faction in archimedeaFactions(entry.missions)"
+                          :key="faction.factionKey || faction.faction"
+                          class="inline-flex items-center gap-1.5"
+                        >
+                          <img
+                            :src="factionIcon(faction.faction, faction.factionKey)"
+                            alt=""
+                            class="size-4 shrink-0 rounded"
+                          />
+                          {{ factionDisplay(faction.faction, faction.factionKey) }}
+                        </span>
+                      </div>
                     </div>
                   </div>
                   <p v-else class="text-sm text-muted">{{ t('worldstate.notAvailable') }}</p>
@@ -1820,8 +1908,15 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                       :key="mission.id"
                       class="flex items-center justify-between gap-2 rounded-lg border border-default px-3 py-2 text-sm"
                     >
-                      <span class="min-w-0 truncate font-medium text-highlighted">
-                        {{ mission.syndicate }}
+                      <span class="flex min-w-0 items-center gap-2">
+                        <img
+                          :src="syndicateIcon(mission.syndicateKey, mission.syndicate)"
+                          alt=""
+                          class="size-4 shrink-0 rounded"
+                        />
+                        <span class="min-w-0 truncate font-medium text-highlighted">
+                          {{ mission.syndicate }}
+                        </span>
                       </span>
                       <span class="shrink-0 text-xs text-muted">
                         {{ mission.nodes.length }}
@@ -2030,15 +2125,77 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                       :key="event.id"
                       class="rounded-lg border border-default px-3 py-2 text-sm"
                     >
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="min-w-0 truncate font-medium text-highlighted">
+                          {{ event.description }}
+                        </span>
+                        <UBadge v-if="event.expiry" color="warning" variant="soft" size="sm" class="shrink-0">
+                          {{ remainingLabel(event.expiry) }}
+                        </UBadge>
+                      </div>
+                      <div
+                        v-if="event.faction"
+                        class="mt-1.5 inline-flex items-center gap-1.5 text-xs text-muted"
+                      >
+                        <img
+                          :src="factionIcon(event.faction)"
+                          alt=""
+                          class="size-4 shrink-0 rounded"
+                        />
+                        <span>{{ factionDisplay(event.faction) }}</span>
+                      </div>
+                      <div v-if="event.maximumScore > 0" class="mt-2">
+                        <div class="h-1.5 overflow-hidden rounded-full bg-elevated">
+                          <div
+                            class="h-full rounded-full bg-primary"
+                            :style="{ width: `${eventProgress(event)}%` }"
+                          />
+                        </div>
+                        <p class="mt-1 text-xs text-muted">
+                          {{ t('worldstate.events.progress', { current: event.currentScore, max: event.maximumScore }) }}
+                        </p>
+                      </div>
+                    </li>
+                  </ul>
+                  <p v-else class="text-sm text-muted">{{ t('worldstate.events.empty') }}</p>
+                </UCard>
+
+                <UCard
+                  v-else-if="panel === 'news'"
+                  class="rounded-2xl border-default/70 bg-elevated/15 shadow-sm"
+                  :data-testid="`worldstate-panel-card-${panel}`"
+                >
+                  <template #header>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <h3 class="font-semibold text-highlighted">
+                        {{ t('worldstate.panels.items.news') }}
+                      </h3>
+                      <UButton
+                        variant="link"
+                        color="primary"
+                        size="sm"
+                        class="px-0"
+                        @click="selectView('news')"
+                      >
+                        {{ t('worldstate.panels.viewDetail') }}
+                      </UButton>
+                    </div>
+                  </template>
+                  <ul v-if="data.news.length" class="space-y-2">
+                    <li
+                      v-for="item in data.news.slice(0, 3)"
+                      :key="item.id"
+                      class="rounded-lg border border-default px-3 py-2 text-sm"
+                    >
                       <a
-                        :href="event.link"
+                        :href="item.link"
                         target="_blank"
                         rel="noopener noreferrer"
                         class="flex items-center gap-2.5"
                       >
                         <img
-                          v-if="event.imageUrl"
-                          :src="event.imageUrl"
+                          v-if="item.imageUrl"
+                          :src="item.imageUrl"
                           alt=""
                           loading="lazy"
                           class="h-10 w-16 shrink-0 rounded-md bg-elevated bg-cover bg-center object-cover"
@@ -2047,67 +2204,16 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                         />
                         <span class="min-w-0 flex-1">
                           <span class="block truncate font-medium text-highlighted hover:text-primary">
-                            {{ event.title }}
+                            {{ item.title }}
                           </span>
                           <span class="mt-0.5 block text-xs text-muted">
-                            {{ eventCategoryLabel(event.category) }} · {{ formatDateTime(event.date) }}
+                            {{ newsCategoryLabel(item.category) }} · {{ formatDateTime(item.date) }}
                           </span>
                         </span>
                       </a>
                     </li>
                   </ul>
-                  <p v-else class="text-sm text-muted">{{ t('worldstate.events.empty') }}</p>
-                </UCard>
-
-                <UCard
-                  v-else-if="panel === 'operations'"
-                  class="rounded-2xl border-default/70 bg-elevated/15 shadow-sm"
-                  :data-testid="`worldstate-panel-card-${panel}`"
-                >
-                  <template #header>
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                      <h3 class="font-semibold text-highlighted">
-                        {{ t('worldstate.panels.items.operations') }}
-                      </h3>
-                      <UButton
-                        variant="link"
-                        color="primary"
-                        size="sm"
-                        class="px-0"
-                        @click="selectView('operations')"
-                      >
-                        {{ t('worldstate.panels.viewDetail') }}
-                      </UButton>
-                    </div>
-                  </template>
-                  <ul v-if="data.operations.length" class="space-y-2">
-                    <li
-                      v-for="operation in data.operations.slice(0, 3)"
-                      :key="operation.id"
-                      class="rounded-lg border border-default px-3 py-2 text-sm"
-                    >
-                      <div class="flex items-center justify-between gap-2">
-                        <span class="min-w-0 truncate font-medium text-highlighted">
-                          {{ operation.description }}
-                        </span>
-                        <UBadge v-if="operation.expiry" color="warning" variant="soft" size="sm" class="shrink-0">
-                          {{ remainingLabel(operation.expiry) }}
-                        </UBadge>
-                      </div>
-                      <div v-if="operation.maximumScore > 0" class="mt-2">
-                        <div class="h-1.5 overflow-hidden rounded-full bg-elevated">
-                          <div
-                            class="h-full rounded-full bg-primary"
-                            :style="{ width: `${operationProgress(operation)}%` }"
-                          />
-                        </div>
-                        <p class="mt-1 text-xs text-muted">
-                          {{ t('worldstate.operations.progress', { current: operation.currentScore, max: operation.maximumScore }) }}
-                        </p>
-                      </div>
-                    </li>
-                  </ul>
-                  <p v-else class="text-sm text-muted">{{ t('worldstate.operations.empty') }}</p>
+                  <p v-else class="text-sm text-muted">{{ t('worldstate.news.empty') }}</p>
                 </UCard>
               </template>
             </div>
@@ -2408,7 +2514,14 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                   class="rounded-xl border border-default p-4"
                 >
                   <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h4 class="font-semibold text-highlighted">{{ mission.syndicate }}</h4>
+                    <h4 class="flex items-center gap-2 font-semibold text-highlighted">
+                      <img
+                        :src="syndicateIcon(mission.syndicateKey, mission.syndicate)"
+                        alt=""
+                        class="size-5 shrink-0 rounded"
+                      />
+                      {{ mission.syndicate }}
+                    </h4>
                     <UBadge color="neutral" variant="soft" size="sm">
                       {{ remainingLabel(mission.expiry) }}
                     </UBadge>
@@ -2545,7 +2658,14 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                             <span class="font-medium text-highlighted">
                               {{ mission.missionType }}
                             </span>
-                            <span class="text-xs text-muted">{{ mission.faction }}</span>
+                            <span class="inline-flex items-center gap-1.5 text-xs text-muted">
+                              <img
+                                :src="factionIcon(mission.faction, mission.factionKey)"
+                                alt=""
+                                class="size-4 shrink-0 rounded"
+                              />
+                              {{ factionDisplay(mission.faction, mission.factionKey) }}
+                            </span>
                           </div>
                           <div v-if="mission.deviation" class="mt-2 text-xs">
                             <span class="font-medium text-toned">
@@ -2621,6 +2741,12 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                       <span class="font-medium text-highlighted">
                         {{ descendiaChallengeLabel(challenge) }}
                       </span>
+                      <img
+                        v-if="descendiaFactionIcon(challenge)"
+                        :src="descendiaFactionIcon(challenge) || undefined"
+                        alt=""
+                        class="size-4 shrink-0 rounded"
+                      />
                       <UBadge color="neutral" variant="soft" size="sm">
                         {{ descendiaTypeLabel(challenge.typeKey, challenge.type) }}
                       </UBadge>
@@ -3243,17 +3369,84 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                 <article
                   v-for="event in data.events"
                   :key="event.id"
+                  class="rounded-xl border border-default p-4"
+                >
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <h4 class="font-medium text-highlighted">{{ event.description }}</h4>
+                      <p v-if="event.node" class="mt-0.5 text-sm text-toned">
+                        {{ event.node }}
+                      </p>
+                    </div>
+                    <UBadge v-if="event.expiry" color="warning" variant="soft" size="sm">
+                      {{ remainingLabel(event.expiry) }}
+                    </UBadge>
+                  </div>
+                  <div
+                    v-if="event.faction"
+                    class="mt-2 inline-flex items-center gap-1.5 text-xs text-muted"
+                  >
+                    <img
+                      :src="factionIcon(event.faction)"
+                      alt=""
+                      class="size-4 shrink-0 rounded"
+                    />
+                    <span>{{ factionDisplay(event.faction) }}</span>
+                  </div>
+                  <div v-if="event.maximumScore > 0" class="mt-3">
+                    <div class="h-2 overflow-hidden rounded-full bg-elevated">
+                      <div
+                        class="h-full rounded-full bg-primary"
+                        :style="{ width: `${eventProgress(event)}%` }"
+                      />
+                    </div>
+                    <div class="mt-1 flex justify-between text-xs text-muted">
+                      <span>
+                        {{
+                          t('worldstate.events.progress', {
+                            current: event.currentScore,
+                            max: event.maximumScore,
+                          })
+                        }}
+                      </span>
+                      <span>{{ eventProgress(event) }}%</span>
+                    </div>
+                  </div>
+                  <div
+                    v-if="event.activation || event.expiry"
+                    class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted"
+                  >
+                    <span v-if="event.activation">
+                      {{ t('worldstate.events.startsAt') }}: {{ formatDateTime(event.activation) }}
+                    </span>
+                    <span v-if="event.expiry">
+                      {{ t('worldstate.events.endsAt') }}: {{ formatDateTime(event.expiry) }}
+                    </span>
+                  </div>
+                </article>
+              </div>
+              <p v-else class="text-sm text-muted">{{ t('worldstate.events.empty') }}</p>
+            </UCard>
+
+            <UCard v-else-if="activeView === 'news'" data-testid="news-view">
+              <template #header>
+                <h3 class="font-semibold text-highlighted">{{ t('worldstate.sections.news') }}</h3>
+              </template>
+              <div v-if="data.news.length" class="space-y-3">
+                <article
+                  v-for="item in data.news"
+                  :key="item.id"
                   class="overflow-hidden rounded-xl border border-default sm:grid sm:grid-cols-[200px_minmax(0,1fr)]"
                 >
                   <a
-                    v-if="event.imageUrl"
-                    :href="event.link"
+                    v-if="item.imageUrl"
+                    :href="item.link"
                     target="_blank"
                     rel="noopener noreferrer"
                     class="block bg-elevated"
                   >
                     <img
-                      :src="event.imageUrl"
+                      :src="item.imageUrl"
                       alt=""
                       loading="lazy"
                       class="aspect-video h-full w-full bg-elevated bg-cover bg-center object-cover"
@@ -3265,113 +3458,46 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                     <div class="flex flex-wrap items-center gap-2 text-xs">
                       <UBadge
                         :color="
-                          event.category === 'update'
+                          item.category === 'update'
                             ? 'primary'
-                            : event.category === 'primeAccess'
+                            : item.category === 'primeAccess'
                               ? 'secondary'
-                              : event.category === 'stream'
+                              : item.category === 'stream'
                                 ? 'error'
                                 : 'neutral'
                         "
                         variant="soft"
                         size="sm"
                       >
-                        {{ eventCategoryLabel(event.category) }}
+                        {{ newsCategoryLabel(item.category) }}
                       </UBadge>
-                      <span class="text-muted">{{ formatDateTime(event.date) }}</span>
+                      <span class="text-muted">{{ formatDateTime(item.date) }}</span>
                     </div>
                     <h4 class="text-base font-semibold leading-snug text-highlighted">
                       <a
-                        :href="event.link"
+                        :href="item.link"
                         target="_blank"
                         rel="noopener noreferrer"
                         class="hover:text-primary"
                       >
-                        {{ event.title }}
+                        {{ item.title }}
                       </a>
                     </h4>
                     <div class="mt-auto pt-1">
                       <a
-                        :href="event.link"
+                        :href="item.link"
                         target="_blank"
                         rel="noopener noreferrer"
                         class="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
                       >
-                        {{ t('worldstate.events.readMore') }}
+                        {{ t('worldstate.news.readMore') }}
                         <UIcon name="i-lucide-external-link" class="size-3.5" />
                       </a>
                     </div>
                   </div>
                 </article>
               </div>
-              <p v-else class="text-sm text-muted">{{ t('worldstate.events.empty') }}</p>
-            </UCard>
-
-            <UCard v-else-if="activeView === 'operations'" data-testid="operations-view">
-              <template #header>
-                <h3 class="font-semibold text-highlighted">{{ t('worldstate.sections.operations') }}</h3>
-              </template>
-              <div v-if="data.operations.length" class="space-y-3">
-                <article
-                  v-for="operation in data.operations"
-                  :key="operation.id"
-                  class="rounded-xl border border-default p-4"
-                >
-                  <div class="flex flex-wrap items-start justify-between gap-2">
-                    <div class="min-w-0">
-                      <h4 class="font-medium text-highlighted">{{ operation.description }}</h4>
-                      <p v-if="operation.node" class="mt-0.5 text-sm text-toned">
-                        {{ operation.node }}
-                      </p>
-                    </div>
-                    <UBadge v-if="operation.expiry" color="warning" variant="soft" size="sm">
-                      {{ remainingLabel(operation.expiry) }}
-                    </UBadge>
-                  </div>
-                  <div
-                    v-if="operation.faction"
-                    class="mt-2 inline-flex items-center gap-1.5 text-xs text-muted"
-                  >
-                    <img
-                      :src="factionIcon(operation.faction)"
-                      alt=""
-                      class="size-4 shrink-0 rounded"
-                    />
-                    <span>{{ factionDisplay(operation.faction) }}</span>
-                  </div>
-                  <div v-if="operation.maximumScore > 0" class="mt-3">
-                    <div class="h-2 overflow-hidden rounded-full bg-elevated">
-                      <div
-                        class="h-full rounded-full bg-primary"
-                        :style="{ width: `${operationProgress(operation)}%` }"
-                      />
-                    </div>
-                    <div class="mt-1 flex justify-between text-xs text-muted">
-                      <span>
-                        {{
-                          t('worldstate.operations.progress', {
-                            current: operation.currentScore,
-                            max: operation.maximumScore,
-                          })
-                        }}
-                      </span>
-                      <span>{{ operationProgress(operation) }}%</span>
-                    </div>
-                  </div>
-                  <div
-                    v-if="operation.activation || operation.expiry"
-                    class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted"
-                  >
-                    <span v-if="operation.activation">
-                      {{ t('worldstate.operations.startsAt') }}: {{ formatDateTime(operation.activation) }}
-                    </span>
-                    <span v-if="operation.expiry">
-                      {{ t('worldstate.operations.endsAt') }}: {{ formatDateTime(operation.expiry) }}
-                    </span>
-                  </div>
-                </article>
-              </div>
-              <p v-else class="text-sm text-muted">{{ t('worldstate.operations.empty') }}</p>
+              <p v-else class="text-sm text-muted">{{ t('worldstate.news.empty') }}</p>
             </UCard>
           </template>
         </section>
@@ -3392,7 +3518,8 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
   box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.06);
 }
 
-.worldstate-page :deep(img[src^="/worldstate/factions/"]) {
+.worldstate-page :deep(img[src^="/worldstate/factions/"]),
+.worldstate-page :deep(img[src^="/worldstate/syndicates/"]) {
   padding: 1.5px;
   background-color: #1b2436;
   object-fit: contain;

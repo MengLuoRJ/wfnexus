@@ -290,7 +290,7 @@ export default {
       alerts: '警报',
       invasions: '入侵',
       events: '活动',
-      operations: '行动',
+      news: '新闻',
       sentient: 'Sentient 异常',
     },
     clock: {
@@ -324,7 +324,7 @@ export default {
       invasions: '入侵',
       alertsInvasions: '警报与入侵',
       events: '活动',
-      operations: '行动',
+      news: '新闻',
     },
     desc: {
       custom: '按需选择要展示的面板，设置会保存在当前设备。',
@@ -345,7 +345,7 @@ export default {
       invasions: '进行中的入侵任务与双方奖励。',
       alertsInvasions: '限时警报与进行中的入侵任务。',
       events: '当前开放的世界活动。',
-      operations: '当前进行中的行动目标与进度。',
+      news: '官方最新消息、更新与公告。',
     },
     panels: {
       title: '选择面板',
@@ -373,7 +373,7 @@ export default {
         alerts: '警报',
         invasions: '入侵',
         events: '活动',
-        operations: '行动',
+        news: '新闻',
       },
     },
     syndicates: {
@@ -560,19 +560,19 @@ export default {
     },
     events: {
       empty: '当前没有进行中的活动',
+      progress: '进度 {current} / {max}',
+      startsAt: '开始时间',
+      endsAt: '结束时间',
+    },
+    news: {
+      empty: '当前没有新闻',
       readMore: '查看详情',
       categories: {
         update: '更新',
         primeAccess: 'Prime Access',
         stream: '直播',
-        event: '活动',
+        event: '事件',
       },
-    },
-    operations: {
-      empty: '当前没有进行中的行动',
-      progress: '进度 {current} / {max}',
-      startsAt: '开始时间',
-      endsAt: '结束时间',
     },
     sentient: {
       node: '节点',
@@ -1034,7 +1034,7 @@ export default {
         subtitleActive: '已抵达 {location}，记得兑换物品。',
         subtitleUpcoming: '即将前往 {location}，提前准备好星币与杜卡德金币。',
       },
-      operationFallback: '限时行动',
+      eventFallback: '限时活动',
     },
     custom: {
       titleLabel: '待办内容',

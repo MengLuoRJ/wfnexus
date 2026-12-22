@@ -2,7 +2,7 @@ export default {
   common: {
     appName: '战甲枢纽',
     brandName: 'WFNexus',
-    brandFullName: 'Warframe Nexus',
+    brandFullName: 'WF Nexus',
     loading: '加载中…',
     retry: '重试',
   },
@@ -55,7 +55,7 @@ export default {
     disclaimer:
       '本应用由独立开发者制作，与 Digital Extremes 没有任何关联，也未获得其支持或赞助。Digital Extremes、Warframe 及其相关名称、标识、商标均归其各自权利人所有。',
     icp: 'ICP 备案号：待补充',
-    legacyCopyright: 'Copyright © 2015-2016 AiurCovenant.Net',
+    legacyCopyright: 'Copyright © 2015-2027 AiurCovenant.Net',
   },
   home: {
     badge: 'Warframe 国际服 · 实时助手',
@@ -297,6 +297,7 @@ export default {
     },
     nav: {
       custom: '自定义面板',
+      customSection: '自定义',
       world: '世界',
       cycles: '生态循环',
       bounties: '赏金任务',
@@ -401,6 +402,11 @@ export default {
       cambion: '魔胎之境',
       zariman: '扎里曼',
       duviri: '双衍王境',
+      customize: '选择循环',
+      collapse: '收起',
+      pickerHint: '选择要在自定义面板中显示的循环。',
+      reset: '全选',
+      empty: '未选择任何循环，点击“选择循环”添加内容。',
       states: {
         day: '白天',
         night: '夜晚',

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useHead } from '@unhead/vue'
 import { useQuery } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
@@ -32,6 +32,9 @@ const BOUNTY_HUB_ORDER: BountyHubId[] = [
 ]
 
 const CUSTOM_PANEL_STORAGE_KEY = 'wfnexus.worldstate.panels'
+const CUSTOM_CYCLE_STORAGE_KEY = 'wfnexus.worldstate.cycles'
+const CYCLE_KEYS = ['earth', 'cetus', 'vallis', 'cambion', 'zariman', 'duviri'] as const
+type CycleKey = (typeof CYCLE_KEYS)[number]
 const PANEL_KEYS = [
   'cycles',
   'sortie',
@@ -106,16 +109,65 @@ const { data, isPending, isError, isFetching, refetch, dataUpdatedAt } = useQuer
 })
 
 const tick = ref(Date.now())
+const workspaceRef = ref<HTMLElement | null>(null)
+const isDocked = ref(false)
+let dockThreshold = 0
 let timer: number | undefined
+
+const DESKTOP_HEADER_OFFSET = 64
+
+function updateDockState(): void {
+  if (typeof window === 'undefined') return
+  if (window.innerWidth < 1024) {
+    isDocked.value = false
+    dockThreshold = 0
+    return
+  }
+  const workspace = workspaceRef.value
+  if (!workspace) return
+  if (!isDocked.value) {
+    const rect = workspace.getBoundingClientRect()
+    if (rect.top <= DESKTOP_HEADER_OFFSET) {
+      dockThreshold = Math.max(0, rect.top + window.scrollY - DESKTOP_HEADER_OFFSET)
+      isDocked.value = true
+    }
+    return
+  }
+  if (window.scrollY <= dockThreshold) {
+    isDocked.value = false
+  }
+}
+
+function handleWindowScroll(): void {
+  updateDockState()
+}
+
+function handleWindowResize(): void {
+  updateDockState()
+}
 
 onMounted(() => {
   timer = window.setInterval(() => {
     tick.value = Date.now()
   }, 1000)
+  window.addEventListener('scroll', handleWindowScroll, { passive: true })
+  window.addEventListener('resize', handleWindowResize)
 })
 
 onBeforeUnmount(() => {
   if (timer !== undefined) window.clearInterval(timer)
+  window.removeEventListener('scroll', handleWindowScroll)
+  window.removeEventListener('resize', handleWindowResize)
+})
+
+watch(data, async (value) => {
+  if (!value) {
+    isDocked.value = false
+    dockThreshold = 0
+    return
+  }
+  await nextTick()
+  updateDockState()
 })
 
 const clockOffset = computed(() => {
@@ -203,7 +255,7 @@ function cycleStateLabel(state: string): string {
   return te(key) ? t(key) : state
 }
 
-const basicCycles = computed<{ key: string; cycle: Cycle }[]>(() => {
+const basicCycles = computed<{ key: CycleKey; cycle: Cycle }[]>(() => {
   const cycles = data.value?.cycles
   if (!cycles) return []
   return [
@@ -336,8 +388,14 @@ function loadSelectedPanels(): PanelKey[] {
 }
 
 const activeView = ref<ViewKey>('custom')
+const contentRef = ref<HTMLElement | null>(null)
 const panelPickerOpen = ref(false)
 const selectedPanels = ref<PanelKey[]>(loadSelectedPanels())
+
+watch(activeView, async () => {
+  await nextTick()
+  contentRef.value?.scrollTo({ top: 0 })
+})
 
 watch(
   selectedPanels,
@@ -382,10 +440,65 @@ function resetPanels(): void {
   selectedPanels.value = [...DEFAULT_PANELS]
 }
 
+function loadSelectedCycles(): CycleKey[] {
+  try {
+    if (typeof window === 'undefined') return [...CYCLE_KEYS]
+    const stored = window.localStorage.getItem(CUSTOM_CYCLE_STORAGE_KEY)
+    if (!stored) return [...CYCLE_KEYS]
+    const parsed: unknown = JSON.parse(stored)
+    if (!Array.isArray(parsed)) return [...CYCLE_KEYS]
+    const valid = parsed.filter(
+      (entry): entry is CycleKey =>
+        typeof entry === 'string' && (CYCLE_KEYS as readonly string[]).includes(entry),
+    )
+    if (valid.length === 0 && parsed.length > 0) return [...CYCLE_KEYS]
+    return CYCLE_KEYS.filter((key) => valid.includes(key))
+  } catch {
+    return [...CYCLE_KEYS]
+  }
+}
+
+const cyclePickerOpen = ref(false)
+const selectedCycles = ref<CycleKey[]>(loadSelectedCycles())
+
+watch(
+  selectedCycles,
+  (value) => {
+    try {
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(CUSTOM_CYCLE_STORAGE_KEY, JSON.stringify(value))
+      }
+    } catch {
+      // Storage can be unavailable in private browsing or embedded views.
+    }
+  },
+  { deep: true },
+)
+
+const selectedBasicCycles = computed(() =>
+  basicCycles.value.filter((item) => selectedCycles.value.includes(item.key)),
+)
+
+const duviriSelected = computed(() => selectedCycles.value.includes('duviri'))
+
+function toggleCycle(key: CycleKey): void {
+  if (selectedCycles.value.includes(key)) {
+    selectedCycles.value = selectedCycles.value.filter((entry) => entry !== key)
+    return
+  }
+  selectedCycles.value = CYCLE_KEYS.filter(
+    (entry) => entry === key || selectedCycles.value.includes(entry),
+  )
+}
+
+function resetCycles(): void {
+  selectedCycles.value = [...CYCLE_KEYS]
+}
+
 const navGroups = computed<NavGroup[]>(() => [
   {
     key: 'overview',
-    label: null,
+    label: t('worldstate.nav.customSection'),
     items: [{ key: 'custom', label: t('worldstate.nav.custom') }],
   },
   {
@@ -429,14 +542,24 @@ const navGroups = computed<NavGroup[]>(() => [
     ],
   },
   {
-    key: 'standalone',
-    label: null,
-    items: [
-      { key: 'arbitration', label: t('worldstate.nav.arbitration') },
-      { key: 'nightwave', label: t('worldstate.nav.nightwave') },
-      { key: 'alertsInvasions', label: t('worldstate.nav.alertsInvasions') },
-      { key: 'events', label: t('worldstate.nav.events') },
-    ],
+    key: 'arbitration',
+    label: t('worldstate.nav.arbitration'),
+    items: [{ key: 'arbitration', label: t('worldstate.nav.arbitration') }],
+  },
+  {
+    key: 'nightwave',
+    label: t('worldstate.nav.nightwave'),
+    items: [{ key: 'nightwave', label: t('worldstate.nav.nightwave') }],
+  },
+  {
+    key: 'alertsInvasions',
+    label: t('worldstate.nav.alertsInvasions'),
+    items: [{ key: 'alertsInvasions', label: t('worldstate.nav.alertsInvasions') }],
+  },
+  {
+    key: 'events',
+    label: t('worldstate.nav.events'),
+    items: [{ key: 'events', label: t('worldstate.nav.events') }],
   },
   {
     key: 'others',
@@ -660,23 +783,33 @@ const activeArchimedeaType = computed<'deep' | 'temporal' | null>(() => {
         </article>
       </section>
 
-      <div class="grid items-start gap-6 lg:grid-cols-[236px_minmax(0,1fr)]">
-        <aside class="min-w-0 lg:sticky lg:top-24 lg:self-start">
-          <div class="rounded-2xl border border-default/80 bg-elevated/30 p-2.5 shadow-sm">
+      <div
+        ref="workspaceRef"
+        class="grid items-start gap-6 lg:grid-cols-[236px_minmax(0,1fr)]"
+        :class="
+          isDocked
+            ? 'lg:sticky lg:top-16 lg:z-20 lg:h-[calc(100vh-4rem)] lg:items-stretch lg:overflow-hidden lg:bg-default lg:py-4'
+            : ''
+        "
+      >
+        <aside
+          class="min-w-0"
+          :class="isDocked ? 'lg:flex lg:h-full lg:min-h-0 lg:flex-col' : ''"
+        >
+          <div
+            class="rounded-2xl border border-default/80 bg-elevated/30 p-2.5 shadow-sm"
+            :class="isDocked ? 'lg:flex lg:h-full lg:min-h-0 lg:flex-col' : ''"
+          >
             <nav
-              class="flex gap-3 overflow-x-auto px-1 py-1 [scrollbar-width:none] lg:max-h-[calc(100vh-7.5rem)] lg:flex-col lg:gap-3.5 lg:overflow-x-hidden lg:overflow-y-auto lg:px-0 lg:py-0 [&::-webkit-scrollbar]:hidden"
+              class="worldstate-scroll flex gap-3 overflow-x-auto px-1 py-1 lg:flex-col lg:gap-3 lg:overflow-x-hidden"
+              :class="
+                isDocked
+                  ? 'lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:px-0.5 lg:py-0.5'
+                  : ''
+              "
               :aria-label="t('worldstate.title')"
             >
-              <div
-                v-for="group in navGroups"
-                :key="group.key"
-                class="shrink-0 lg:shrink"
-                :class="
-                  group.key === 'standalone' || group.key === 'others'
-                    ? 'lg:border-t lg:border-default/70 lg:pt-3.5'
-                    : ''
-                "
-              >
+              <div v-for="group in navGroups" :key="group.key" class="shrink-0 lg:shrink">
                 <p
                   v-if="group.label"
                   class="mb-1.5 hidden px-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted lg:block"
@@ -712,7 +845,16 @@ const activeArchimedeaType = computed<'deep' | 'temporal' | null>(() => {
           </div>
         </aside>
 
-        <section class="min-w-0 space-y-4" data-testid="worldstate-content">
+        <section
+          ref="contentRef"
+          class="worldstate-scroll min-w-0 space-y-4"
+          :class="
+            isDocked
+              ? 'lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pb-8 lg:pr-2'
+              : ''
+          "
+          data-testid="worldstate-content"
+        >
           <template v-if="activeView === 'custom'">
             <div class="flex flex-wrap items-start justify-between gap-3">
               <div class="min-w-0">
@@ -814,49 +956,131 @@ const activeArchimedeaType = computed<'deep' | 'temporal' | null>(() => {
                       <h3 class="font-semibold text-highlighted">
                         {{ t('worldstate.panels.items.cycles') }}
                       </h3>
-                      <UButton
-                        variant="link"
-                        color="primary"
-                        size="sm"
-                        class="px-0"
-                        @click="selectView('cycles')"
-                      >
-                        {{ t('worldstate.panels.viewDetail') }}
-                      </UButton>
+                      <div class="flex items-center gap-1.5">
+                        <UButton
+                          variant="ghost"
+                          color="neutral"
+                          size="sm"
+                          class="px-2"
+                          :aria-expanded="cyclePickerOpen"
+                          aria-controls="worldstate-cycle-picker"
+                          data-testid="worldstate-cycle-toggle"
+                          @click="cyclePickerOpen = !cyclePickerOpen"
+                        >
+                          {{
+                            cyclePickerOpen
+                              ? t('worldstate.cycles.collapse')
+                              : t('worldstate.cycles.customize')
+                          }}
+                        </UButton>
+                        <UButton
+                          variant="link"
+                          color="primary"
+                          size="sm"
+                          class="px-0"
+                          @click="selectView('cycles')"
+                        >
+                          {{ t('worldstate.panels.viewDetail') }}
+                        </UButton>
+                      </div>
                     </div>
                   </template>
-                  <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  <div
+                    v-if="cyclePickerOpen"
+                    id="worldstate-cycle-picker"
+                    class="mb-4 rounded-xl border border-default/70 bg-default/40 p-3"
+                    data-testid="worldstate-cycle-picker"
+                  >
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <p class="text-xs leading-5 text-muted">
+                        {{ t('worldstate.cycles.pickerHint') }}
+                      </p>
+                      <button
+                        type="button"
+                        class="text-xs font-medium text-primary hover:underline"
+                        data-testid="worldstate-cycle-reset"
+                        @click="resetCycles"
+                      >
+                        {{ t('worldstate.cycles.reset') }}
+                      </button>
+                    </div>
+                    <div class="mt-2.5 flex flex-wrap gap-1.5">
+                      <button
+                        v-for="key in CYCLE_KEYS"
+                        :key="key"
+                        type="button"
+                        class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors"
+                        :class="
+                          selectedCycles.includes(key)
+                            ? 'border-primary/40 bg-primary/10 font-medium text-primary'
+                            : 'border-default/80 bg-default/50 text-toned hover:border-primary/30 hover:bg-elevated'
+                        "
+                        :aria-pressed="selectedCycles.includes(key)"
+                        :data-testid="`worldstate-cycle-option-${key}`"
+                        @click="toggleCycle(key)"
+                      >
+                        <span
+                          class="flex size-3.5 shrink-0 items-center justify-center rounded border text-[9px] leading-none"
+                          :class="
+                            selectedCycles.includes(key)
+                              ? 'border-primary bg-primary text-inverted'
+                              : 'border-default'
+                          "
+                          aria-hidden="true"
+                        >
+                          {{ selectedCycles.includes(key) ? '✓' : '' }}
+                        </span>
+                        <span class="whitespace-nowrap">{{ t(`worldstate.cycles.${key}`) }}</span>
+                      </button>
+                    </div>
+                  </div>
+                  <div
+                    v-if="selectedBasicCycles.length || duviriSelected"
+                    class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3"
+                  >
                     <div
-                      v-for="item in basicCycles"
+                      v-for="item in selectedBasicCycles"
                       :key="item.key"
-                      class="flex items-center justify-between gap-2 rounded-lg border border-default p-3"
+                      class="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-default/70 bg-default/40 px-3 py-2.5"
+                      :data-testid="`worldstate-cycle-card-${item.key}`"
                     >
-                      <div class="min-w-0">
-                        <div class="text-xs text-muted">
+                      <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                        <span class="whitespace-nowrap text-xs text-muted">
                           {{ t(`worldstate.cycles.${item.key}`) }}
-                        </div>
-                        <UBadge color="primary" variant="soft" size="sm" class="mt-1">
+                        </span>
+                        <UBadge color="primary" variant="soft" size="sm">
                           {{ cycleStateLabel(item.cycle.state) }}
                         </UBadge>
                       </div>
-                      <span class="shrink-0 text-right text-xs tabular-nums text-muted">
+                      <span class="shrink-0 whitespace-nowrap text-right text-xs tabular-nums text-muted">
                         {{ remainingLabel(item.cycle.expiry) }}
                       </span>
                     </div>
                     <div
-                      class="flex items-center justify-between gap-2 rounded-lg border border-default p-3 sm:col-span-2 lg:col-span-3"
+                      v-if="duviriSelected"
+                      class="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-default/70 bg-default/40 px-3 py-2.5 sm:col-span-2 lg:col-span-3"
+                      data-testid="worldstate-cycle-card-duviri"
                     >
-                      <div class="flex items-center gap-1.5">
-                        <span class="text-xs text-muted">{{ t('worldstate.cycles.duviri') }}</span>
+                      <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                        <span class="whitespace-nowrap text-xs text-muted">
+                          {{ t('worldstate.cycles.duviri') }}
+                        </span>
                         <UBadge color="primary" variant="soft" size="sm">
                           {{ cycleStateLabel(data.cycles.duviri.state) }}
                         </UBadge>
                       </div>
-                      <span class="shrink-0 text-xs tabular-nums text-muted">
+                      <span class="shrink-0 whitespace-nowrap text-right text-xs tabular-nums text-muted">
                         {{ remainingLabel(data.cycles.duviri.expiry) }}
                       </span>
                     </div>
                   </div>
+                  <p
+                    v-else
+                    class="rounded-xl border border-dashed border-default/80 px-3 py-4 text-center text-sm text-muted"
+                    data-testid="worldstate-cycles-empty"
+                  >
+                    {{ t('worldstate.cycles.empty') }}
+                  </p>
                 </UCard>
 
                 <UCard
@@ -2405,6 +2629,48 @@ const activeArchimedeaType = computed<'deep' | 'temporal' | null>(() => {
           </template>
         </section>
       </div>
+      <div
+        v-if="isDocked"
+        class="hidden lg:block lg:h-screen"
+        aria-hidden="true"
+        data-testid="worldstate-dock-spacer"
+      />
     </template>
   </div>
 </template>
+
+<style scoped>
+.worldstate-scroll {
+  scrollbar-width: none;
+}
+
+.worldstate-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .worldstate-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ui-border-accented) transparent;
+  }
+
+  .worldstate-scroll::-webkit-scrollbar {
+    display: block;
+    width: 6px;
+    height: 6px;
+  }
+
+  .worldstate-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .worldstate-scroll::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background-color: var(--ui-border-accented);
+  }
+
+  .worldstate-scroll::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in oklab, var(--ui-border-accented) 65%, var(--ui-text-muted));
+  }
+}
+</style>

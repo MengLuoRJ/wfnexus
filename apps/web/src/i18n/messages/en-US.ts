@@ -2,7 +2,7 @@ export default {
   common: {
     appName: '战甲枢纽',
     brandName: 'WFNexus',
-    brandFullName: 'Warframe Nexus',
+    brandFullName: 'WF Nexus',
     loading: 'Loading…',
     retry: 'Retry',
   },
@@ -55,7 +55,7 @@ export default {
     disclaimer:
       'This app is made by an independent developer and is not affiliated with, endorsed by, or sponsored by Digital Extremes. Digital Extremes, Warframe, and all related names, logos, and trademarks are the property of their respective owners.',
     icp: 'ICP filing: pending',
-    legacyCopyright: 'Copyright © 2015-2016 AiurCovenant.Net',
+    legacyCopyright: 'Copyright © 2015-2027 AiurCovenant.Net',
   },
   home: {
     badge: 'Warframe Global · Live companion',
@@ -300,6 +300,7 @@ export default {
     },
     nav: {
       custom: 'Custom dashboard',
+      customSection: 'Custom',
       world: 'World',
       cycles: 'Environment cycles',
       bounties: 'Bounties',
@@ -404,6 +405,11 @@ export default {
       cambion: 'Cambion Drift',
       zariman: 'Zariman',
       duviri: 'Duviri',
+      customize: 'Choose cycles',
+      collapse: 'Done',
+      pickerHint: 'Choose which cycles appear on your custom dashboard.',
+      reset: 'Select all',
+      empty: 'No cycles selected. Use “Choose cycles” to add some.',
       states: {
         day: 'Day',
         night: 'Night',

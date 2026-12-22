@@ -160,7 +160,7 @@ const columns = computed<FooterColumn[]>(() => [
       >
         <div class="flex flex-col gap-1">
           <p data-testid="footer-copyright">
-            Copyright © 2025–2027 {{ t('common.appName') }} · {{ t('common.brandName') }}
+            Copyright © 2025–2027 {{ t('common.brandFullName') }}
           </p>
           <p data-testid="footer-legacy-copyright">{{ t('footer.legacyCopyright') }}</p>
         </div>

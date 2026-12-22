@@ -262,7 +262,7 @@ function cycleStateLabel(state: string): string {
 }
 
 function cycleImage(key: CycleKey): string {
-  return `/worldstate/cycles/${key}.svg`
+  return `/worldstate/cycles/${key}.jpg`
 }
 
 function factionIcon(...values: (string | null | undefined)[]): string {
@@ -282,7 +282,7 @@ function factionIcon(...values: (string | null | undefined)[]): string {
     if (/sentient|tau/.test(text)) return 'sentient'
     return 'unknown'
   })()
-  return `/worldstate/factions/${match}.svg`
+  return `/worldstate/factions/${match}.png`
 }
 
 const EVENT_IMAGE_FALLBACK = '/worldstate/events/fallback.svg'
@@ -3390,6 +3390,12 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
 .worldstate-page :deep([data-slot="root"]) {
   border: 1px solid var(--ui-border);
   box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.06);
+}
+
+.worldstate-page :deep(img[src^="/worldstate/factions/"]) {
+  padding: 1.5px;
+  background-color: #1b2436;
+  object-fit: contain;
 }
 
 .worldstate-scroll {

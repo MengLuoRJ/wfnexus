@@ -58,7 +58,7 @@ async function handleClick() {
   const task = props.task
   if (!task) return
   if (added.value) {
-    await router.push({ name: 'todos' })
+    await router.push({ name: 'planning', query: { tab: 'todos' } })
     return
   }
   if (user.value) {

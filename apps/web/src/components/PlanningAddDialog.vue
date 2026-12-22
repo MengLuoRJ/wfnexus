@@ -1,0 +1,1133 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { useI18n } from 'vue-i18n'
+import { useToast } from '@nuxt/ui/composables'
+import { sessionQueryOptions } from '@/api/auth'
+import {
+  createCraftingGoal,
+  craftingGoalsQueryKey,
+  craftingTargetQueryKey,
+  craftingTargetsQueryKey,
+  fetchCraftingTarget,
+  fetchCraftingTargets,
+  type CraftingGoalStatus,
+  type CraftingGoalsDto,
+  type CraftingNotice,
+  type CraftingTargetDetailDto,
+} from '@/api/crafting'
+import { getHttpStatus } from '@/api/http'
+import {
+  createMaterialGoal,
+  fetchMaterialOptions,
+  materialGoalsQueryKey,
+  materialOptionsQueryKey,
+  type MaterialGoalsDto,
+  type MaterialOption,
+} from '@/api/planning'
+import { toWorldStateLang } from '@/api/worldstate'
+import CatalogImage from '@/components/CatalogImage.vue'
+import DatabasePagination from '@/components/DatabasePagination.vue'
+import { useGuestCrafting } from '@/composables/useGuestCrafting'
+import { useGuestMaterials } from '@/composables/useGuestMaterials'
+import { useServerCrafting } from '@/composables/useServerCrafting'
+import { useServerMaterials } from '@/composables/useServerMaterials'
+import {
+  addGuestCraftingGoal,
+  canAddCraftingGoal,
+  flattenCraftingTree,
+  formatBuildSeconds,
+  guestGoalInputFromTarget,
+  MAX_ACTIVE_CRAFTING_GOALS,
+} from '@/lib/crafting'
+import {
+  entityLinkTarget,
+  formatDropChance,
+  normalizeOptionalQuery,
+  parsePageQuery,
+} from '@/lib/database'
+import { addGuestMaterialGoal } from '@/lib/planning'
+import { usePreferencesStore } from '@/stores/preferences'
+
+const props = withDefaults(
+  defineProps<{
+    initialTab?: 'crafting' | 'material'
+  }>(),
+  { initialTab: 'crafting' },
+)
+
+const open = defineModel<boolean>('open', { required: true })
+
+const { t, locale } = useI18n()
+const toast = useToast()
+const route = useRoute()
+const router = useRouter()
+const queryClient = useQueryClient()
+const preferences = usePreferencesStore()
+const apiLang = computed(() => toWorldStateLang(preferences.locale))
+
+const { data: session } = useQuery(sessionQueryOptions)
+const user = computed(() => session.value?.user ?? null)
+const userId = computed(() => user.value?.id ?? null)
+
+const guestCrafting = useGuestCrafting()
+const guestMaterials = useGuestMaterials()
+const { data: serverGoals } = useServerCrafting(userId, apiLang)
+const { data: serverMaterials } = useServerMaterials(userId, apiLang)
+
+const serverGoalsKey = computed(() =>
+  craftingGoalsQueryKey('global', userId.value || 'anonymous', apiLang.value),
+)
+const serverMaterialsKey = computed(() =>
+  materialGoalsQueryKey('global', userId.value || 'anonymous', apiLang.value),
+)
+
+const tab = ref<'crafting' | 'material'>('crafting')
+const isMobile = ref(false)
+let mediaQuery: MediaQueryList | null = null
+
+function onMediaChange(event: MediaQueryListEvent) {
+  isMobile.value = event.matches
+}
+
+onMounted(() => {
+  mediaQuery = window.matchMedia('(max-width: 1023px)')
+  isMobile.value = mediaQuery.matches
+  mediaQuery.addEventListener('change', onMediaChange)
+})
+
+onBeforeUnmount(() => {
+  mediaQuery?.removeEventListener('change', onMediaChange)
+  if (searchTimer !== undefined) window.clearTimeout(searchTimer)
+  if (materialSearchTimer !== undefined) window.clearTimeout(materialSearchTimer)
+})
+
+function updateQuery(patch: Record<string, string | undefined>) {
+  const next: Record<string, string> = {}
+  for (const [key, value] of Object.entries(route.query)) {
+    if (typeof value === 'string' && value) next[key] = value
+  }
+  for (const [key, value] of Object.entries(patch)) {
+    if (value) next[key] = value
+    else delete next[key]
+  }
+  void router.replace({ query: next })
+}
+
+const queryText = computed(() => normalizeOptionalQuery(route.query.q) ?? '')
+const selectedCategory = computed(() => normalizeOptionalQuery(route.query.category))
+const page = computed(() => parsePageQuery(route.query.page, 1))
+const selectedId = computed(() => normalizeOptionalQuery(route.query.target) ?? '')
+
+const resourceQueryText = computed(() => normalizeOptionalQuery(route.query.mq) ?? '')
+const selectedResourceType = computed(() => normalizeOptionalQuery(route.query.mtype))
+const resourcePage = computed(() => parsePageQuery(route.query.mpage, 1))
+
+watch(
+  open,
+  (isOpen) => {
+    if (isOpen) {
+      tab.value = selectedId.value ? 'crafting' : props.initialTab
+      return
+    }
+    if (normalizeOptionalQuery(route.query.target)) {
+      updateQuery({ target: undefined })
+    }
+  },
+  { immediate: true },
+)
+
+const searchInput = ref(queryText.value)
+let searchTimer: number | undefined
+
+watch(queryText, (value) => {
+  if (value !== searchInput.value.trim()) searchInput.value = value
+})
+
+watch(searchInput, (value) => {
+  if (searchTimer !== undefined) window.clearTimeout(searchTimer)
+  searchTimer = window.setTimeout(() => {
+    const next = value.trim()
+    if (next !== queryText.value) {
+      updateQuery({ q: next || undefined, page: undefined, target: undefined })
+    }
+  }, 250)
+})
+
+function setCategory(category: string) {
+  updateQuery({
+    category: category === 'all' ? undefined : category,
+    page: undefined,
+    target: undefined,
+  })
+}
+
+function setPage(next: number) {
+  updateQuery({ page: next > 1 ? String(next) : undefined, target: undefined })
+}
+
+const {
+  data: targetsData,
+  isPending: targetsPending,
+  isError: targetsError,
+  refetch: refetchTargets,
+} = useQuery({
+  queryKey: computed(() =>
+    craftingTargetsQueryKey(apiLang.value, {
+      q: queryText.value || undefined,
+      category: selectedCategory.value ?? undefined,
+      page: page.value,
+    }),
+  ),
+  queryFn: () =>
+    fetchCraftingTargets(apiLang.value, {
+      q: queryText.value || undefined,
+      category: selectedCategory.value ?? undefined,
+      page: page.value,
+    }),
+  enabled: computed(() => open.value),
+  staleTime: 5 * 60_000,
+  placeholderData: keepPreviousData,
+  retry: 1,
+})
+
+watch(
+  () => targetsData.value,
+  (value) => {
+    if (value && page.value > value.totalPages) {
+      updateQuery({
+        page: value.totalPages > 1 ? String(value.totalPages) : undefined,
+      })
+    }
+  },
+)
+
+const {
+  data: detailData,
+  isPending: detailPending,
+  isError: detailIsError,
+  error: detailError,
+  refetch: refetchDetail,
+} = useQuery({
+  queryKey: computed(() => craftingTargetQueryKey(apiLang.value, selectedId.value)),
+  queryFn: () => fetchCraftingTarget(apiLang.value, selectedId.value),
+  enabled: computed(() => open.value && Boolean(selectedId.value)),
+  staleTime: 5 * 60_000,
+  retry: 1,
+})
+
+const detail = computed<CraftingTargetDetailDto | null>(() => detailData.value ?? null)
+const detailNotFound = computed(() => getHttpStatus(detailError.value) === 404)
+const treeRows = computed(() => (detail.value ? flattenCraftingTree(detail.value.tree) : []))
+const showTree = ref(false)
+
+watch(selectedId, () => {
+  showTree.value = false
+})
+
+function openTarget(id: string) {
+  if (searchTimer !== undefined) {
+    window.clearTimeout(searchTimer)
+    searchTimer = undefined
+  }
+  const pending = searchInput.value.trim()
+  if (pending !== queryText.value) {
+    updateQuery({ q: pending || undefined, page: undefined, target: id })
+    return
+  }
+  updateQuery({ target: id })
+}
+
+function closeTarget() {
+  updateQuery({ target: undefined })
+}
+
+const categoryOptions = computed(() => {
+  const categories = targetsData.value?.categories ?? []
+  const total = categories.reduce((sum, category) => sum + category.count, 0)
+  return [
+    { key: 'all', label: t('crafting.calculator.categoryAll'), count: total },
+    ...categories.map((category) => ({
+      key: category.key,
+      label: category.name,
+      count: category.count,
+    })),
+  ]
+})
+
+const planGoals = computed<Array<{ targetId: string; status: CraftingGoalStatus }>>(() => {
+  if (user.value) {
+    return (serverGoals.value?.goals ?? []).map((goal) => ({
+      targetId: goal.targetId,
+      status: goal.status,
+    }))
+  }
+  return guestCrafting.state.value.goals.map((goal) => ({
+    targetId: goal.targetId,
+    status: goal.status,
+  }))
+})
+
+const planMaterials = computed(() => {
+  if (user.value) return serverMaterials.value?.materials ?? []
+  return guestMaterials.state.value.materials
+})
+
+const resourceIdsInPlan = computed(
+  () => new Set(planMaterials.value.map((item) => item.resourceId)),
+)
+
+const currentTargetInPlan = computed(() => {
+  const targetId = detail.value?.target.id
+  if (!targetId) return false
+  return planGoals.value.some((goal) => goal.targetId === targetId)
+})
+
+const addingTargetId = ref<string | null>(null)
+
+async function handleAddTarget() {
+  const target = detail.value?.target
+  if (!target || addingTargetId.value) return
+  if (currentTargetInPlan.value) {
+    toast.add({
+      title: t('crafting.calculator.addExisting'),
+      color: 'info',
+      icon: 'i-lucide-info',
+    })
+    return
+  }
+  if (!canAddCraftingGoal(planGoals.value, target.id)) {
+    toast.add({
+      title: t('crafting.calculator.addLimit', { max: MAX_ACTIVE_CRAFTING_GOALS }),
+      color: 'warning',
+      icon: 'i-lucide-triangle-alert',
+    })
+    return
+  }
+  if (user.value) {
+    addingTargetId.value = target.id
+    try {
+      const result = await createCraftingGoal(apiLang.value, {
+        targetId: target.id,
+        quantity: 1,
+      })
+      queryClient.setQueryData<CraftingGoalsDto>(serverGoalsKey.value, (old) => {
+        if (!old) return old
+        return {
+          ...old,
+          goals: [...old.goals.filter((goal) => goal.id !== result.goal.id), result.goal],
+        }
+      })
+      await queryClient.invalidateQueries({ queryKey: ['crafting', 'goals'] })
+      toast.add({
+        title: t('crafting.calculator.addSuccess'),
+        color: 'success',
+        icon: 'i-lucide-circle-check',
+      })
+    } catch {
+      toast.add({
+        title: t('crafting.calculator.addFailed'),
+        color: 'error',
+        icon: 'i-lucide-circle-alert',
+      })
+    } finally {
+      addingTargetId.value = null
+    }
+    return
+  }
+  guestCrafting.replace(
+    addGuestCraftingGoal(guestCrafting.state.value, guestGoalInputFromTarget(target)),
+  )
+  toast.add({
+    title: t('crafting.calculator.addSuccess'),
+    color: 'success',
+    icon: 'i-lucide-circle-check',
+  })
+}
+
+const materialSearchInput = ref(resourceQueryText.value)
+let materialSearchTimer: number | undefined
+
+watch(resourceQueryText, (value) => {
+  if (value !== materialSearchInput.value.trim()) materialSearchInput.value = value
+})
+
+watch(materialSearchInput, (value) => {
+  if (materialSearchTimer !== undefined) window.clearTimeout(materialSearchTimer)
+  materialSearchTimer = window.setTimeout(() => {
+    const next = value.trim()
+    if (next !== resourceQueryText.value) {
+      updateQuery({ mq: next || undefined, mpage: undefined })
+    }
+  }, 250)
+})
+
+function setResourceType(type: string) {
+  updateQuery({ mtype: type === 'all' ? undefined : type, mpage: undefined })
+}
+
+function setResourcePage(next: number) {
+  updateQuery({ mpage: next > 1 ? String(next) : undefined })
+}
+
+const {
+  data: resourcesData,
+  isPending: resourcesPending,
+  isError: resourcesError,
+  refetch: refetchResources,
+} = useQuery({
+  queryKey: computed(() =>
+    materialOptionsQueryKey(apiLang.value, {
+      q: resourceQueryText.value || undefined,
+      type: selectedResourceType.value ?? undefined,
+      page: resourcePage.value,
+    }),
+  ),
+  queryFn: () =>
+    fetchMaterialOptions(apiLang.value, {
+      q: resourceQueryText.value || undefined,
+      type: selectedResourceType.value ?? undefined,
+      page: resourcePage.value,
+    }),
+  enabled: computed(() => open.value && tab.value === 'material'),
+  staleTime: 5 * 60_000,
+  placeholderData: keepPreviousData,
+  retry: 1,
+})
+
+watch(
+  () => resourcesData.value,
+  (value) => {
+    if (value && resourcePage.value > value.totalPages) {
+      updateQuery({
+        mpage: value.totalPages > 1 ? String(value.totalPages) : undefined,
+      })
+    }
+  },
+)
+
+const resourceTypeOptions = computed(() => {
+  const types = resourcesData.value?.types ?? []
+  const total = types.reduce((sum, item) => sum + item.count, 0)
+  return [
+    { key: 'all', label: t('planning.addDialog.materialTypeAll'), count: total },
+    ...types.map((item) => ({ key: item.key, label: item.name, count: item.count })),
+  ]
+})
+
+const addingResourceId = ref<string | null>(null)
+
+async function handleAddMaterial(resource: MaterialOption) {
+  if (addingResourceId.value) return
+  if (resourceIdsInPlan.value.has(resource.id)) {
+    toast.add({
+      title: t('planning.materials.addExisting'),
+      color: 'info',
+      icon: 'i-lucide-info',
+    })
+    return
+  }
+  if (user.value) {
+    addingResourceId.value = resource.id
+    try {
+      const result = await createMaterialGoal(apiLang.value, {
+        resourceId: resource.id,
+        quantity: 1,
+      })
+      queryClient.setQueryData<MaterialGoalsDto>(serverMaterialsKey.value, (old) => {
+        if (!old) return old
+        return {
+          ...old,
+          materials: [
+            ...old.materials.filter((item) => item.id !== result.material.id),
+            result.material,
+          ],
+        }
+      })
+      await queryClient.invalidateQueries({ queryKey: ['planning', 'materials'] })
+      toast.add({
+        title: t('planning.materials.addSuccess'),
+        color: 'success',
+        icon: 'i-lucide-circle-check',
+      })
+    } catch {
+      toast.add({
+        title: t('planning.materials.addFailed'),
+        color: 'error',
+        icon: 'i-lucide-circle-alert',
+      })
+    } finally {
+      addingResourceId.value = null
+    }
+    return
+  }
+  guestMaterials.replace(
+    addGuestMaterialGoal(guestMaterials.state.value, {
+      resourceId: resource.id,
+      uniqueName: resource.uniqueName,
+      nameEn: resource.nameEn,
+      nameZh: resource.nameZh,
+      typeNameEn: resource.typeNameEn,
+      typeNameZh: resource.typeNameZh,
+      imageUrl: resource.imageUrl,
+      dropCount: resource.dropCount,
+      source: resource.source,
+    }),
+  )
+  toast.add({
+    title: t('planning.materials.addSuccess'),
+    color: 'success',
+    icon: 'i-lucide-circle-check',
+  })
+}
+
+const durationUnits = computed(() => ({
+  d: t('worldstate.units.d'),
+  h: t('worldstate.units.h'),
+  m: t('worldstate.units.m'),
+  s: t('worldstate.units.s'),
+}))
+
+function formatNumber(value: number): string {
+  return new Intl.NumberFormat(locale.value).format(value)
+}
+
+function formatBuildTime(totalSeconds: number): string {
+  return formatBuildSeconds(totalSeconds, durationUnits.value)
+}
+
+function warningLabel(warning: CraftingNotice): string {
+  return t(`crafting.warnings.${warning.code}`, {
+    name: warning.name,
+    count: formatNumber(warning.count),
+  })
+}
+</script>
+
+<template>
+  <UModal
+    v-model:open="open"
+    :title="t('planning.addDialog.title')"
+    :description="t('planning.addDialog.description')"
+    :fullscreen="isMobile"
+    :ui="{ content: 'sm:max-w-5xl' }"
+  >
+    <template #body>
+      <div
+        class="space-y-4 overflow-y-auto pr-1"
+        :class="isMobile ? 'max-h-[calc(100dvh-8rem)]' : 'max-h-[72vh]'"
+        data-testid="planning-add-dialog"
+      >
+        <div class="flex flex-wrap items-center gap-1.5" role="tablist">
+          <UButton
+            size="sm"
+            :variant="tab === 'crafting' ? 'solid' : 'outline'"
+            :color="tab === 'crafting' ? 'primary' : 'neutral'"
+            :aria-selected="tab === 'crafting'"
+            icon="i-lucide-hammer"
+            data-testid="planning-add-tab-crafting"
+            @click="tab = 'crafting'"
+          >
+            {{ t('planning.addDialog.tabs.crafting') }}
+          </UButton>
+          <UButton
+            size="sm"
+            :variant="tab === 'material' ? 'solid' : 'outline'"
+            :color="tab === 'material' ? 'primary' : 'neutral'"
+            :aria-selected="tab === 'material'"
+            icon="i-lucide-boxes"
+            data-testid="planning-add-tab-material"
+            @click="tab = 'material'"
+          >
+            {{ t('planning.addDialog.tabs.material') }}
+          </UButton>
+        </div>
+
+        <div v-if="tab === 'crafting'" class="space-y-4">
+          <div class="w-full sm:max-w-md">
+            <label for="planning-crafting-search" class="mb-1 block text-xs font-medium text-muted">
+              {{ t('crafting.calculator.searchLabel') }}
+            </label>
+            <UInput
+              id="planning-crafting-search"
+              v-model="searchInput"
+              :placeholder="t('crafting.calculator.searchPlaceholder')"
+              icon="i-lucide-search"
+              class="w-full"
+              size="lg"
+              autocomplete="off"
+              data-testid="crafting-search"
+            />
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5" role="group">
+            <UButton
+              v-for="option in categoryOptions"
+              :key="option.key"
+              size="sm"
+              :variant="(selectedCategory ?? 'all') === option.key ? 'solid' : 'outline'"
+              :color="(selectedCategory ?? 'all') === option.key ? 'primary' : 'neutral'"
+              :aria-pressed="(selectedCategory ?? 'all') === option.key"
+              :data-testid="`crafting-category-${option.key}`"
+              @click="setCategory(option.key)"
+            >
+              {{ option.label }}
+              <span class="ml-1 text-[11px] opacity-70">{{ option.count }}</span>
+            </UButton>
+          </div>
+
+          <div v-if="selectedId" class="scroll-mt-20" data-testid="crafting-target-detail">
+            <UCard>
+              <template #header>
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                  <div class="flex min-w-0 items-start gap-3">
+                    <CatalogImage
+                      v-if="detail"
+                      :src="detail.target.imageUrl"
+                      :alt="detail.target.name"
+                      class="size-14 shrink-0"
+                      icon="i-lucide-hammer"
+                    />
+                    <div v-if="detail" class="min-w-0 space-y-1">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <h3 class="text-xl font-semibold text-highlighted" data-testid="crafting-detail-name">
+                          {{ detail.target.name }}
+                        </h3>
+                        <UBadge color="primary" variant="soft" size="sm">
+                          {{ detail.target.categoryName }}
+                        </UBadge>
+                        <UBadge color="neutral" variant="soft" size="sm">
+                          {{ detail.target.typeName }}
+                        </UBadge>
+                        <UBadge v-if="detail.target.isPrime" color="warning" variant="soft" size="sm">
+                          {{ t('crafting.calculator.primeBadge') }}
+                        </UBadge>
+                      </div>
+                      <p v-if="detail.target.nameEn && detail.target.nameEn !== detail.target.name" class="text-xs text-muted">
+                        {{ detail.target.nameEn }}
+                      </p>
+                    </div>
+                    <div v-else class="text-sm font-medium text-muted">
+                      {{ t('planning.addDialog.tabs.crafting') }}
+                    </div>
+                  </div>
+                  <div class="flex shrink-0 flex-wrap items-center gap-1.5">
+                    <UButton
+                      v-if="detail && detail.tree.entity"
+                      :to="entityLinkTarget(detail.tree.entity)"
+                      variant="outline"
+                      color="neutral"
+                      size="sm"
+                      icon="i-lucide-external-link"
+                    >
+                      {{
+                        detail.tree.entity.kind === 'resource'
+                          ? t('crafting.calculator.openResourceDetail')
+                          : t('crafting.calculator.openItemDetail')
+                      }}
+                    </UButton>
+                    <UButton
+                      v-if="detail"
+                      :variant="currentTargetInPlan ? 'outline' : 'solid'"
+                      :color="currentTargetInPlan ? 'neutral' : 'primary'"
+                      size="sm"
+                      :icon="currentTargetInPlan ? 'i-lucide-check' : 'i-lucide-list-plus'"
+                      :loading="addingTargetId === detail.target.id"
+                      :disabled="currentTargetInPlan || addingTargetId !== null"
+                      data-testid="crafting-add-target"
+                      @click="handleAddTarget"
+                    >
+                      {{
+                        currentTargetInPlan
+                          ? t('crafting.calculator.addedToPlan')
+                          : addingTargetId === detail.target.id
+                            ? t('crafting.calculator.adding')
+                            : t('crafting.calculator.addToPlan')
+                      }}
+                    </UButton>
+                    <UButton
+                      variant="ghost"
+                      color="neutral"
+                      size="sm"
+                      icon="i-lucide-x"
+                      :aria-label="t('crafting.calculator.closeDetail')"
+                      data-testid="crafting-detail-close"
+                      @click="closeTarget()"
+                    >
+                      {{ t('crafting.calculator.closeDetail') }}
+                    </UButton>
+                  </div>
+                </div>
+              </template>
+
+              <div v-if="detailPending && !detail" class="space-y-3" data-testid="crafting-detail-loading">
+                <p class="text-sm text-muted">{{ t('crafting.calculator.loadingDetail') }}</p>
+                <div class="h-24 animate-pulse rounded-xl bg-elevated" />
+                <div class="h-40 animate-pulse rounded-xl bg-elevated" />
+              </div>
+
+              <div v-else-if="detailIsError && !detail" class="space-y-4" data-testid="crafting-detail-error">
+                <UAlert
+                  color="error"
+                  variant="subtle"
+                  icon="i-lucide-circle-alert"
+                  :title="
+                    detailNotFound
+                      ? t('crafting.calculator.targetNotFound')
+                      : t('crafting.calculator.detailLoadFailedTitle')
+                  "
+                  :description="
+                    detailNotFound ? '' : t('crafting.calculator.detailLoadFailedDescription')
+                  "
+                />
+                <UButton
+                  v-if="!detailNotFound"
+                  variant="outline"
+                  color="neutral"
+                  size="sm"
+                  @click="refetchDetail()"
+                >
+                  {{ t('common.retry') }}
+                </UButton>
+              </div>
+
+              <div v-else-if="detail" class="space-y-6">
+                <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <div class="rounded-xl border border-default bg-elevated/30 p-3">
+                    <div class="flex items-center gap-1.5 text-xs font-medium text-muted">
+                      <UIcon name="i-lucide-coins" class="size-4 text-primary" />
+                      {{ t('crafting.calculator.summaryCredits') }}
+                    </div>
+                    <p class="mt-1.5 text-lg font-semibold tabular-nums text-highlighted" data-testid="crafting-detail-credits">
+                      {{ formatNumber(detail.plan.credits) }}
+                    </p>
+                  </div>
+                  <div class="rounded-xl border border-default bg-elevated/30 p-3">
+                    <div class="flex items-center gap-1.5 text-xs font-medium text-muted">
+                      <UIcon name="i-lucide-clock" class="size-4 text-info" />
+                      {{ t('crafting.calculator.summarySerial') }}
+                    </div>
+                    <p class="mt-1.5 text-lg font-semibold tabular-nums text-highlighted" data-testid="crafting-detail-serial">
+                      {{ formatBuildTime(detail.plan.buildTime) }}
+                    </p>
+                  </div>
+                  <div class="rounded-xl border border-default bg-elevated/30 p-3">
+                    <div class="flex items-center gap-1.5 text-xs font-medium text-muted">
+                      <UIcon name="i-lucide-timer" class="size-4 text-success" />
+                      {{ t('crafting.calculator.summaryParallel') }}
+                    </div>
+                    <p class="mt-1.5 text-lg font-semibold tabular-nums text-highlighted" data-testid="crafting-detail-parallel">
+                      {{ formatBuildTime(detail.plan.parallelBuildTime) }}
+                    </p>
+                  </div>
+                  <div class="rounded-xl border border-default bg-elevated/30 p-3">
+                    <div class="flex items-center gap-1.5 text-xs font-medium text-muted">
+                      <UIcon name="i-lucide-boxes" class="size-4 text-warning" />
+                      {{ t('crafting.calculator.summaryMaterials') }}
+                    </div>
+                    <p class="mt-1.5 text-lg font-semibold tabular-nums text-highlighted" data-testid="crafting-detail-material-count">
+                      {{ formatNumber(detail.plan.materials.length) }}
+                    </p>
+                  </div>
+                </div>
+                <p class="text-xs text-muted">{{ t('crafting.calculator.summaryHint') }}</p>
+
+                <section v-if="detail.plan.warnings.length" class="space-y-2" data-testid="crafting-detail-warnings">
+                  <h4 class="text-sm font-semibold text-highlighted">
+                    {{ t('crafting.calculator.warningsTitle') }}
+                  </h4>
+                  <UAlert
+                    v-for="warning in detail.plan.warnings"
+                    :key="`${warning.code}-${warning.uniqueName}`"
+                    color="warning"
+                    variant="subtle"
+                    icon="i-lucide-triangle-alert"
+                    :title="warningLabel(warning)"
+                    :data-testid="`crafting-warning-${warning.code}`"
+                  />
+                </section>
+
+                <section>
+                  <h4 class="text-sm font-semibold text-highlighted">
+                    {{ t('crafting.calculator.materialsTitle', { count: detail.plan.materials.length }) }}
+                  </h4>
+                  <p v-if="detail.plan.materials.length === 0" class="mt-2 text-sm text-muted">
+                    {{ t('crafting.calculator.materialsEmpty') }}
+                  </p>
+                  <ul v-else class="mt-2 space-y-2" data-testid="crafting-materials">
+                    <li
+                      v-for="material in detail.plan.materials"
+                      :key="material.uniqueName"
+                      class="rounded-xl border border-default px-3 py-2.5"
+                      :data-testid="`crafting-material-${material.uniqueName}`"
+                    >
+                      <div class="flex flex-wrap items-center gap-3">
+                        <CatalogImage
+                          :src="material.imageUrl"
+                          :alt="material.name"
+                          class="size-10 shrink-0"
+                          icon="i-lucide-box"
+                        />
+                        <div class="min-w-0 flex-1">
+                          <div class="flex flex-wrap items-center gap-1.5">
+                            <RouterLink
+                              v-if="material.entity"
+                              :to="entityLinkTarget(material.entity)"
+                              class="break-words text-sm font-medium text-highlighted hover:text-primary hover:underline"
+                            >
+                              {{ material.name }}
+                            </RouterLink>
+                            <span v-else class="break-words text-sm font-medium text-highlighted">
+                              {{ material.name }}
+                            </span>
+                            <UBadge color="neutral" variant="soft" size="sm">
+                              {{ t(`crafting.kinds.${material.kind}`) }}
+                            </UBadge>
+                            <UBadge v-if="material.isPrime" color="warning" variant="soft" size="sm">
+                              {{ t('crafting.calculator.primeBadge') }}
+                            </UBadge>
+                          </div>
+                          <div
+                            v-if="material.drops.length"
+                            class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted"
+                            data-testid="crafting-material-drops"
+                          >
+                            <span>{{ t('crafting.calculator.materialDrops') }}:</span>
+                            <span
+                              v-for="drop in material.drops.slice(0, 3)"
+                              :key="drop.place"
+                              class="rounded bg-elevated px-1.5 py-0.5"
+                            >
+                              {{ drop.place }} {{ formatDropChance(drop.chance) }}
+                            </span>
+                          </div>
+                          <p v-else class="mt-1 text-xs text-muted">
+                            {{ t('crafting.calculator.materialNoDrops') }}
+                          </p>
+                        </div>
+                        <div class="flex shrink-0 items-center gap-2">
+                          <span class="font-mono text-sm font-semibold tabular-nums text-highlighted">
+                            ×{{ formatNumber(material.count) }}
+                          </span>
+                          <UButton
+                            :to="{ name: 'drops', query: { q: material.name } }"
+                            variant="ghost"
+                            color="primary"
+                            size="xs"
+                            icon="i-lucide-search"
+                            :data-testid="`crafting-material-drops-link-${material.uniqueName}`"
+                          >
+                            {{ t('crafting.calculator.openDrops') }}
+                          </UButton>
+                        </div>
+                      </div>
+                    </li>
+                  </ul>
+                </section>
+
+                <div>
+                  <UButton
+                    variant="outline"
+                    color="neutral"
+                    size="sm"
+                    :icon="showTree ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
+                    data-testid="crafting-tree-toggle"
+                    @click="showTree = !showTree"
+                  >
+                    {{
+                      showTree
+                        ? t('crafting.calculator.treeToggleHide')
+                        : t('crafting.calculator.treeToggleShow')
+                    }}
+                  </UButton>
+                  <div
+                    v-if="showTree"
+                    class="mt-3 rounded-xl border border-default p-3"
+                    data-testid="crafting-tree"
+                  >
+                    <h4 class="text-sm font-semibold text-highlighted">
+                      {{ t('crafting.calculator.treeTitle') }}
+                    </h4>
+                    <ul class="mt-3 space-y-1.5">
+                      <li
+                        v-for="(row, index) in treeRows"
+                        :key="`${index}-${row.node.uniqueName}`"
+                        class="rounded-lg border border-default/70 px-2.5 py-2"
+                        :style="{ marginLeft: `${Math.min(row.depth, 5) * 14}px` }"
+                        :data-testid="`crafting-tree-node-${row.node.uniqueName}`"
+                      >
+                        <div class="flex flex-wrap items-center gap-2">
+                          <CatalogImage
+                            :src="row.node.imageUrl"
+                            :alt="row.node.name"
+                            class="size-8 shrink-0"
+                            icon="i-lucide-box"
+                          />
+                          <span
+                            class="min-w-0 flex-1 break-words text-sm"
+                            :class="row.depth === 0 ? 'font-semibold text-highlighted' : 'text-toned'"
+                          >
+                            {{ row.node.name }}
+                          </span>
+                          <UBadge v-if="row.node.isPrime" color="warning" variant="soft" size="sm">
+                            {{ t('crafting.calculator.primeBadge') }}
+                          </UBadge>
+                          <span class="font-mono text-xs tabular-nums text-highlighted">
+                            ×{{ formatNumber(row.node.count) }}
+                          </span>
+                        </div>
+                        <div
+                          v-if="row.node.recipe"
+                          class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 pl-10 text-xs text-muted"
+                        >
+                          <span>
+                            {{
+                              t('crafting.calculator.treeCredits', {
+                                count: formatNumber(row.node.recipe.credits),
+                              })
+                            }}
+                          </span>
+                          <span>
+                            {{
+                              t('crafting.calculator.treeTime', {
+                                time: formatBuildTime(row.node.recipe.buildTime),
+                              })
+                            }}
+                          </span>
+                        </div>
+                        <div v-else class="mt-1 pl-10 text-xs text-muted">
+                          {{ t(`crafting.kinds.${row.node.kind}`) }}
+                        </div>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </UCard>
+          </div>
+
+          <UCard>
+            <div v-if="targetsPending && !targetsData" class="space-y-3" data-testid="crafting-targets-loading">
+              <p class="text-sm text-muted">{{ t('crafting.calculator.loading') }}</p>
+              <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div v-for="index in 9" :key="index" class="h-20 animate-pulse rounded-xl bg-elevated" />
+              </div>
+            </div>
+
+            <div v-else-if="targetsError && !targetsData" class="space-y-4" data-testid="crafting-targets-error">
+              <UAlert
+                color="error"
+                variant="subtle"
+                icon="i-lucide-circle-alert"
+                :title="t('crafting.calculator.loadFailedTitle')"
+                :description="t('crafting.calculator.loadFailedDescription')"
+              />
+              <UButton variant="outline" color="neutral" @click="refetchTargets()">
+                {{ t('common.retry') }}
+              </UButton>
+            </div>
+
+            <template v-else-if="targetsData">
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
+                <span class="font-medium text-highlighted" data-testid="crafting-targets-total">
+                  {{ t('crafting.calculator.resultCount', { total: targetsData.total }) }}
+                </span>
+              </div>
+
+              <div
+                v-if="targetsData.targets.length === 0"
+                class="mt-4 rounded-xl border border-dashed border-default p-6 text-center"
+                data-testid="crafting-targets-empty"
+              >
+                <p class="font-medium text-highlighted">{{ t('crafting.calculator.emptyTitle') }}</p>
+                <p class="mt-1 text-sm text-muted">{{ t('crafting.calculator.emptyDescription') }}</p>
+              </div>
+
+              <div v-else class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <button
+                  v-for="target in targetsData.targets"
+                  :key="target.id"
+                  type="button"
+                  class="flex items-start gap-3 rounded-xl border p-3 text-left transition-colors"
+                  :class="
+                    selectedId === target.id
+                      ? 'border-primary bg-primary/5'
+                      : 'border-default hover:border-primary/50'
+                  "
+                  :aria-pressed="selectedId === target.id"
+                  :data-testid="`crafting-target-card-${target.id}`"
+                  @click="openTarget(target.id)"
+                >
+                  <CatalogImage
+                    :src="target.imageUrl"
+                    :alt="target.name"
+                    class="size-14 shrink-0"
+                    icon="i-lucide-hammer"
+                  />
+                  <span class="min-w-0 flex-1 space-y-1.5">
+                    <span class="flex flex-wrap items-center gap-1.5">
+                      <span class="break-words text-sm font-medium leading-5 text-highlighted">
+                        {{ target.name }}
+                      </span>
+                      <UBadge v-if="target.isPrime" color="warning" variant="soft" size="sm">
+                        {{ t('crafting.calculator.primeBadge') }}
+                      </UBadge>
+                      <UBadge v-if="planGoals.some((goal) => goal.targetId === target.id)" color="success" variant="soft" size="sm">
+                        {{ t('crafting.calculator.addedToPlan') }}
+                      </UBadge>
+                    </span>
+                    <span class="flex flex-wrap items-center gap-1 text-xs text-muted">
+                      <UBadge color="neutral" variant="soft" size="sm">{{ target.categoryName }}</UBadge>
+                      <UBadge color="neutral" variant="soft" size="sm">{{ target.typeName }}</UBadge>
+                      <span>{{ t('crafting.calculator.cardCredits', { count: formatNumber(target.credits) }) }}</span>
+                      <span>{{ formatBuildTime(target.buildTime) }}</span>
+                    </span>
+                  </span>
+                </button>
+              </div>
+
+              <DatabasePagination
+                v-if="targetsData.targets.length > 0"
+                class="mt-4"
+                :page="page"
+                :total-pages="targetsData.totalPages"
+                @update:page="setPage"
+              />
+            </template>
+          </UCard>
+        </div>
+
+        <div v-else class="space-y-4" data-testid="planning-add-material-panel">
+          <div class="w-full sm:max-w-md">
+            <label for="planning-material-search" class="mb-1 block text-xs font-medium text-muted">
+              {{ t('planning.addDialog.materialSearchLabel') }}
+            </label>
+            <UInput
+              id="planning-material-search"
+              v-model="materialSearchInput"
+              :placeholder="t('planning.addDialog.materialSearchPlaceholder')"
+              icon="i-lucide-search"
+              class="w-full"
+              size="lg"
+              autocomplete="off"
+              data-testid="planning-material-search"
+            />
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5" role="group">
+            <UButton
+              v-for="option in resourceTypeOptions"
+              :key="option.key"
+              size="sm"
+              :variant="(selectedResourceType ?? 'all') === option.key ? 'solid' : 'outline'"
+              :color="(selectedResourceType ?? 'all') === option.key ? 'primary' : 'neutral'"
+              :aria-pressed="(selectedResourceType ?? 'all') === option.key"
+              :data-testid="`planning-material-type-${option.key}`"
+              @click="setResourceType(option.key)"
+            >
+              {{ option.label }}
+              <span class="ml-1 text-[11px] opacity-70">{{ option.count }}</span>
+            </UButton>
+          </div>
+
+          <UCard>
+            <div v-if="resourcesPending && !resourcesData" class="space-y-3" data-testid="planning-materials-loading">
+              <p class="text-sm text-muted">{{ t('planning.addDialog.materialLoading') }}</p>
+              <div class="grid gap-3 sm:grid-cols-2">
+                <div v-for="index in 6" :key="index" class="h-16 animate-pulse rounded-xl bg-elevated" />
+              </div>
+            </div>
+
+            <div v-else-if="resourcesError && !resourcesData" class="space-y-4" data-testid="planning-materials-error">
+              <UAlert
+                color="error"
+                variant="subtle"
+                icon="i-lucide-circle-alert"
+                :title="t('planning.addDialog.materialLoadFailedTitle')"
+                :description="t('planning.addDialog.materialLoadFailedDescription')"
+              />
+              <UButton variant="outline" color="neutral" @click="refetchResources()">
+                {{ t('common.retry') }}
+              </UButton>
+            </div>
+
+            <template v-else-if="resourcesData">
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
+                <span class="font-medium text-highlighted" data-testid="planning-materials-total">
+                  {{ t('planning.addDialog.materialResultCount', { total: resourcesData.total }) }}
+                </span>
+              </div>
+
+              <div
+                v-if="resourcesData.items.length === 0"
+                class="mt-4 rounded-xl border border-dashed border-default p-6 text-center"
+                data-testid="planning-materials-empty"
+              >
+                <p class="font-medium text-highlighted">{{ t('planning.addDialog.materialEmptyTitle') }}</p>
+                <p class="mt-1 text-sm text-muted">{{ t('planning.addDialog.materialEmptyDescription') }}</p>
+              </div>
+
+              <ul v-else class="mt-4 grid gap-3 sm:grid-cols-2">
+                <li
+                  v-for="resource in resourcesData.items"
+                  :key="resource.id"
+                  class="flex items-center gap-3 rounded-xl border border-default p-3"
+                  :data-testid="`planning-material-card-${resource.id}`"
+                >
+                  <CatalogImage
+                    :src="resource.imageUrl"
+                    :alt="resource.name"
+                    class="size-12 shrink-0"
+                    icon="i-lucide-boxes"
+                  />
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="break-words text-sm font-medium leading-5 text-highlighted">
+                        {{ resource.name }}
+                      </span>
+                      <UBadge color="neutral" variant="soft" size="sm">
+                        {{ resource.typeName }}
+                      </UBadge>
+                    </div>
+                    <p class="text-xs text-muted">
+                      {{
+                        resource.dropCount > 0
+                          ? t('planning.materials.dropCount', { count: resource.dropCount })
+                          : t('crafting.calculator.materialNoDrops')
+                      }}
+                    </p>
+                  </div>
+                  <UButton
+                    size="xs"
+                    :variant="resourceIdsInPlan.has(resource.id) ? 'outline' : 'solid'"
+                    :color="resourceIdsInPlan.has(resource.id) ? 'neutral' : 'primary'"
+                    :icon="resourceIdsInPlan.has(resource.id) ? 'i-lucide-check' : 'i-lucide-list-plus'"
+                    :loading="addingResourceId === resource.id"
+                    :disabled="resourceIdsInPlan.has(resource.id) || addingResourceId !== null"
+                    :data-testid="`planning-add-material-${resource.id}`"
+                    @click="handleAddMaterial(resource)"
+                  >
+                    {{
+                      resourceIdsInPlan.has(resource.id)
+                        ? t('planning.addDialog.addedMaterial')
+                        : addingResourceId === resource.id
+                          ? t('planning.addDialog.addingMaterial')
+                          : t('planning.addDialog.addMaterial')
+                    }}
+                  </UButton>
+                </li>
+              </ul>
+
+              <DatabasePagination
+                v-if="resourcesData.items.length > 0"
+                class="mt-4"
+                :page="resourcePage"
+                :total-pages="resourcesData.totalPages"
+                @update:page="setResourcePage"
+              />
+            </template>
+          </UCard>
+        </div>
+      </div>
+    </template>
+  </UModal>
+</template>

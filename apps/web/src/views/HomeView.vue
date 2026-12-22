@@ -231,8 +231,7 @@ const moduleIcons: Record<string, string> = {
   database: 'i-lucide-database',
   riven: 'i-lucide-calculator',
   codex: 'i-lucide-book-open',
-  todo: 'i-lucide-list-checks',
-  crafting: 'i-lucide-hammer',
+  planning: 'i-lucide-list-checks',
   community: 'i-lucide-users',
   extras: 'i-lucide-sparkles',
 }
@@ -274,17 +273,10 @@ const modules = computed(() => [
     available: true,
   },
   {
-    id: 'todo',
-    icon: moduleIcons.todo,
-    title: t('home.modules.todo.title'),
-    description: t('home.modules.todo.description'),
-    available: true,
-  },
-  {
-    id: 'crafting',
-    icon: moduleIcons.crafting,
-    title: t('home.modules.crafting.title'),
-    description: t('home.modules.crafting.description'),
+    id: 'planning',
+    icon: moduleIcons.planning,
+    title: t('home.modules.planning.title'),
+    description: t('home.modules.planning.description'),
     available: true,
   },
   {

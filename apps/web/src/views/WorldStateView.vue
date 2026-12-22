@@ -963,13 +963,13 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <UButton
-          :to="{ name: 'todos' }"
+          :to="{ name: 'planning', query: { tab: 'todos' } }"
           variant="outline"
           color="neutral"
           size="sm"
           icon="i-lucide-list-checks"
         >
-          {{ t('nav.todos') }}
+          {{ t('nav.planning') }}
         </UButton>
         <UButton
           variant="outline"

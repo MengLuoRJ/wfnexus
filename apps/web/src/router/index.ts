@@ -100,14 +100,17 @@ const router = createRouter({
       component: () => import('@/views/DropsView.vue'),
     },
     {
+      path: '/planning',
+      name: 'planning',
+      component: () => import('@/views/PlanningView.vue'),
+    },
+    {
       path: '/todos',
-      name: 'todos',
-      component: () => import('@/views/TodosView.vue'),
+      redirect: (to) => ({ name: 'planning', query: { ...to.query, tab: 'todos' } }),
     },
     {
       path: '/crafting',
-      name: 'crafting',
-      component: () => import('@/views/CraftingView.vue'),
+      redirect: (to) => ({ name: 'planning', query: { ...to.query, tab: 'plan' } }),
     },
     {
       path: '/community',

@@ -16,8 +16,7 @@ export default {
     resources: 'Resources',
     drops: 'Drops',
     codex: 'Codex',
-    todos: 'Todos',
-    crafting: 'Crafting planner',
+    planning: 'Todo & Planner',
     community: 'Builds & guides',
     accountSettings: 'Account settings',
     menuLabel: 'Open navigation menu',
@@ -47,7 +46,7 @@ export default {
       codex: 'Codex',
       builds: 'Builds',
       guides: 'Guides',
-      crafting: 'Crafting planner',
+      planning: 'Todo & Planner',
       about: 'About us',
       privacy: 'Privacy policy',
       terms: 'Terms of use',
@@ -109,13 +108,9 @@ export default {
         description:
           'Pick a weapon, Riven shape and rank to see rollable stat ranges, including spliced stats and the full range table.',
       },
-      todo: {
-        title: 'Todo & planning',
-        description: 'Auto-summarized daily, weekly and limited system tasks, plus custom todos and guest local mode.',
-      },
-      crafting: {
-        title: 'Crafting planner',
-        description: 'Break down recipes, total materials and build time, and track personal goals with a crafting timer queue.',
+      planning: {
+        title: 'Todo & Planner',
+        description: 'Check off daily, weekly and limited tasks, and plan weapons, Warframes and materials to craft or farm.',
       },
       community: {
         title: 'Builds & guides',
@@ -1020,6 +1015,86 @@ export default {
       cardScansOfRequired: 'Scans {current}/{required}',
     },
   },
+  planning: {
+    title: 'Todo & Planner',
+    subtitle:
+      'Summarize daily, weekly and limited tasks, and manage crafting and material plans in one place.',
+    modeAccount: 'Synced to account',
+    modeGuest: 'Guest local mode',
+    tabs: {
+      todos: 'Todos',
+      plan: 'Plan',
+    },
+    sections: {
+      todosTitle: 'Todos',
+      todosDescription:
+        'Check off completed daily, weekly and limited tasks. Weekly tasks apply to this week and reset at the next weekly reset.',
+      planTitle: 'Plan',
+      planDescription:
+        'Track weapons or Warframes to craft and materials to farm, with automatic material and time totals.',
+    },
+    weekBadge: 'This week',
+    addButton: 'Add to plan',
+    guest: {
+      title: 'You are in guest local mode',
+      description:
+        'Todos and planning data are stored only in this browser. Sign in to merge them into your account and keep them across devices.',
+      login: 'Sign in to sync',
+    },
+    merge: {
+      title: 'Guest data found on this device',
+      description:
+        'Found {custom} custom todos, {system} system task records, {goals} crafting goals and {materials} material goals. Merge them to keep them in your account.',
+      mergeButton: 'Merge into account',
+      merging: 'Merging…',
+      later: 'Later',
+      success: 'Local data merged into your account.',
+      partialFailed:
+        'Some data could not be merged. Unmerged local data was kept — please try again later.',
+      failed: 'Merge failed. Please try again later. Your local data is kept.',
+    },
+    materials: {
+      title: 'Material goals',
+      description: 'Track materials to farm and their quantities, then check them off when done.',
+      add: 'Add material',
+      count: '{count} items',
+      completedCount: '{done} of {total} completed',
+      emptyTitle: 'No material goals yet',
+      emptyDescription:
+        'Click “Add material” to pick materials to farm from the resource database.',
+      loadFailed: 'Unable to load material goals. Please try again later.',
+      updateFailed: 'Could not update the material goal. Please try again later.',
+      deleteFailed: 'Could not remove the material goal. Please try again later.',
+      completedLabel: 'Mark material as farmed',
+      delete: 'Remove material goal',
+      openResource: 'Resource details',
+      dropCount: '{count} drop sources',
+      addSuccess: 'Added to material goals.',
+      addExisting: 'This material is already in your plan.',
+      addFailed: 'Could not add the material goal. Please try again later.',
+    },
+    addDialog: {
+      title: 'Add to plan',
+      description: 'Search craftable targets or materials and add them to your plan.',
+      tabs: {
+        crafting: 'Crafting targets',
+        material: 'Materials',
+      },
+      materialSearchLabel: 'Search materials',
+      materialSearchPlaceholder: 'Search resources or materials, e.g. Ferrite, Rubedo',
+      materialTypeAll: 'All',
+      materialResultCount: '{total} resources',
+      materialLoading: 'Loading resources…',
+      materialLoadFailedTitle: 'Unable to load resources',
+      materialLoadFailedDescription:
+        'Resource data is temporarily unavailable. Please try again later.',
+      materialEmptyTitle: 'No matching materials',
+      materialEmptyDescription: 'Try another keyword or type.',
+      addMaterial: 'Add to plan',
+      addedMaterial: 'In plan',
+      addingMaterial: 'Adding…',
+    },
+  },
   todos: {
     title: 'Todos & planning',
     subtitle:
@@ -1309,7 +1384,7 @@ export default {
     plan: {
       emptyTitle: 'Your plan is empty',
       emptyDescription:
-        'Open any target in the calculator above and choose “Add to plan” to start tracking.',
+        'Click “Add to plan”, search for a craftable target and add it to start tracking.',
       activeCount: '{count} active',
       totalCount: '{total} goals',
       summaryTitle: 'Materials & time summary',
@@ -1718,8 +1793,7 @@ export default {
       lore: 'Lore',
       quests: 'Quests',
     },
-    todosTitle: 'Todos & planning',
-    craftingTitle: 'Crafting planner',
+    planningTitle: 'Todo & Planner',
     communityTitle: 'Community',
     loginTitle: 'Sign in',
     registerTitle: 'Sign up',

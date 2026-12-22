@@ -148,9 +148,14 @@ export interface ModDetailDto {
 
 export interface ResourceSummary {
   id: string
+  uniqueName: string
   name: string
+  nameEn: string
+  nameZh: string
   type: string
   typeName: string
+  typeNameEn: string
+  typeNameZh: string
   imageUrl: string | null
   dropCount: number
 }
@@ -169,7 +174,6 @@ export interface ResourcesListDto {
 }
 
 export interface ResourceDetail extends ResourceSummary {
-  nameEn: string
   description: string
   tradable: boolean
   drops: DropEntry[]

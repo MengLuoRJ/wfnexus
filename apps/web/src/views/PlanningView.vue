@@ -1,0 +1,2068 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useHead } from '@unhead/vue'
+import { useQuery, useQueryClient } from '@tanstack/vue-query'
+import { useI18n } from 'vue-i18n'
+import { useToast } from '@nuxt/ui/composables'
+import { sessionQueryOptions } from '@/api/auth'
+import {
+  createCustomTodo,
+  deleteCustomTodo,
+  mergeTodos,
+  todosQueryKey,
+  updateCustomTodo,
+  upsertSystemTodo,
+  type TodoItem,
+  type TodosResponse,
+  type SystemTodoInput,
+} from '@/api/todos'
+import {
+  craftingGoalsQueryKey,
+  craftingPlanQueryKey,
+  deleteCraftingGoal,
+  fetchCraftingPlan,
+  mergeCraftingGoals,
+  updateCraftingGoal,
+  type CraftingGoalPatch,
+  type CraftingGoalStatus,
+  type CraftingGoalsDto,
+  type CraftingNotice,
+  type CraftingPlan,
+} from '@/api/crafting'
+import {
+  deleteMaterialGoal,
+  materialGoalsQueryKey,
+  mergeMaterialGoals,
+  updateMaterialGoal,
+  type MaterialGoalPatch,
+  type MaterialGoalsDto,
+  type MaterialSource,
+} from '@/api/planning'
+import { fetchWorldState, toWorldStateLang } from '@/api/worldstate'
+import CatalogImage from '@/components/CatalogImage.vue'
+import PlanningAddDialog from '@/components/PlanningAddDialog.vue'
+import { useGuestCrafting } from '@/composables/useGuestCrafting'
+import { useGuestMaterials } from '@/composables/useGuestMaterials'
+import { useGuestTodos } from '@/composables/useGuestTodos'
+import { useServerCrafting } from '@/composables/useServerCrafting'
+import { useServerMaterials } from '@/composables/useServerMaterials'
+import { useServerTodos } from '@/composables/useServerTodos'
+import {
+  activeCraftingGoals,
+  CRAFTING_GOAL_STATUSES,
+  deleteGuestCraftingGoal,
+  formatBuildSeconds,
+  guestCraftingGoalName,
+  guestCraftingGoalType,
+  hasGuestCrafting,
+  isCraftingGoalStatus,
+  toGuestCraftingMergePayload,
+  updateGuestCraftingGoal,
+  type GuestCraftingGoal,
+} from '@/lib/crafting'
+import { normalizeOptionalQuery } from '@/lib/database'
+import {
+  deleteGuestMaterialGoal,
+  guestMaterialGoalName,
+  guestMaterialGoalType,
+  hasGuestMaterials,
+  sortMaterialGoals,
+  toGuestMaterialMergePayload,
+  updateGuestMaterialGoal,
+} from '@/lib/planning'
+import {
+  addGuestCustomTodo,
+  buildSystemTasks,
+  deleteGuestCustomTodo,
+  groupSystemTasks,
+  hasGuestTodos,
+  sortCustomTodos,
+  taskToSystemTodoInput,
+  toGuestMergePayload,
+  updateGuestCustomTodo,
+  upsertGuestSystemTodo,
+  type SystemTask,
+  type TranslateFn,
+} from '@/lib/todos'
+import { computeClockOffset, formatDuration, remainingMs } from '@/lib/worldstate'
+import { usePreferencesStore } from '@/stores/preferences'
+
+interface GoalView {
+  id: string
+  targetId: string
+  name: string
+  typeName: string
+  imageUrl: string | null
+  isPrime: boolean
+  quantity: number
+  status: CraftingGoalStatus
+  startedAt: string | null
+  finishAt: string | null
+}
+
+interface MaterialGoalView {
+  id: string
+  resourceId: string
+  uniqueName: string
+  name: string
+  typeName: string
+  imageUrl: string | null
+  dropCount: number
+  source: MaterialSource
+  quantity: number
+  completed: boolean
+  createdAt: string
+}
+
+const { t, locale } = useI18n()
+const toast = useToast()
+const route = useRoute()
+const router = useRouter()
+const queryClient = useQueryClient()
+const preferences = usePreferencesStore()
+const apiLang = computed(() => toWorldStateLang(preferences.locale))
+
+useHead({ title: computed(() => t('meta.planningTitle')) })
+
+const { data: session, isPending: sessionPending } = useQuery(sessionQueryOptions)
+const user = computed(() => session.value?.user ?? null)
+const userId = computed(() => user.value?.id ?? null)
+
+const guestTodos = useGuestTodos()
+const guestCrafting = useGuestCrafting()
+const guestMaterials = useGuestMaterials()
+
+const {
+  data: serverTodos,
+  isPending: todosPending,
+  isError: todosError,
+  isFetching: todosFetching,
+  refetch: refetchTodos,
+} = useServerTodos(userId)
+
+const {
+  data: serverGoals,
+  isPending: serverGoalsPending,
+  isError: serverGoalsError,
+  isFetching: goalsFetching,
+  refetch: refetchServerGoals,
+} = useServerCrafting(userId, apiLang)
+
+const {
+  data: serverMaterials,
+  isPending: serverMaterialsPending,
+  isError: serverMaterialsError,
+  isFetching: materialsFetching,
+  refetch: refetchServerMaterials,
+} = useServerMaterials(userId, apiLang)
+
+const {
+  data: worldData,
+  isPending: worldPending,
+  isError: worldError,
+  isFetching: worldFetching,
+  refetch: refetchWorld,
+} = useQuery({
+  queryKey: computed(() => ['worldstate', 'global', 'pc', apiLang.value]),
+  queryFn: () => fetchWorldState(apiLang.value),
+  staleTime: 20_000,
+  refetchInterval: 30_000,
+  retry: 1,
+})
+
+const activeTab = ref<'todos' | 'plan'>(route.query.tab === 'plan' ? 'plan' : 'todos')
+
+function updateQuery(patch: Record<string, string | undefined>) {
+  const next: Record<string, string> = {}
+  for (const [key, value] of Object.entries(route.query)) {
+    if (typeof value === 'string' && value) next[key] = value
+  }
+  for (const [key, value] of Object.entries(patch)) {
+    if (value) next[key] = value
+    else delete next[key]
+  }
+  void router.replace({ query: next })
+}
+
+function setTab(next: 'todos' | 'plan') {
+  activeTab.value = next
+  updateQuery({ tab: next === 'plan' ? 'plan' : undefined })
+}
+
+watch(
+  () => route.query.tab,
+  (value) => {
+    activeTab.value = value === 'plan' ? 'plan' : 'todos'
+  },
+)
+
+const addOpen = ref(false)
+const addInitialTab = ref<'crafting' | 'material'>('crafting')
+
+function openAddDialog(tab: 'crafting' | 'material') {
+  addInitialTab.value = tab
+  if (activeTab.value !== 'plan') setTab('plan')
+  addOpen.value = true
+}
+
+function openGoalTarget(goal: GoalView) {
+  addInitialTab.value = 'crafting'
+  updateQuery({ target: goal.targetId })
+  if (activeTab.value !== 'plan') setTab('plan')
+  addOpen.value = true
+}
+
+watch(
+  () => normalizeOptionalQuery(route.query.target),
+  (target) => {
+    if (target && !addOpen.value) {
+      addInitialTab.value = 'crafting'
+      if (activeTab.value !== 'plan') setTab('plan')
+      addOpen.value = true
+    }
+  },
+  { immediate: true },
+)
+
+const tick = ref(Date.now())
+let timer: number | undefined
+
+onMounted(() => {
+  timer = window.setInterval(() => {
+    tick.value = Date.now()
+  }, 1000)
+})
+
+onBeforeUnmount(() => {
+  if (timer !== undefined) window.clearInterval(timer)
+})
+
+const latestServerTime = computed<string | null>(() => {
+  if (worldData.value?.meta.serverTime) return worldData.value.meta.serverTime
+  if (user.value && serverGoals.value?.serverTime) return serverGoals.value.serverTime
+  if (!user.value && guestPlanData.value?.serverTime) return guestPlanData.value.serverTime
+  if (user.value && serverMaterials.value?.serverTime) return serverMaterials.value.serverTime
+  return null
+})
+
+const clockOffset = computed(() => {
+  const iso = latestServerTime.value
+  if (!iso) return 0
+  return computeClockOffset(iso, Date.now())
+})
+const serverNow = computed(() => tick.value + clockOffset.value)
+
+const durationUnits = computed(() => ({
+  d: t('worldstate.units.d'),
+  h: t('worldstate.units.h'),
+  m: t('worldstate.units.m'),
+  s: t('worldstate.units.s'),
+}))
+
+const translate: TranslateFn = (key, params) => t(key, params ?? {})
+
+const systemTasks = computed<SystemTask[]>(() =>
+  worldData.value ? buildSystemTasks(worldData.value, translate) : [],
+)
+const groupedSystemTasks = computed(() => groupSystemTasks(systemTasks.value))
+
+const serverSystemMap = computed(() => {
+  const map = new Map<string, TodoItem>()
+  for (const item of serverTodos.value?.items ?? []) {
+    if (item.kind === 'system' && item.sourceKey && item.cycleKey) {
+      map.set(`${item.sourceKey}|${item.cycleKey}`, item)
+    }
+  }
+  return map
+})
+const guestSystemMap = computed(() => {
+  const map = new Map<string, { completed: boolean }>()
+  for (const item of guestTodos.state.value.system) {
+    map.set(`${item.sourceKey}|${item.cycleKey}`, item)
+  }
+  return map
+})
+
+function systemEntry(task: SystemTask): { completed: boolean } | undefined {
+  const key = `${task.sourceKey}|${task.cycleKey}`
+  return user.value ? serverSystemMap.value.get(key) : guestSystemMap.value.get(key)
+}
+
+function isSystemCompleted(task: SystemTask): boolean {
+  return systemEntry(task)?.completed ?? false
+}
+
+function isSystemTracked(task: SystemTask): boolean {
+  return systemEntry(task) !== undefined
+}
+
+const pendingSystemKeys = ref<Set<string>>(new Set())
+const systemError = ref('')
+
+function isSystemPending(task: SystemTask): boolean {
+  return pendingSystemKeys.value.has(task.sourceKey)
+}
+
+function setSystemPending(task: SystemTask, pending: boolean) {
+  const next = new Set(pendingSystemKeys.value)
+  if (pending) next.add(task.sourceKey)
+  else next.delete(task.sourceKey)
+  pendingSystemKeys.value = next
+}
+
+const pendingCustomIds = ref<Set<string>>(new Set())
+
+function isCustomPending(id: string): boolean {
+  return pendingCustomIds.value.has(id)
+}
+
+function setCustomPending(id: string, pending: boolean) {
+  const next = new Set(pendingCustomIds.value)
+  if (pending) next.add(id)
+  else next.delete(id)
+  pendingCustomIds.value = next
+}
+
+const pendingSystemCount = computed(
+  () => systemTasks.value.filter((task) => !isSystemCompleted(task)).length,
+)
+const completedSystemCount = computed(
+  () => systemTasks.value.filter((task) => isSystemCompleted(task)).length,
+)
+
+const customTodos = computed<TodoItem[]>(() => {
+  if (user.value) {
+    return sortCustomTodos(
+      (serverTodos.value?.items ?? []).filter((item) => item.kind === 'custom'),
+    )
+  }
+  return sortCustomTodos(
+    guestTodos.state.value.custom.map((item) => ({
+      id: item.id,
+      realm: 'global' as const,
+      kind: 'custom' as const,
+      sourceKey: null,
+      cycleKey: null,
+      title: item.title,
+      note: item.note,
+      dueAt: null,
+      completed: item.completed,
+      createdAt: item.createdAt,
+      updatedAt: item.updatedAt,
+    })),
+  )
+})
+
+const pendingCustomCount = computed(
+  () => customTodos.value.filter((todo) => !todo.completed).length,
+)
+
+const serverTodosQueryKey = computed(() =>
+  todosQueryKey('global', userId.value || 'anonymous'),
+)
+
+function upsertServerTodoCache(todo: TodoItem) {
+  queryClient.setQueryData<TodosResponse>(serverTodosQueryKey.value, (old) => {
+    if (!old) return old
+    const filtered = old.items.filter((item) => {
+      if (item.id === todo.id) return false
+      if (
+        todo.kind === 'system' &&
+        item.kind === 'system' &&
+        item.sourceKey === todo.sourceKey &&
+        item.cycleKey !== todo.cycleKey
+      ) {
+        return false
+      }
+      return true
+    })
+    return { ...old, items: [...filtered, todo] }
+  })
+}
+
+function removeServerTodoFromCache(id: string) {
+  queryClient.setQueryData<TodosResponse>(serverTodosQueryKey.value, (old) => {
+    if (!old) return old
+    return { ...old, items: old.items.filter((item) => item.id !== id) }
+  })
+}
+
+async function handleToggleSystem(task: SystemTask, completed: boolean) {
+  if (isSystemPending(task)) return
+  systemError.value = ''
+  if (user.value) {
+    setSystemPending(task, true)
+    try {
+      const input: SystemTodoInput = {
+        ...taskToSystemTodoInput(task, completed),
+        realm: 'global',
+      }
+      const result = await upsertSystemTodo(input)
+      upsertServerTodoCache(result.todo)
+      await queryClient.invalidateQueries({ queryKey: ['todos'] })
+    } catch {
+      systemError.value = t('todos.errors.toggleFailed')
+      toast.add({
+        title: t('todos.errors.toggleFailed'),
+        color: 'error',
+        icon: 'i-lucide-circle-alert',
+      })
+    } finally {
+      setSystemPending(task, false)
+    }
+    return
+  }
+  guestTodos.replace(
+    upsertGuestSystemTodo(guestTodos.state.value, taskToSystemTodoInput(task, completed)),
+  )
+}
+
+const newTitle = ref('')
+const newNote = ref('')
+const addError = ref('')
+const adding = ref(false)
+
+async function handleAddCustom() {
+  addError.value = ''
+  const title = newTitle.value.trim()
+  const note = newNote.value.trim()
+  if (!title) {
+    addError.value = t('todos.errors.titleRequired')
+    return
+  }
+  if (adding.value) return
+  if (user.value) {
+    adding.value = true
+    try {
+      const result = await createCustomTodo({
+        realm: 'global',
+        title,
+        note: note || null,
+      })
+      upsertServerTodoCache(result.todo)
+      newTitle.value = ''
+      newNote.value = ''
+      await queryClient.invalidateQueries({ queryKey: ['todos'] })
+    } catch {
+      addError.value = t('todos.errors.saveFailed')
+      toast.add({
+        title: t('todos.errors.saveFailed'),
+        color: 'error',
+        icon: 'i-lucide-circle-alert',
+      })
+    } finally {
+      adding.value = false
+    }
+    return
+  }
+  guestTodos.replace(addGuestCustomTodo(guestTodos.state.value, { title, note: note || null }))
+  newTitle.value = ''
+  newNote.value = ''
+}
+
+async function handleToggleCustom(todo: TodoItem, completed: boolean) {
+  if (isCustomPending(todo.id)) return
+  if (user.value) {
+    setCustomPending(todo.id, true)
+    try {
+      const result = await updateCustomTodo(todo.id, { completed })
+      upsertServerTodoCache(result.todo)
+      await queryClient.invalidateQueries({ queryKey: ['todos'] })
+    } catch {
+      toast.add({
+        title: t('todos.errors.toggleFailed'),
+        color: 'error',
+        icon: 'i-lucide-circle-alert',
+      })
+    } finally {
+      setCustomPending(todo.id, false)
+    }
+    return
+  }
+  guestTodos.replace(updateGuestCustomTodo(guestTodos.state.value, todo.id, { completed }))
+}
+
+const editingId = ref<string | null>(null)
+const editTitle = ref('')
+const editNote = ref('')
+const editError = ref('')
+
+function startEdit(todo: TodoItem) {
+  editingId.value = todo.id
+  editTitle.value = todo.title
+  editNote.value = todo.note ?? ''
+  editError.value = ''
+}
+
+function cancelEdit() {
+  editingId.value = null
+  editError.value = ''
+}
+
+async function handleSaveEdit(todo: TodoItem) {
+  const title = editTitle.value.trim()
+  const note = editNote.value.trim()
+  if (!title) {
+    editError.value = t('todos.errors.titleRequired')
+    return
+  }
+  if (isCustomPending(todo.id)) return
+  if (user.value) {
+    setCustomPending(todo.id, true)
+    try {
+      const result = await updateCustomTodo(todo.id, { title, note: note || null })
+      upsertServerTodoCache(result.todo)
+      editingId.value = null
+      editError.value = ''
+      await queryClient.invalidateQueries({ queryKey: ['todos'] })
+    } catch {
+      editError.value = t('todos.errors.saveFailed')
+      toast.add({
+        title: t('todos.errors.saveFailed'),
+        color: 'error',
+        icon: 'i-lucide-circle-alert',
+      })
+    } finally {
+      setCustomPending(todo.id, false)
+    }
+    return
+  }
+  guestTodos.replace(
+    updateGuestCustomTodo(guestTodos.state.value, todo.id, { title, note: note || null }),
+  )
+  editingId.value = null
+  editError.value = ''
+}
+
+async function handleDeleteCustom(todo: TodoItem) {
+  if (isCustomPending(todo.id)) return
+  if (user.value) {
+    setCustomPending(todo.id, true)
+    try {
+      await deleteCustomTodo(todo.id)
+      removeServerTodoFromCache(todo.id)
+      if (editingId.value === todo.id) editingId.value = null
+      await queryClient.invalidateQueries({ queryKey: ['todos'] })
+    } catch {
+      toast.add({
+        title: t('todos.errors.deleteFailed'),
+        color: 'error',
+        icon: 'i-lucide-circle-alert',
+      })
+    } finally {
+      setCustomPending(todo.id, false)
+    }
+    return
+  }
+  guestTodos.replace(deleteGuestCustomTodo(guestTodos.state.value, todo.id))
+  if (editingId.value === todo.id) editingId.value = null
+}
+
+const serverGoalsKey = computed(() =>
+  craftingGoalsQueryKey('global', userId.value || 'anonymous', apiLang.value),
+)
+
+function guestToGoalView(goal: GuestCraftingGoal): GoalView {
+  return {
+    id: goal.id,
+    targetId: goal.targetId,
+    name: guestCraftingGoalName(goal, apiLang.value),
+    typeName: guestCraftingGoalType(goal, apiLang.value),
+    imageUrl: goal.imageUrl,
+    isPrime: goal.isPrime,
+    quantity: goal.quantity,
+    status: goal.status,
+    startedAt: goal.startedAt,
+    finishAt: goal.finishAt,
+  }
+}
+
+const displayGoals = computed<GoalView[]>(() => {
+  if (user.value) {
+    return (serverGoals.value?.goals ?? []).map((goal) => ({
+      id: goal.id,
+      targetId: goal.targetId,
+      name: goal.target.name,
+      typeName: goal.target.typeName,
+      imageUrl: goal.target.imageUrl,
+      isPrime: goal.target.isPrime,
+      quantity: goal.quantity,
+      status: goal.status,
+      startedAt: goal.startedAt,
+      finishAt: goal.finishAt,
+    }))
+  }
+  return guestCrafting.state.value.goals.map(guestToGoalView)
+})
+
+const activeGoalCount = computed(() => activeCraftingGoals(displayGoals.value).length)
+
+const guestPlanTargets = computed(() =>
+  activeCraftingGoals(guestCrafting.state.value.goals).map((goal) => ({
+    targetId: goal.targetId,
+    quantity: goal.quantity,
+  })),
+)
+
+const {
+  data: guestPlanData,
+  isPending: guestPlanPending,
+  isError: guestPlanError,
+  refetch: refetchGuestPlan,
+} = useQuery({
+  queryKey: computed(() => craftingPlanQueryKey(apiLang.value, guestPlanTargets.value)),
+  queryFn: () => fetchCraftingPlan(apiLang.value, guestPlanTargets.value),
+  enabled: computed(() => !user.value && guestPlanTargets.value.length > 0),
+  staleTime: 30_000,
+  retry: 1,
+})
+
+const summaryPlan = computed<CraftingPlan | null>(() => {
+  if (user.value) return serverGoals.value?.plan ?? null
+  if (guestPlanTargets.value.length === 0) return null
+  return guestPlanData.value?.plan ?? null
+})
+
+const summaryPending = computed(() => {
+  if (user.value) return serverGoalsPending.value && !serverGoals.value
+  return guestPlanTargets.value.length > 0 && guestPlanPending.value && !guestPlanData.value
+})
+
+const summaryError = computed(() => {
+  if (user.value) return serverGoalsError.value && !serverGoals.value
+  return guestPlanTargets.value.length > 0 && guestPlanError.value && !guestPlanData.value
+})
+
+function retrySummary() {
+  if (user.value) {
+    void refetchServerGoals()
+  } else {
+    void refetchGuestPlan()
+  }
+}
+
+const pendingGoalIds = ref<Set<string>>(new Set())
+
+function isGoalPending(id: string): boolean {
+  return pendingGoalIds.value.has(id)
+}
+
+function setGoalPending(id: string, pending: boolean) {
+  const next = new Set(pendingGoalIds.value)
+  if (pending) next.add(id)
+  else next.delete(id)
+  pendingGoalIds.value = next
+}
+
+async function handleUpdateGoal(goal: GoalView, patch: CraftingGoalPatch): Promise<boolean> {
+  if (isGoalPending(goal.id)) return false
+  if (!user.value) {
+    guestCrafting.replace(updateGuestCraftingGoal(guestCrafting.state.value, goal.id, patch))
+    return true
+  }
+  setGoalPending(goal.id, true)
+  try {
+    const result = await updateCraftingGoal(apiLang.value, goal.id, patch)
+    queryClient.setQueryData<CraftingGoalsDto>(serverGoalsKey.value, (old) => {
+      if (!old) return old
+      return {
+        ...old,
+        goals: old.goals.map((item) => (item.id === result.goal.id ? result.goal : item)),
+      }
+    })
+    await queryClient.invalidateQueries({ queryKey: ['crafting', 'goals'] })
+    return true
+  } catch {
+    toast.add({
+      title: t('crafting.plan.updateFailed'),
+      color: 'error',
+      icon: 'i-lucide-circle-alert',
+    })
+    return false
+  } finally {
+    setGoalPending(goal.id, false)
+  }
+}
+
+function handleQuantity(goal: GoalView, next: number) {
+  if (!Number.isInteger(next) || next < 1 || next > 999) return
+  if (next === goal.quantity) return
+  void handleUpdateGoal(goal, { quantity: next })
+}
+
+function onQuantityChange(goal: GoalView, event: Event) {
+  const input = event.target as HTMLInputElement
+  const next = Number(input.value)
+  if (!Number.isInteger(next) || next < 1 || next > 999) {
+    input.value = String(goal.quantity)
+    toast.add({
+      title: t('crafting.plan.quantityInvalid'),
+      color: 'error',
+      icon: 'i-lucide-circle-alert',
+    })
+    return
+  }
+  if (next !== goal.quantity) void handleQuantity(goal, next)
+}
+
+function onStatusChange(goal: GoalView, event: Event) {
+  const value = (event.target as HTMLSelectElement).value
+  if (!isCraftingGoalStatus(value) || value === goal.status) return
+  void handleUpdateGoal(goal, { status: value })
+}
+
+function handleStartCrafting(goal: GoalView) {
+  void handleUpdateGoal(goal, { status: 'crafting' })
+}
+
+function handleFinishCrafting(goal: GoalView) {
+  void handleUpdateGoal(goal, { status: 'done' })
+}
+
+async function handleResetTimer(goal: GoalView) {
+  if (goal.status !== 'crafting') return
+  const ok = await handleUpdateGoal(goal, { finishAt: null })
+  if (ok) {
+    toast.add({
+      title: t('crafting.plan.timerReset'),
+      color: 'success',
+      icon: 'i-lucide-circle-check',
+    })
+  }
+}
+
+async function handleDeleteGoal(goal: GoalView) {
+  if (isGoalPending(goal.id)) return
+  if (!user.value) {
+    guestCrafting.replace(deleteGuestCraftingGoal(guestCrafting.state.value, goal.id))
+    return
+  }
+  setGoalPending(goal.id, true)
+  try {
+    await deleteCraftingGoal(apiLang.value, goal.id)
+    queryClient.setQueryData<CraftingGoalsDto>(serverGoalsKey.value, (old) => {
+      if (!old) return old
+      return { ...old, goals: old.goals.filter((item) => item.id !== goal.id) }
+    })
+    await queryClient.invalidateQueries({ queryKey: ['crafting', 'goals'] })
+  } catch {
+    toast.add({
+      title: t('crafting.plan.deleteFailed'),
+      color: 'error',
+      icon: 'i-lucide-circle-alert',
+    })
+  } finally {
+    setGoalPending(goal.id, false)
+  }
+}
+
+function goalRemaining(goal: GoalView): number | null {
+  return remainingMs(goal.finishAt, serverNow.value)
+}
+
+function isGoalReady(goal: GoalView): boolean {
+  const remaining = goalRemaining(goal)
+  return remaining !== null && remaining <= 0
+}
+
+function goalCountdownLabel(goal: GoalView): string {
+  const remaining = goalRemaining(goal)
+  if (remaining === null) return ''
+  if (remaining <= 0) return t('crafting.plan.ready')
+  return t('crafting.plan.remaining', {
+    time: formatDuration(remaining, durationUnits.value),
+  })
+}
+
+function goalFinishLabel(goal: GoalView): string {
+  if (!goal.finishAt) return ''
+  return t('crafting.plan.finishAt', { time: formatDateTime(goal.finishAt) })
+}
+
+const serverMaterialsKey = computed(() =>
+  materialGoalsQueryKey('global', userId.value || 'anonymous', apiLang.value),
+)
+
+const displayMaterials = computed<MaterialGoalView[]>(() => {
+  if (user.value) {
+    return sortMaterialGoals(
+      (serverMaterials.value?.materials ?? []).map((item) => ({
+        id: item.id,
+        resourceId: item.resourceId,
+        uniqueName: item.uniqueName,
+        name: item.resource.name,
+        typeName: item.resource.typeName,
+        imageUrl: item.resource.imageUrl,
+        dropCount: item.resource.dropCount,
+        source: item.resource.source,
+        quantity: item.quantity,
+        completed: item.completed,
+        createdAt: item.createdAt,
+      })),
+    )
+  }
+  return sortMaterialGoals(
+    guestMaterials.state.value.materials.map((item) => ({
+      id: item.id,
+      resourceId: item.resourceId,
+      uniqueName: item.uniqueName,
+      name: guestMaterialGoalName(item, apiLang.value),
+      typeName: guestMaterialGoalType(item, apiLang.value),
+      imageUrl: item.imageUrl,
+      dropCount: item.dropCount,
+      source: item.source,
+      quantity: item.quantity,
+      completed: item.completed,
+      createdAt: item.createdAt,
+    })),
+  )
+})
+
+const completedMaterialCount = computed(
+  () => displayMaterials.value.filter((item) => item.completed).length,
+)
+
+const pendingMaterialIds = ref<Set<string>>(new Set())
+
+function isMaterialPending(id: string): boolean {
+  return pendingMaterialIds.value.has(id)
+}
+
+function setMaterialPending(id: string, pending: boolean) {
+  const next = new Set(pendingMaterialIds.value)
+  if (pending) next.add(id)
+  else next.delete(id)
+  pendingMaterialIds.value = next
+}
+
+async function handleUpdateMaterial(goal: MaterialGoalView, patch: MaterialGoalPatch): Promise<boolean> {
+  if (isMaterialPending(goal.id)) return false
+  if (!user.value) {
+    guestMaterials.replace(updateGuestMaterialGoal(guestMaterials.state.value, goal.id, patch))
+    return true
+  }
+  setMaterialPending(goal.id, true)
+  try {
+    const result = await updateMaterialGoal(apiLang.value, goal.id, patch)
+    queryClient.setQueryData<MaterialGoalsDto>(serverMaterialsKey.value, (old) => {
+      if (!old) return old
+      return {
+        ...old,
+        materials: old.materials.map((item) =>
+          item.id === result.material.id ? result.material : item,
+        ),
+      }
+    })
+    await queryClient.invalidateQueries({ queryKey: ['planning', 'materials'] })
+    return true
+  } catch {
+    toast.add({
+      title: t('planning.materials.updateFailed'),
+      color: 'error',
+      icon: 'i-lucide-circle-alert',
+    })
+    return false
+  } finally {
+    setMaterialPending(goal.id, false)
+  }
+}
+
+function handleMaterialQuantity(goal: MaterialGoalView, next: number) {
+  if (!Number.isInteger(next) || next < 1 || next > 999) return
+  if (next === goal.quantity) return
+  void handleUpdateMaterial(goal, { quantity: next })
+}
+
+function onMaterialQuantityChange(goal: MaterialGoalView, event: Event) {
+  const input = event.target as HTMLInputElement
+  const next = Number(input.value)
+  if (!Number.isInteger(next) || next < 1 || next > 999) {
+    input.value = String(goal.quantity)
+    toast.add({
+      title: t('crafting.plan.quantityInvalid'),
+      color: 'error',
+      icon: 'i-lucide-circle-alert',
+    })
+    return
+  }
+  if (next !== goal.quantity) void handleMaterialQuantity(goal, next)
+}
+
+function handleToggleMaterial(goal: MaterialGoalView, completed: boolean) {
+  void handleUpdateMaterial(goal, { completed })
+}
+
+async function handleDeleteMaterial(goal: MaterialGoalView) {
+  if (isMaterialPending(goal.id)) return
+  if (!user.value) {
+    guestMaterials.replace(deleteGuestMaterialGoal(guestMaterials.state.value, goal.id))
+    return
+  }
+  setMaterialPending(goal.id, true)
+  try {
+    await deleteMaterialGoal(apiLang.value, goal.id)
+    queryClient.setQueryData<MaterialGoalsDto>(serverMaterialsKey.value, (old) => {
+      if (!old) return old
+      return { ...old, materials: old.materials.filter((item) => item.id !== goal.id) }
+    })
+    await queryClient.invalidateQueries({ queryKey: ['planning', 'materials'] })
+  } catch {
+    toast.add({
+      title: t('planning.materials.deleteFailed'),
+      color: 'error',
+      icon: 'i-lucide-circle-alert',
+    })
+  } finally {
+    setMaterialPending(goal.id, false)
+  }
+}
+
+const mergeDismissed = ref(false)
+const merging = ref(false)
+const mergeError = ref('')
+
+const hasGuestData = computed(
+  () =>
+    hasGuestTodos(guestTodos.state.value) ||
+    hasGuestCrafting(guestCrafting.state.value) ||
+    hasGuestMaterials(guestMaterials.state.value),
+)
+
+const showMergeBanner = computed(
+  () => Boolean(user.value) && hasGuestData.value && !mergeDismissed.value,
+)
+
+const guestCounts = computed(() => ({
+  custom: guestTodos.state.value.custom.length,
+  system: guestTodos.state.value.system.length,
+  goals: guestCrafting.state.value.goals.length,
+  materials: guestMaterials.state.value.materials.length,
+}))
+
+async function handleMerge() {
+  if (merging.value || !userId.value) return
+  mergeError.value = ''
+  merging.value = true
+  const jobs: Array<() => Promise<void>> = []
+
+  if (hasGuestTodos(guestTodos.state.value)) {
+    jobs.push(async () => {
+      const payload = toGuestMergePayload(guestTodos.state.value)
+      const result = await mergeTodos({ realm: 'global', ...payload })
+      queryClient.setQueryData<TodosResponse>(serverTodosQueryKey.value, {
+        realm: result.realm,
+        items: result.items,
+        serverTime: result.serverTime,
+      })
+      guestTodos.clear()
+    })
+  }
+  if (hasGuestCrafting(guestCrafting.state.value)) {
+    jobs.push(async () => {
+      const result = await mergeCraftingGoals(apiLang.value, {
+        realm: 'global',
+        goals: toGuestCraftingMergePayload(guestCrafting.state.value),
+      })
+      queryClient.setQueryData<CraftingGoalsDto>(serverGoalsKey.value, {
+        realm: result.realm,
+        goals: result.goals,
+        plan: result.plan,
+        serverTime: result.serverTime,
+      })
+      guestCrafting.clear()
+    })
+  }
+  if (hasGuestMaterials(guestMaterials.state.value)) {
+    jobs.push(async () => {
+      const result = await mergeMaterialGoals(apiLang.value, {
+        realm: 'global',
+        materials: toGuestMaterialMergePayload(guestMaterials.state.value),
+      })
+      queryClient.setQueryData<MaterialGoalsDto>(serverMaterialsKey.value, {
+        realm: result.realm,
+        materials: result.materials,
+        serverTime: result.serverTime,
+      })
+      guestMaterials.clear()
+    })
+  }
+
+  try {
+    const results = await Promise.allSettled(jobs.map((job) => job()))
+    const failedCount = results.filter((result) => result.status === 'rejected').length
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['todos'] }),
+      queryClient.invalidateQueries({ queryKey: ['crafting', 'goals'] }),
+      queryClient.invalidateQueries({ queryKey: ['planning', 'materials'] }),
+    ])
+    if (failedCount > 0) {
+      mergeError.value =
+        failedCount === jobs.length
+          ? t('planning.merge.failed')
+          : t('planning.merge.partialFailed')
+      toast.add({
+        title: mergeError.value,
+        color: 'error',
+        icon: 'i-lucide-circle-alert',
+      })
+      return
+    }
+    mergeDismissed.value = true
+    toast.add({
+      title: t('planning.merge.success'),
+      color: 'success',
+      icon: 'i-lucide-circle-check',
+    })
+  } finally {
+    merging.value = false
+  }
+}
+
+function formatNumber(value: number): string {
+  return new Intl.NumberFormat(locale.value).format(value)
+}
+
+function formatBuildTime(totalSeconds: number): string {
+  return formatBuildSeconds(totalSeconds, durationUnits.value)
+}
+
+function formatDateTime(iso: string | null): string {
+  if (!iso) return ''
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  return new Intl.DateTimeFormat(locale.value, {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(date)
+}
+
+function warningLabel(warning: CraftingNotice): string {
+  return t(`crafting.warnings.${warning.code}`, {
+    name: warning.name,
+    count: formatNumber(warning.count),
+  })
+}
+
+function dueLabel(dueAt: string | null): string {
+  const remaining = remainingMs(dueAt, serverNow.value)
+  if (remaining === null) return ''
+  if (remaining <= 0) return t('worldstate.ended')
+  return t('todos.dueIn', { time: formatDuration(remaining, durationUnits.value) })
+}
+
+function dueBadgeColor(dueAt: string | null): 'neutral' | 'warning' | 'error' {
+  const remaining = remainingMs(dueAt, serverNow.value)
+  if (remaining === null) return 'neutral'
+  if (remaining <= 0) return 'neutral'
+  if (remaining <= 3_600_000) return 'error'
+  if (remaining <= 86_400_000) return 'warning'
+  return 'neutral'
+}
+
+function formatCreated(iso: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  return new Intl.DateTimeFormat(locale.value, {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(date)
+}
+
+const isRefreshing = computed(
+  () =>
+    worldFetching.value ||
+    (Boolean(user.value) &&
+      (todosFetching.value || goalsFetching.value || materialsFetching.value)),
+)
+
+async function refreshAll() {
+  await Promise.all([
+    refetchWorld(),
+    user.value ? refetchTodos() : Promise.resolve(),
+    user.value ? refetchServerGoals() : refetchGuestPlan(),
+    user.value ? refetchServerMaterials() : Promise.resolve(),
+  ])
+}
+</script>
+
+<template>
+  <div class="space-y-6" data-testid="planning-page">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-2xl font-bold tracking-tight text-highlighted">
+            {{ t('planning.title') }}
+          </h1>
+          <UBadge
+            v-if="!sessionPending"
+            :color="user ? 'success' : 'info'"
+            variant="soft"
+            size="sm"
+            data-testid="planning-mode-badge"
+          >
+            {{ user ? t('planning.modeAccount') : t('planning.modeGuest') }}
+          </UBadge>
+        </div>
+        <p class="mt-1 text-sm text-muted">{{ t('planning.subtitle') }}</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <UButton
+          :to="{ name: 'world-state' }"
+          variant="outline"
+          color="neutral"
+          size="sm"
+          icon="i-lucide-globe"
+        >
+          {{ t('todos.openWorldState') }}
+        </UButton>
+        <UButton
+          variant="outline"
+          color="neutral"
+          size="sm"
+          icon="i-lucide-refresh-cw"
+          :loading="isRefreshing"
+          data-testid="planning-refresh"
+          @click="refreshAll"
+        >
+          {{ t('todos.refresh') }}
+        </UButton>
+      </div>
+    </div>
+
+    <div
+      v-if="!sessionPending && !user"
+      class="flex flex-col gap-3 rounded-2xl border border-info/30 bg-info/5 p-4 sm:flex-row sm:items-center sm:justify-between"
+      data-testid="planning-guest-banner"
+    >
+      <div class="flex items-start gap-3">
+        <span class="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-info/15 text-info">
+          <UIcon name="i-lucide-hard-drive-download" class="size-5" />
+        </span>
+        <div>
+          <p class="font-medium text-highlighted">{{ t('planning.guest.title') }}</p>
+          <p class="mt-0.5 text-sm text-muted">{{ t('planning.guest.description') }}</p>
+        </div>
+      </div>
+      <UButton
+        :to="{ name: 'login', query: { redirect: '/planning' } }"
+        size="sm"
+        icon="i-lucide-log-in"
+        class="shrink-0"
+        data-testid="planning-login-link"
+      >
+        {{ t('planning.guest.login') }}
+      </UButton>
+    </div>
+
+    <div
+      v-if="showMergeBanner"
+      class="rounded-2xl border border-primary/30 bg-primary/5 p-4"
+      data-testid="planning-merge-banner"
+    >
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex items-start gap-3">
+          <span class="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+            <UIcon name="i-lucide-cloud-upload" class="size-5" />
+          </span>
+          <div>
+            <p class="font-medium text-highlighted">{{ t('planning.merge.title') }}</p>
+            <p class="mt-0.5 text-sm text-muted">
+              {{
+                t('planning.merge.description', {
+                  custom: guestCounts.custom,
+                  system: guestCounts.system,
+                  goals: guestCounts.goals,
+                  materials: guestCounts.materials,
+                })
+              }}
+            </p>
+          </div>
+        </div>
+        <div class="flex shrink-0 flex-wrap items-center gap-2">
+          <UButton
+            size="sm"
+            icon="i-lucide-cloud-upload"
+            :loading="merging"
+            data-testid="planning-merge-button"
+            @click="handleMerge"
+          >
+            {{ merging ? t('planning.merge.merging') : t('planning.merge.mergeButton') }}
+          </UButton>
+          <UButton
+            size="sm"
+            variant="ghost"
+            color="neutral"
+            :disabled="merging"
+            data-testid="planning-merge-later"
+            @click="mergeDismissed = true"
+          >
+            {{ t('planning.merge.later') }}
+          </UButton>
+        </div>
+      </div>
+      <p v-if="mergeError" class="mt-3 text-sm text-error" data-testid="planning-merge-error">
+        {{ mergeError }}
+      </p>
+    </div>
+
+    <div
+      class="flex rounded-xl border border-default bg-elevated/40 p-1 lg:hidden"
+      role="tablist"
+      data-testid="planning-tabs"
+    >
+      <button
+        type="button"
+        role="tab"
+        class="flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors"
+        :class="
+          activeTab === 'todos'
+            ? 'bg-primary text-inverted shadow-sm'
+            : 'text-muted hover:text-highlighted'
+        "
+        :aria-selected="activeTab === 'todos'"
+        data-testid="planning-tab-todos"
+        @click="setTab('todos')"
+      >
+        <UIcon name="i-lucide-list-checks" class="size-4" />
+        {{ t('planning.tabs.todos') }}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors"
+        :class="
+          activeTab === 'plan'
+            ? 'bg-primary text-inverted shadow-sm'
+            : 'text-muted hover:text-highlighted'
+        "
+        :aria-selected="activeTab === 'plan'"
+        data-testid="planning-tab-plan"
+        @click="setTab('plan')"
+      >
+        <UIcon name="i-lucide-hammer" class="size-4" />
+        {{ t('planning.tabs.plan') }}
+      </button>
+    </div>
+
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
+      <section
+        class="min-w-0 space-y-4"
+        :class="activeTab === 'todos' ? '' : 'hidden lg:block'"
+        data-testid="planning-todos-section"
+      >
+        <div>
+          <h2 class="text-lg font-semibold text-highlighted">{{ t('planning.sections.todosTitle') }}</h2>
+          <p class="mt-1 text-sm text-muted">{{ t('planning.sections.todosDescription') }}</p>
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-3">
+          <div class="rounded-2xl border border-default bg-elevated/30 p-4">
+            <div class="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted">
+              <UIcon name="i-lucide-calendar-clock" class="size-4 text-primary" />
+              {{ t('todos.stats.pendingSystem') }}
+            </div>
+            <p class="mt-2 text-2xl font-semibold tabular-nums text-highlighted" data-testid="planning-pending-system">
+              {{ pendingSystemCount }}
+            </p>
+          </div>
+          <div class="rounded-2xl border border-default bg-elevated/30 p-4">
+            <div class="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted">
+              <UIcon name="i-lucide-list-todo" class="size-4 text-info" />
+              {{ t('todos.stats.pendingCustom') }}
+            </div>
+            <p class="mt-2 text-2xl font-semibold tabular-nums text-highlighted" data-testid="planning-pending-custom">
+              {{ pendingCustomCount }}
+            </p>
+          </div>
+          <div class="rounded-2xl border border-default bg-elevated/30 p-4">
+            <div class="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted">
+              <UIcon name="i-lucide-circle-check-big" class="size-4 text-success" />
+              {{ t('todos.stats.completedSystem') }}
+            </div>
+            <p class="mt-2 text-2xl font-semibold tabular-nums text-highlighted" data-testid="planning-completed-system">
+              {{ completedSystemCount }}
+            </p>
+          </div>
+        </div>
+
+        <div class="space-y-3" data-testid="planning-system-section">
+          <UCard v-if="worldPending && !worldData">
+            <div class="space-y-3" data-testid="planning-system-loading">
+              <p class="text-sm text-muted">{{ t('todos.system.worldStateLoading') }}</p>
+              <div v-for="index in 3" :key="index" class="h-16 animate-pulse rounded-xl bg-elevated" />
+            </div>
+          </UCard>
+
+          <UCard v-else-if="worldError && !worldData">
+            <div class="space-y-4" data-testid="planning-system-error">
+              <UAlert
+                color="error"
+                variant="subtle"
+                icon="i-lucide-circle-alert"
+                :title="t('todos.system.worldStateFailed')"
+                :description="t('todos.system.worldStateFailedDescription')"
+              />
+              <UButton variant="outline" color="neutral" size="sm" @click="refetchWorld()">
+                {{ t('common.retry') }}
+              </UButton>
+            </div>
+          </UCard>
+
+          <template v-else-if="worldData">
+            <p v-if="systemError" class="text-sm text-error" data-testid="planning-system-inline-error">
+              {{ systemError }}
+            </p>
+            <p
+              v-if="!groupedSystemTasks.length"
+              class="rounded-2xl border border-dashed border-default p-5 text-sm text-muted"
+              data-testid="planning-system-empty"
+            >
+              {{ t('todos.system.empty') }}
+            </p>
+            <UCard
+              v-for="group in groupedSystemTasks"
+              :key="group.category"
+              :data-testid="`todo-group-${group.category}`"
+            >
+              <template #header>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span
+                      class="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary"
+                    >
+                      <UIcon
+                        :name="
+                          group.category === 'daily'
+                            ? 'i-lucide-sun'
+                            : group.category === 'weekly'
+                              ? 'i-lucide-calendar-days'
+                              : 'i-lucide-hourglass'
+                        "
+                        class="size-4"
+                      />
+                    </span>
+                    <h3 class="font-semibold text-highlighted">
+                      {{ t(`todos.system.categories.${group.category}`) }}
+                    </h3>
+                    <UBadge
+                      v-if="group.category === 'weekly'"
+                      color="primary"
+                      variant="soft"
+                      size="xs"
+                      data-testid="todo-weekly-scope"
+                    >
+                      {{ t('planning.weekBadge') }}
+                    </UBadge>
+                  </div>
+                  <UBadge color="neutral" variant="soft" size="sm">
+                    {{ t('todos.system.groupCount', { count: group.tasks.length }) }}
+                  </UBadge>
+                </div>
+              </template>
+              <ul class="divide-y divide-default">
+                <li
+                  v-for="task in group.tasks"
+                  :key="`${task.sourceKey}-${task.cycleKey}`"
+                  class="flex items-start gap-3 py-3 first:pt-0 last:pb-0"
+                  :data-testid="`todo-system-${task.sourceKey}`"
+                >
+                  <UCheckbox
+                    class="mt-0.5"
+                    :model-value="isSystemCompleted(task)"
+                    :disabled="isSystemPending(task)"
+                    :aria-label="task.title"
+                    :data-testid="`todo-check-${task.sourceKey}`"
+                    @update:model-value="(value) => handleToggleSystem(task, Boolean(value))"
+                  />
+                  <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span
+                        class="text-sm font-medium"
+                        :class="
+                          isSystemCompleted(task)
+                            ? 'text-muted line-through'
+                            : 'text-highlighted'
+                        "
+                      >
+                        {{ task.title }}
+                      </span>
+                      <UBadge
+                        v-if="isSystemTracked(task)"
+                        color="primary"
+                        variant="soft"
+                        size="xs"
+                      >
+                        {{ t('todos.trackedBadge') }}
+                      </UBadge>
+                    </div>
+                    <p v-if="task.subtitle" class="mt-0.5 text-xs leading-5 text-muted">
+                      {{ task.subtitle }}
+                    </p>
+                  </div>
+                  <UBadge
+                    v-if="task.dueAt"
+                    :color="dueBadgeColor(task.dueAt)"
+                    variant="soft"
+                    size="sm"
+                    class="shrink-0 tabular-nums"
+                  >
+                    {{ dueLabel(task.dueAt) }}
+                  </UBadge>
+                </li>
+              </ul>
+            </UCard>
+            <p v-if="worldData.meta.stale" class="text-xs text-muted">
+              {{ t('worldstate.staleDescription') }}
+            </p>
+          </template>
+        </div>
+
+        <div class="space-y-3" data-testid="planning-custom-section">
+          <div>
+            <h3 class="font-semibold text-highlighted">{{ t('todos.sections.customTitle') }}</h3>
+            <p class="mt-1 text-sm text-muted">{{ t('todos.sections.customDescription') }}</p>
+          </div>
+
+          <UCard>
+            <form class="space-y-2" novalidate @submit.prevent="handleAddCustom">
+              <div class="grid gap-2 sm:grid-cols-[1.2fr_1fr_auto]">
+                <UInput
+                  v-model="newTitle"
+                  :placeholder="t('todos.custom.titlePlaceholder')"
+                  :aria-label="t('todos.custom.titleLabel')"
+                  maxlength="120"
+                  class="w-full"
+                  data-testid="todo-custom-title"
+                />
+                <UInput
+                  v-model="newNote"
+                  :placeholder="t('todos.custom.notePlaceholder')"
+                  :aria-label="t('todos.custom.noteLabel')"
+                  maxlength="2000"
+                  class="w-full"
+                  data-testid="todo-custom-note"
+                />
+                <UButton
+                  type="submit"
+                  icon="i-lucide-plus"
+                  :loading="adding"
+                  data-testid="todo-custom-add"
+                >
+                  {{ t('todos.custom.add') }}
+                </UButton>
+              </div>
+              <p v-if="addError" class="text-xs text-error" data-testid="todo-custom-error">
+                {{ addError }}
+              </p>
+            </form>
+
+            <div v-if="todosError && !serverTodos" class="mt-4">
+              <UAlert
+                color="error"
+                variant="subtle"
+                icon="i-lucide-circle-alert"
+                :title="t('todos.errors.loadFailed')"
+                :description="t('todos.loadFailedDescription')"
+              />
+            </div>
+
+            <div
+              v-else-if="user && todosPending && !serverTodos"
+              class="mt-4 space-y-2"
+              data-testid="planning-custom-loading"
+            >
+              <div v-for="index in 2" :key="index" class="h-14 animate-pulse rounded-xl bg-elevated" />
+            </div>
+
+            <ul v-else-if="customTodos.length" class="mt-4 divide-y divide-default border-t border-default">
+              <li
+                v-for="todo in customTodos"
+                :key="todo.id"
+                class="py-3 first:pt-4 last:pb-0"
+                :data-testid="`todo-custom-${todo.id}`"
+              >
+                <div v-if="editingId === todo.id" class="space-y-2">
+                  <div class="grid gap-2 sm:grid-cols-[1.2fr_1fr]">
+                    <UInput
+                      v-model="editTitle"
+                      :aria-label="t('todos.custom.titleLabel')"
+                      maxlength="120"
+                      class="w-full"
+                      data-testid="todo-edit-title"
+                    />
+                    <UInput
+                      v-model="editNote"
+                      :aria-label="t('todos.custom.noteLabel')"
+                      :placeholder="t('todos.custom.notePlaceholder')"
+                      maxlength="2000"
+                      class="w-full"
+                      data-testid="todo-edit-note"
+                    />
+                  </div>
+                  <p v-if="editError" class="text-xs text-error">{{ editError }}</p>
+                  <div class="flex flex-wrap gap-2">
+                    <UButton
+                      size="xs"
+                      icon="i-lucide-check"
+                      :loading="isCustomPending(todo.id)"
+                      data-testid="todo-edit-save"
+                      @click="handleSaveEdit(todo)"
+                    >
+                      {{ t('todos.custom.save') }}
+                    </UButton>
+                    <UButton
+                      size="xs"
+                      variant="ghost"
+                      color="neutral"
+                      :disabled="isCustomPending(todo.id)"
+                      data-testid="todo-edit-cancel"
+                      @click="cancelEdit"
+                    >
+                      {{ t('todos.custom.cancel') }}
+                    </UButton>
+                  </div>
+                </div>
+                <div v-else class="flex items-start gap-3">
+                  <UCheckbox
+                    class="mt-0.5"
+                    :model-value="todo.completed"
+                    :disabled="isCustomPending(todo.id)"
+                    :aria-label="todo.title"
+                    :data-testid="`todo-custom-check-${todo.id}`"
+                    @update:model-value="(value) => handleToggleCustom(todo, Boolean(value))"
+                  />
+                  <div class="min-w-0 flex-1">
+                    <p
+                      class="text-sm font-medium"
+                      :class="todo.completed ? 'text-muted line-through' : 'text-highlighted'"
+                    >
+                      {{ todo.title }}
+                    </p>
+                    <p v-if="todo.note" class="mt-0.5 text-xs leading-5 text-muted">
+                      {{ todo.note }}
+                    </p>
+                    <p class="mt-0.5 text-[11px] text-muted">{{ formatCreated(todo.createdAt) }}</p>
+                  </div>
+                  <div class="flex shrink-0 items-center gap-1">
+                    <UButton
+                      variant="ghost"
+                      color="neutral"
+                      size="xs"
+                      icon="i-lucide-pencil"
+                      :aria-label="t('todos.custom.edit')"
+                      :disabled="isCustomPending(todo.id)"
+                      @click="startEdit(todo)"
+                    />
+                    <UButton
+                      variant="ghost"
+                      color="error"
+                      size="xs"
+                      icon="i-lucide-trash-2"
+                      :aria-label="t('todos.custom.delete')"
+                      :disabled="isCustomPending(todo.id)"
+                      @click="handleDeleteCustom(todo)"
+                    />
+                  </div>
+                </div>
+              </li>
+            </ul>
+
+            <div
+              v-else
+              class="mt-4 rounded-xl border border-dashed border-default p-5 text-center"
+              data-testid="planning-custom-empty"
+            >
+              <p class="text-sm font-medium text-highlighted">{{ t('todos.custom.emptyTitle') }}</p>
+              <p class="mt-1 text-xs text-muted">{{ t('todos.custom.emptyDescription') }}</p>
+            </div>
+          </UCard>
+        </div>
+      </section>
+
+      <section
+        class="min-w-0 space-y-4"
+        :class="activeTab === 'plan' ? '' : 'hidden lg:block'"
+        data-testid="planning-plan-section"
+      >
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-semibold text-highlighted">{{ t('planning.sections.planTitle') }}</h2>
+            <p class="mt-1 text-sm text-muted">{{ t('planning.sections.planDescription') }}</p>
+          </div>
+          <UButton
+            icon="i-lucide-plus"
+            size="sm"
+            data-testid="planning-add-button"
+            @click="openAddDialog('crafting')"
+          >
+            {{ t('planning.addButton') }}
+          </UButton>
+        </div>
+        <p class="text-xs text-muted">
+          {{ user ? t('crafting.plan.accountHint') : t('crafting.plan.guestHint') }}
+        </p>
+
+        <div class="space-y-3" data-testid="planning-crafting-goals-section">
+          <div class="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h3 class="font-semibold text-highlighted">{{ t('crafting.sections.planTitle') }}</h3>
+              <p class="mt-1 text-sm text-muted">{{ t('crafting.sections.planDescription') }}</p>
+            </div>
+            <div v-if="displayGoals.length > 0" class="flex flex-wrap items-center gap-2">
+              <UBadge color="primary" variant="soft" size="sm" data-testid="crafting-plan-active-count">
+                {{ t('crafting.plan.activeCount', { count: activeGoalCount }) }}
+              </UBadge>
+              <UBadge color="neutral" variant="soft" size="sm">
+                {{ t('crafting.plan.totalCount', { total: displayGoals.length }) }}
+              </UBadge>
+            </div>
+          </div>
+
+          <UCard v-if="sessionPending || (user && serverGoalsPending && !serverGoals)">
+            <div class="space-y-3" data-testid="crafting-goals-loading">
+              <p class="text-sm text-muted">{{ t('common.loading') }}</p>
+              <div v-for="index in 2" :key="index" class="h-20 animate-pulse rounded-xl bg-elevated" />
+            </div>
+          </UCard>
+
+          <UCard v-else-if="user && serverGoalsError && !serverGoals">
+            <div class="space-y-4" data-testid="crafting-goals-error">
+              <UAlert
+                color="error"
+                variant="subtle"
+                icon="i-lucide-circle-alert"
+                :title="t('crafting.errors.loadGoalsFailed')"
+              />
+              <UButton variant="outline" color="neutral" size="sm" @click="refetchServerGoals()">
+                {{ t('common.retry') }}
+              </UButton>
+            </div>
+          </UCard>
+
+          <template v-else>
+            <div
+              v-if="displayGoals.length === 0"
+              class="rounded-2xl border border-dashed border-default bg-elevated/20 p-6 text-center"
+              data-testid="crafting-goals-empty"
+            >
+              <p class="font-medium text-highlighted">{{ t('crafting.plan.emptyTitle') }}</p>
+              <p class="mt-1 text-sm text-muted">{{ t('crafting.plan.emptyDescription') }}</p>
+            </div>
+
+            <ul v-else class="space-y-3" data-testid="crafting-goals-list">
+              <li v-for="goal in displayGoals" :key="goal.id">
+                <UCard :class="goal.status === 'done' ? 'opacity-70' : ''">
+                  <div class="flex flex-col gap-4 sm:flex-row sm:items-start">
+                    <div class="flex min-w-0 flex-1 items-start gap-3">
+                      <CatalogImage
+                        :src="goal.imageUrl"
+                        :alt="goal.name"
+                        class="size-12 shrink-0"
+                        icon="i-lucide-hammer"
+                      />
+                      <div class="min-w-0 flex-1 space-y-1.5">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          <span class="break-words text-sm font-semibold text-highlighted">
+                            {{ goal.name }}
+                          </span>
+                          <UBadge v-if="goal.isPrime" color="warning" variant="soft" size="sm">
+                            {{ t('crafting.calculator.primeBadge') }}
+                          </UBadge>
+                          <UBadge v-if="goal.typeName" color="neutral" variant="soft" size="sm">
+                            {{ goal.typeName }}
+                          </UBadge>
+                        </div>
+                        <button
+                          type="button"
+                          class="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                          :data-testid="`crafting-goal-view-${goal.id}`"
+                          @click="openGoalTarget(goal)"
+                        >
+                          <UIcon name="i-lucide-list-tree" class="size-3.5" />
+                          {{ t('crafting.plan.openTarget') }}
+                        </button>
+                        <div
+                          v-if="goal.status === 'crafting'"
+                          class="mt-2 flex flex-wrap items-center gap-2"
+                          data-testid="crafting-goal-timer"
+                        >
+                          <UBadge
+                            :color="isGoalReady(goal) ? 'success' : 'info'"
+                            variant="soft"
+                            size="sm"
+                            data-testid="crafting-goal-countdown"
+                          >
+                            {{ goalCountdownLabel(goal) }}
+                          </UBadge>
+                          <span v-if="goal.finishAt" class="text-xs text-muted">
+                            {{ goalFinishLabel(goal) }}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 sm:justify-end">
+                      <div class="flex items-center gap-1">
+                        <UButton
+                          variant="outline"
+                          color="neutral"
+                          size="xs"
+                          icon="i-lucide-minus"
+                          :aria-label="t('crafting.plan.quantityDecrease')"
+                          :disabled="goal.quantity <= 1 || isGoalPending(goal.id)"
+                          :data-testid="`crafting-goal-dec-${goal.id}`"
+                          @click="handleQuantity(goal, goal.quantity - 1)"
+                        />
+                        <input
+                          type="number"
+                          min="1"
+                          max="999"
+                          :value="goal.quantity"
+                          :aria-label="t('crafting.plan.quantityLabel')"
+                          :disabled="isGoalPending(goal.id)"
+                          class="h-8 w-16 rounded-md border border-default bg-default px-2 text-center text-sm tabular-nums text-highlighted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                          :data-testid="`crafting-goal-qty-${goal.id}`"
+                          @change="onQuantityChange(goal, $event)"
+                        />
+                        <UButton
+                          variant="outline"
+                          color="neutral"
+                          size="xs"
+                          icon="i-lucide-plus"
+                          :aria-label="t('crafting.plan.quantityIncrease')"
+                          :disabled="goal.quantity >= 999 || isGoalPending(goal.id)"
+                          :data-testid="`crafting-goal-inc-${goal.id}`"
+                          @click="handleQuantity(goal, goal.quantity + 1)"
+                        />
+                      </div>
+                      <select
+                        :value="goal.status"
+                        :aria-label="t('crafting.plan.statusLabel')"
+                        :disabled="isGoalPending(goal.id)"
+                        class="h-8 rounded-md border border-default bg-default px-2 text-sm text-highlighted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        :data-testid="`crafting-goal-status-${goal.id}`"
+                        @change="onStatusChange(goal, $event)"
+                      >
+                        <option v-for="status in CRAFTING_GOAL_STATUSES" :key="status" :value="status">
+                          {{ t(`crafting.plan.statuses.${status}`) }}
+                        </option>
+                      </select>
+                      <UButton
+                        v-if="goal.status !== 'crafting' && goal.status !== 'done'"
+                        size="xs"
+                        icon="i-lucide-hammer"
+                        :loading="isGoalPending(goal.id)"
+                        :data-testid="`crafting-goal-start-${goal.id}`"
+                        @click="handleStartCrafting(goal)"
+                      >
+                        {{ t('crafting.plan.startCrafting') }}
+                      </UButton>
+                      <template v-if="goal.status === 'crafting'">
+                        <UButton
+                          variant="outline"
+                          color="neutral"
+                          size="xs"
+                          icon="i-lucide-rotate-ccw"
+                          :loading="isGoalPending(goal.id)"
+                          :data-testid="`crafting-goal-reset-${goal.id}`"
+                          @click="handleResetTimer(goal)"
+                        >
+                          {{ t('crafting.plan.resetTimer') }}
+                        </UButton>
+                        <UButton
+                          size="xs"
+                          color="success"
+                          icon="i-lucide-circle-check"
+                          :loading="isGoalPending(goal.id)"
+                          :data-testid="`crafting-goal-finish-${goal.id}`"
+                          @click="handleFinishCrafting(goal)"
+                        >
+                          {{ t('crafting.plan.finishCrafting') }}
+                        </UButton>
+                      </template>
+                      <UButton
+                        variant="ghost"
+                        color="error"
+                        size="xs"
+                        icon="i-lucide-trash-2"
+                        :aria-label="t('crafting.plan.deleteGoal')"
+                        :disabled="isGoalPending(goal.id)"
+                        :data-testid="`crafting-goal-delete-${goal.id}`"
+                        @click="handleDeleteGoal(goal)"
+                      />
+                    </div>
+                  </div>
+                </UCard>
+              </li>
+            </ul>
+          </template>
+        </div>
+
+        <div class="space-y-3" data-testid="planning-materials-section">
+          <div class="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h3 class="font-semibold text-highlighted">{{ t('planning.materials.title') }}</h3>
+              <p class="mt-1 text-sm text-muted">{{ t('planning.materials.description') }}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <UBadge v-if="displayMaterials.length > 0" color="neutral" variant="soft" size="sm">
+                {{ t('planning.materials.count', { count: displayMaterials.length }) }}
+              </UBadge>
+              <UButton
+                variant="outline"
+                color="neutral"
+                size="xs"
+                icon="i-lucide-plus"
+                data-testid="planning-add-material-button"
+                @click="openAddDialog('material')"
+              >
+                {{ t('planning.materials.add') }}
+              </UButton>
+            </div>
+          </div>
+
+          <UCard v-if="user && serverMaterialsPending && !serverMaterials">
+            <div class="space-y-3" data-testid="planning-materials-loading">
+              <p class="text-sm text-muted">{{ t('common.loading') }}</p>
+              <div v-for="index in 2" :key="index" class="h-16 animate-pulse rounded-xl bg-elevated" />
+            </div>
+          </UCard>
+
+          <UCard v-else-if="user && serverMaterialsError && !serverMaterials">
+            <div class="space-y-4" data-testid="planning-materials-error">
+              <UAlert
+                color="error"
+                variant="subtle"
+                icon="i-lucide-circle-alert"
+                :title="t('planning.materials.loadFailed')"
+              />
+              <UButton variant="outline" color="neutral" size="sm" @click="refetchServerMaterials()">
+                {{ t('common.retry') }}
+              </UButton>
+            </div>
+          </UCard>
+
+          <template v-else>
+            <div
+              v-if="displayMaterials.length === 0"
+              class="rounded-2xl border border-dashed border-default bg-elevated/20 p-6 text-center"
+              data-testid="planning-materials-empty"
+            >
+              <p class="font-medium text-highlighted">{{ t('planning.materials.emptyTitle') }}</p>
+              <p class="mt-1 text-sm text-muted">{{ t('planning.materials.emptyDescription') }}</p>
+            </div>
+
+            <ul v-else class="space-y-3" data-testid="planning-materials-list">
+              <li
+                v-for="material in displayMaterials"
+                :key="material.id"
+                :data-testid="`planning-material-${material.id}`"
+              >
+                <UCard :class="material.completed ? 'opacity-70' : ''">
+                  <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+                    <div class="flex min-w-0 flex-1 items-start gap-3">
+                      <UCheckbox
+                        class="mt-1"
+                        :model-value="material.completed"
+                        :disabled="isMaterialPending(material.id)"
+                        :aria-label="t('planning.materials.completedLabel')"
+                        :data-testid="`planning-material-check-${material.id}`"
+                        @update:model-value="(value) => handleToggleMaterial(material, Boolean(value))"
+                      />
+                      <CatalogImage
+                        :src="material.imageUrl"
+                        :alt="material.name"
+                        class="size-12 shrink-0"
+                        icon="i-lucide-boxes"
+                      />
+                      <div class="min-w-0 flex-1 space-y-1.5">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          <span
+                            class="break-words text-sm font-semibold"
+                            :class="
+                              material.completed
+                                ? 'text-muted line-through'
+                                : 'text-highlighted'
+                            "
+                          >
+                            {{ material.name }}
+                          </span>
+                          <UBadge v-if="material.typeName" color="neutral" variant="soft" size="sm">
+                            {{ material.typeName }}
+                          </UBadge>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                          <RouterLink
+                            v-if="material.source === 'resource'"
+                            :to="{ name: 'resources', query: { resource: material.resourceId } }"
+                            class="inline-flex items-center gap-1 text-primary hover:underline"
+                          >
+                            <UIcon name="i-lucide-external-link" class="size-3.5" />
+                            {{ t('planning.materials.openResource') }}
+                          </RouterLink>
+                          <RouterLink
+                            :to="{ name: 'drops', query: { q: material.name } }"
+                            class="inline-flex items-center gap-1 text-primary hover:underline"
+                          >
+                            <UIcon name="i-lucide-search" class="size-3.5" />
+                            {{ t('crafting.calculator.openDrops') }}
+                          </RouterLink>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 sm:justify-end">
+                      <div class="flex items-center gap-1">
+                        <UButton
+                          variant="outline"
+                          color="neutral"
+                          size="xs"
+                          icon="i-lucide-minus"
+                          :aria-label="t('crafting.plan.quantityDecrease')"
+                          :disabled="material.quantity <= 1 || isMaterialPending(material.id)"
+                          :data-testid="`planning-material-dec-${material.id}`"
+                          @click="handleMaterialQuantity(material, material.quantity - 1)"
+                        />
+                        <input
+                          type="number"
+                          min="1"
+                          max="999"
+                          :value="material.quantity"
+                          :aria-label="t('crafting.plan.quantityLabel')"
+                          :disabled="isMaterialPending(material.id)"
+                          class="h-8 w-16 rounded-md border border-default bg-default px-2 text-center text-sm tabular-nums text-highlighted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                          :data-testid="`planning-material-qty-${material.id}`"
+                          @change="onMaterialQuantityChange(material, $event)"
+                        />
+                        <UButton
+                          variant="outline"
+                          color="neutral"
+                          size="xs"
+                          icon="i-lucide-plus"
+                          :aria-label="t('crafting.plan.quantityIncrease')"
+                          :disabled="material.quantity >= 999 || isMaterialPending(material.id)"
+                          :data-testid="`planning-material-inc-${material.id}`"
+                          @click="handleMaterialQuantity(material, material.quantity + 1)"
+                        />
+                      </div>
+                      <UButton
+                        variant="ghost"
+                        color="error"
+                        size="xs"
+                        icon="i-lucide-trash-2"
+                        :aria-label="t('planning.materials.delete')"
+                        :disabled="isMaterialPending(material.id)"
+                        :data-testid="`planning-material-delete-${material.id}`"
+                        @click="handleDeleteMaterial(material)"
+                      />
+                    </div>
+                  </div>
+                </UCard>
+              </li>
+            </ul>
+            <p v-if="displayMaterials.length > 0" class="text-xs text-muted">
+              {{ t('planning.materials.completedCount', { done: completedMaterialCount, total: displayMaterials.length }) }}
+            </p>
+          </template>
+        </div>
+
+        <UCard data-testid="crafting-plan-summary">
+          <template #header>
+            <h3 class="font-semibold text-highlighted">{{ t('crafting.plan.summaryTitle') }}</h3>
+          </template>
+
+          <div v-if="activeGoalCount === 0" class="text-sm text-muted" data-testid="crafting-plan-summary-empty">
+            {{ t('crafting.plan.summaryEmpty') }}
+          </div>
+          <div v-else-if="summaryPending" class="text-sm text-muted" data-testid="crafting-plan-summary-loading">
+            {{ t('crafting.plan.loadingPlan') }}
+          </div>
+          <div v-else-if="summaryError" class="space-y-3" data-testid="crafting-plan-summary-error">
+            <UAlert
+              color="error"
+              variant="subtle"
+              icon="i-lucide-circle-alert"
+              :title="t('crafting.plan.loadPlanFailed')"
+            />
+            <UButton variant="outline" color="neutral" size="sm" @click="retrySummary()">
+              {{ t('common.retry') }}
+            </UButton>
+          </div>
+          <div v-else-if="summaryPlan" class="space-y-5" data-testid="crafting-plan-summary-content">
+            <div class="grid gap-3 sm:grid-cols-3">
+              <div class="rounded-xl border border-default bg-elevated/30 p-3">
+                <div class="flex items-center gap-1.5 text-xs font-medium text-muted">
+                  <UIcon name="i-lucide-coins" class="size-4 text-primary" />
+                  {{ t('crafting.calculator.summaryCredits') }}
+                </div>
+                <p class="mt-1.5 text-lg font-semibold tabular-nums text-highlighted" data-testid="crafting-plan-credits">
+                  {{ formatNumber(summaryPlan.credits) }}
+                </p>
+              </div>
+              <div class="rounded-xl border border-default bg-elevated/30 p-3">
+                <div class="flex items-center gap-1.5 text-xs font-medium text-muted">
+                  <UIcon name="i-lucide-clock" class="size-4 text-info" />
+                  {{ t('crafting.calculator.summarySerial') }}
+                </div>
+                <p class="mt-1.5 text-lg font-semibold tabular-nums text-highlighted" data-testid="crafting-plan-serial">
+                  {{ formatBuildTime(summaryPlan.buildTime) }}
+                </p>
+              </div>
+              <div class="rounded-xl border border-default bg-elevated/30 p-3">
+                <div class="flex items-center gap-1.5 text-xs font-medium text-muted">
+                  <UIcon name="i-lucide-timer" class="size-4 text-success" />
+                  {{ t('crafting.calculator.summaryParallel') }}
+                </div>
+                <p class="mt-1.5 text-lg font-semibold tabular-nums text-highlighted" data-testid="crafting-plan-parallel">
+                  {{ formatBuildTime(summaryPlan.parallelBuildTime) }}
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <h4 class="text-sm font-semibold text-highlighted">
+                {{ t('crafting.calculator.materialsTitle', { count: summaryPlan.materials.length }) }}
+              </h4>
+              <p v-if="summaryPlan.materials.length === 0" class="mt-2 text-sm text-muted">
+                {{ t('crafting.calculator.materialsEmpty') }}
+              </p>
+              <div v-else class="mt-2 grid gap-2 sm:grid-cols-2" data-testid="crafting-plan-materials">
+                <div
+                  v-for="material in summaryPlan.materials"
+                  :key="material.uniqueName"
+                  class="flex items-center justify-between gap-3 rounded-lg border border-default px-3 py-2 text-sm"
+                >
+                  <span class="min-w-0 break-words text-toned">{{ material.name }}</span>
+                  <span class="shrink-0 font-mono text-xs tabular-nums text-highlighted">
+                    ×{{ formatNumber(material.count) }}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div v-if="summaryPlan.warnings.length" class="space-y-2" data-testid="crafting-plan-warnings">
+              <h4 class="text-sm font-semibold text-highlighted">
+                {{ t('crafting.calculator.warningsTitle') }}
+              </h4>
+              <UAlert
+                v-for="warning in summaryPlan.warnings"
+                :key="`${warning.code}-${warning.uniqueName}`"
+                color="warning"
+                variant="subtle"
+                icon="i-lucide-triangle-alert"
+                :title="warningLabel(warning)"
+              />
+            </div>
+          </div>
+        </UCard>
+      </section>
+    </div>
+
+    <PlanningAddDialog v-model:open="addOpen" :initial-tab="addInitialTab" />
+  </div>
+</template>

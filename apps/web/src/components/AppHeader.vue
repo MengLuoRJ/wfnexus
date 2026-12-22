@@ -35,8 +35,7 @@ const navItems = computed(() => {
     { name: 'resources', label: t('nav.resources') },
     { name: 'drops', label: t('nav.drops') },
     { name: 'codex-enemies', label: t('nav.codex') },
-    { name: 'todos', label: t('nav.todos') },
-    { name: 'crafting', label: t('nav.crafting') },
+    { name: 'planning', label: t('nav.planning') },
     { name: 'community', label: t('nav.community') },
   ]
   if (user.value) {
@@ -67,6 +66,7 @@ async function handleSignOut() {
     queryClient.removeQueries({ queryKey: ['todos'] })
     queryClient.removeQueries({ queryKey: ['codex'] })
     queryClient.removeQueries({ queryKey: ['crafting', 'goals'] })
+    queryClient.removeQueries({ queryKey: ['planning', 'materials'] })
     queryClient.removeQueries({ queryKey: ['community'] })
     signingOut.value = false
     await router.push({ name: 'home' })

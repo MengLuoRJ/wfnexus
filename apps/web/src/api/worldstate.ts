@@ -73,6 +73,18 @@ export interface SortieMission {
   modifierDescription?: string
 }
 
+export interface DropReward {
+  name: string
+  rarity: string
+  chance: number
+}
+
+export interface ArchonShard {
+  name: string
+  tauforgedName: string
+  tauforgedChance: number
+}
+
 export interface Sortie {
   id: string
   activation: string
@@ -82,6 +94,8 @@ export interface Sortie {
   faction: string
   factionKey: string
   missions: SortieMission[]
+  rewards: DropReward[]
+  archonShard?: ArchonShard | null
 }
 
 export interface Arbitration {
@@ -91,6 +105,15 @@ export interface Arbitration {
   faction: string
   activation: string
   expiry: string
+}
+
+export interface ArbitrationScheduleEntry extends Arbitration {
+  active: boolean
+}
+
+export interface BountyRotation {
+  rotation: string
+  drops: DropReward[]
 }
 
 export interface BountyJob {
@@ -109,6 +132,8 @@ export interface BountyJob {
   steelPathBonus?: number
   isVault?: boolean
   locationTag?: string | null
+  stageStandings: number[]
+  rewards: BountyRotation[]
 }
 
 export interface BountyGroup {
@@ -317,6 +342,19 @@ export interface WorldEvent {
   maximumScore: number
 }
 
+export interface Activity {
+  id: string
+  title: string
+  link: string
+  imageUrl: string | null
+  date: string
+  priority: boolean
+  update: boolean
+  primeAccess: boolean
+  stream: boolean
+  category: 'update' | 'primeAccess' | 'stream' | 'event'
+}
+
 export interface SentientOutpost {
   id: string
   active: boolean
@@ -335,6 +373,7 @@ export interface WorldStateDto {
   archonHunt: Sortie | null
   syndicates: SyndicateMission[]
   arbitration: Arbitration | null
+  arbitrationSchedule: ArbitrationScheduleEntry[]
   bounties: BountyGroup[]
   voidTrader: VoidTrader | null
   darvo: DarvoDeal | null
@@ -344,7 +383,8 @@ export interface WorldStateDto {
   descendia: Descendia | null
   alerts: Alert[]
   invasions: Invasion[]
-  events: WorldEvent[]
+  events: Activity[]
+  operations: WorldEvent[]
   sentientOutpost: SentientOutpost | null
 }
 

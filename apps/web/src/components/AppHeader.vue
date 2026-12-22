@@ -114,15 +114,41 @@ async function handleSignOut() {
       </nav>
 
       <div class="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
-        <UButton
-          variant="ghost"
-          color="neutral"
-          size="sm"
+        <div
+          class="inline-flex items-center rounded-full border border-default bg-elevated/60 p-0.5"
+          role="group"
           :aria-label="t('nav.switchLanguageLabel')"
-          @click="preferences.toggleLocale()"
+          data-testid="language-switch"
         >
-          {{ t('nav.switchLanguage') }}
-        </UButton>
+          <button
+            type="button"
+            class="rounded-full px-2.5 py-1 text-xs font-medium transition-colors"
+            :class="
+              preferences.locale === 'zh-CN'
+                ? 'bg-primary text-inverted shadow-sm'
+                : 'text-muted hover:text-highlighted'
+            "
+            :aria-pressed="preferences.locale === 'zh-CN'"
+            data-testid="language-zh"
+            @click="preferences.setLocale('zh-CN')"
+          >
+            {{ t('nav.languageZh') }}
+          </button>
+          <button
+            type="button"
+            class="rounded-full px-2.5 py-1 text-xs font-medium transition-colors"
+            :class="
+              preferences.locale === 'en-US'
+                ? 'bg-primary text-inverted shadow-sm'
+                : 'text-muted hover:text-highlighted'
+            "
+            :aria-pressed="preferences.locale === 'en-US'"
+            data-testid="language-en"
+            @click="preferences.setLocale('en-US')"
+          >
+            {{ t('nav.languageEn') }}
+          </button>
+        </div>
 
         <div
           v-if="isPending"
@@ -146,20 +172,15 @@ async function handleSignOut() {
           </UButton>
         </template>
 
-        <template v-else>
-          <UButton
-            :to="{ name: 'login' }"
-            variant="ghost"
-            color="neutral"
-            size="sm"
-            class="hidden sm:inline-flex"
-          >
-            {{ t('nav.login') }}
-          </UButton>
-          <UButton :to="{ name: 'register' }" size="sm" class="hidden sm:inline-flex">
-            {{ t('nav.register') }}
-          </UButton>
-        </template>
+        <UButton
+          v-else
+          :to="{ name: 'login' }"
+          size="sm"
+          class="hidden sm:inline-flex"
+          data-testid="header-login"
+        >
+          {{ t('nav.login') }}
+        </UButton>
 
         <UButton
           variant="ghost"
@@ -218,24 +239,14 @@ async function handleSignOut() {
               {{ t('nav.logout') }}
             </UButton>
           </template>
-          <div v-else class="flex items-center gap-2">
+          <div v-else>
             <UButton
               :to="{ name: 'login' }"
-              variant="outline"
-              color="neutral"
               size="sm"
               class="w-full"
               data-testid="mobile-login"
             >
               {{ t('nav.login') }}
-            </UButton>
-            <UButton
-              :to="{ name: 'register' }"
-              size="sm"
-              class="w-full"
-              data-testid="mobile-register"
-            >
-              {{ t('nav.register') }}
             </UButton>
           </div>
         </div>

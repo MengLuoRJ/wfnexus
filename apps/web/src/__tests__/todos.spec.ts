@@ -72,6 +72,7 @@ function makeWorldState(overrides: Partial<WorldStateDto> = {}): WorldStateDto {
       activation,
       expiry: daily,
       rewardPool: 'Sortie',
+      rewards: [],
       boss: 'Boss',
       faction: 'Grineer',
       factionKey: 'FC_GRINEER',
@@ -95,6 +96,7 @@ function makeWorldState(overrides: Partial<WorldStateDto> = {}): WorldStateDto {
       activation,
       expiry: weekly,
       rewardPool: 'Archon',
+      rewards: [],
       boss: 'Archon Boss',
       faction: 'Narmer',
       factionKey: 'FC_NARMER',
@@ -125,6 +127,7 @@ function makeWorldState(overrides: Partial<WorldStateDto> = {}): WorldStateDto {
       activation,
       expiry: daily,
     },
+    arbitrationSchedule: [],
     bounties: [],
     voidTrader: {
       id: 'trader-1',
@@ -185,7 +188,8 @@ function makeWorldState(overrides: Partial<WorldStateDto> = {}): WorldStateDto {
     descendia: null,
     alerts: [],
     invasions: [],
-    events: [
+    events: [],
+    operations: [
       {
         id: 'event-1',
         activation,
@@ -245,7 +249,7 @@ describe('system task generation', () => {
       'nightwaveWeekly',
       'archimedea.deep',
       'voidTrader',
-      'event.event-1',
+      'operation.event-1',
     ])
     expect(bySource.get('sortie')).toMatchObject({
       category: 'daily',
@@ -286,12 +290,12 @@ describe('system task generation', () => {
       category: 'limited',
       cycleKey: `${activation}|${weekly}`,
     })
-    expect(bySource.get('event.event-1')).toMatchObject({
+    expect(bySource.get('operation.event-1')).toMatchObject({
       category: 'limited',
       title: 'Limited Operation',
       subtitle: 'Node E',
     })
-    expect(bySource.has('event.event-2')).toBe(false)
+    expect(bySource.has('operation.event-2')).toBe(false)
   })
 
   it('changes cycle keys when daily or weekly resets roll over', () => {

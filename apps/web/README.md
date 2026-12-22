@@ -1,0 +1,79 @@
+# wfnexus-web
+
+WFNexus desktop Web client built with Vue 3 SPA, Vite, TypeScript, Vue Router, Pinia, Axios, vue-i18n, Tailwind CSS 4, Nuxt UI 4, TanStack Vue Query, Unhead and @vueuse/motion.
+
+## Features
+
+- Email registration, email verification, sign-in, password reset and account settings.
+- Two data spaces per account (Global active, China realm shown as coming soon).
+- Public read-only Global world state dashboard at `/worldstate` (no sign-in required):
+  - World time, daily/weekly resets, environment cycles (Earth, Cetus, Orb Vallis, Cambion Drift, Zariman, Duviri).
+  - Daily Sortie, Archon Hunt, Arbitration, Void Trader, Darvo's Deal, Nightwave, Steel Path (rotation and daily incursions), Deep/Temporal Archimedea, alerts, invasions, events, Sentient Outpost.
+  - Full bounties for all hubs: Cetus, Fortuna, Deimos, Zariman, Cavia, The Hex and the three Fornax hubs.
+  - Server-time-based countdowns, 30-second auto refresh, manual refresh, stale-cache and error states.
+- Public read-only Global fissures page at `/fissures` (no sign-in required):
+  - Live normal, Steel Path and Void Storm fissures from the official feed, grouped by kind, with era filter, remaining-time countdowns, "ending soon" warnings and era badges that deep-link to the relic table.
+  - Clearly labeled community prediction section (unofficial, may be inaccurate). Predictions are never fabricated: when no external prediction source is configured or it fails, an explicit empty state is shown. Query state (`?era=`) is kept in the URL for sharing and reloads.
+- Public read-only Global relic table at `/relics` (no sign-in required):
+  - All 839 base relics with unvaulted-first ordering, era/vaulted filters and reward-name search (English and Chinese) for reverse lookup.
+  - Relic detail panel with the four refinement chance tables and drop locations (`?relic=` deep link). Drop location names intentionally stay in the official English wording.
+  - Vaulted relics are marked and show no drop locations.
+- Public read-only Global item database at four independent routes (no sign-in required, shared database tabs):
+  - `/items`: searchable item list (Warframes, primary/secondary/melee weapons, companions, Archwing, arcanes, gear) with category pills and counts, 48-per-page pagination, and a detail panel (`?item=`) showing images, stats, damage, passive, abilities, rank effects, build recipe (credits, build time, components) and drop sources.
+  - `/mods`: searchable MOD list with type, polarity and rarity facet filters (with counts) and pagination; detail panel (`?mod=`) showing stats, augment/tradable flags, ranked effects and drop sources.
+  - `/resources`: searchable resource list with type filter and pagination; detail panel (`?resource=`) with description, tradable flag and drop sources.
+  - `/drops`: bidirectional drop lookup grouped by location/task with 12-row expandable previews, keyword suggestions, pagination, and links from dropped items/MODs/resources to their catalog detail pages; empty keyword shows summary counts and example searches.
+  - Entity drop lists are paginated locally (10 per page) to keep large drop tables responsive. Query state (`q`, `category`, `type`, `polarity`, `rarity`, `page`, `item`/`mod`/`resource`) is kept in the URL; out-of-range pages clamp to the last available page. Product-facing copy intentionally omits internal data-version/snapshot labels.
+- Public read-only Global codex at six routes with shared category tabs (no sign-in required): `/codex/enemies`, `/codex/fish`, `/codex/conservation`, `/codex/objects`, `/codex/lore` and `/codex/quests` (`/codex` redirects to enemies).
+  - Every raw source entry is shown separately (no duplicate/variant merging) with 48-per-page pagination, localized/English name search, faction filter for enemies and group filter when a category has multiple groups (e.g. lore fragments/songs/Fighter Frame). Query state (`q`, `faction`, `group`, `page`, `entry`) is kept in the URL and out-of-range pages clamp to the last page.
+  - Detail panel (`?entry=`) shows image or category icon, category/group/faction/variant/secret/tradable badges, scan requirement, full description and transmission text, enemy stats, damage resistances with element modifiers, and drops that link to the matching item/MOD/resource catalog pages.
+  - Signed-in users can record scan count and unlock state per entry (`PUT`/`DELETE /api/v1/codex/progress`), see progress survive reloads, and see unlock/scan badges on list cards; guests can always browse codex data and see a sign-in prompt for progress tracking. Progress is account- and realm-scoped; CN realm stays unavailable/coming soon.
+- Todos and planning page at `/todos` (public; local guest mode without sign-in):
+  - Automatically summarizes current World State into daily, weekly and limited system tasks: Sortie, Arbitration, Steel Path Incursions, Nightwave daily/weekly challenges, Archon Hunt, Deep/Temporal Archimedea, Void Trader and limited events with an expiry. Completion is keyed by task + cycle, so it resets automatically when the next cycle starts; old cycles are not kept.
+  - One-click "Add to todos" buttons on World State cards mark tasks as tracked; clicking a tracked button opens `/todos`.
+  - Guest mode stores custom todos and system completion locally under `wfnexus.guestTodos.v1` only after a user action. On sign-in, a merge banner offers to move local data into the account; custom ids are preserved and completion states are combined. Account mode persists everything through `/api/v1/todos` with create, edit, complete and delete.
+  - Added to header navigation, home available items and the home module cards; includes Chinese/English copy, loading/error/empty states and mobile layout.
+- Public read-only Global riven calculator at `/riven` (no sign-in required):
+  - Pick any of the 636 Riven-compatible weapons (search by Chinese or English name; primary/secondary/melee, Archgun, companion weapons, Zaw strikes and Kitgun chambers), a riven shape (`++`, `++-`, `+++`, `+++-`), rank 0–8 and positive/negative stats.
+  - Shows the minimum and maximum roll range for each selected stat, spliced/positive-only badges and recipes, quirk notices (melee heavy-attack critical chance, bow fire rate) and eligibility notices (uncertain/vintage), plus a collapsible table of every stat available on the weapon.
+  - Query state (`weapon`, `shape`, `rank`, `pos`, `neg`) is kept in the URL for sharing and reloads; the default shape is `++-` and max rank is omitted. Stat rules are summarized on the page; score estimation, target-stat probability lookup and market pricing are intentionally out of scope. Product-facing copy omits internal data-version/snapshot labels.
+  - Item detail panels for Riven-compatible weapons show a "Riven calculator" button that opens `/riven?weapon=<itemId>`; non-Riven items (e.g. Sirocco, Zaw grips, Arch-Melee) do not show it.
+- Crafting planner at `/crafting` (public; guest local mode without sign-in):
+  - Public calculator to search and filter 962 craftable targets (48 per page), with URL query state (`q`, `category`, `page`, `target`) and a detail panel showing credits, serial/parallel build time, material list with top drops, warning notices (Argon decay, consumed items, Prime components), expandable recursive recipe tree and drop lookup links.
+  - Target detail links to the matching item/resource catalog page; item detail panels expose an "Add to crafting plan" button for craftable targets and omit it for non-craftable items.
+  - Guest plan stores goals under `wfnexus.guestCrafting.v1`; goal statuses (`planned`, `farming`, `crafting`, `done`), quantity (1–999), manual crafting countdown with reset/finish, delete and aggregated plan summary (credits, serial/parallel time, materials, warnings) are supported. Up to 30 active goals are tracked.
+  - Signed-in users persist goals through `/api/v1/crafting/goals`; guest goals can be merged into the account from a merge banner after sign-in. Guest mode shows a sign-in prompt linking back to `/crafting`. Product-facing copy omits internal data-version/snapshot labels.
+  - Added to header navigation, home available items, home module cards and mobile menu; includes Chinese/English copy, loading/error/empty states and mobile layout.
+- Account settings page at `/settings/account` (sign-in required) includes the account profile, an experience and check-in card, and the two data spaces:
+  - Shows total XP, today's check-in status and the next reset time (daily at 00:00 UTC / 08:00 Beijing time), with an inline "Check in" action that awards 3 XP once per day, disables after success and handles duplicate check-ins (`409 ALREADY_CHECKED_IN`) by refreshing state.
+  - Paginated check-in history and XP ledger (20 per page) with loading, error and empty states; ledger sources are mapped to localized labels with a fallback for future sources. All data comes from `/api/v1/experience` and `/api/v1/checkins`.
+- Community hub and player content (sign-in required; guests see a sign-in gate):
+  - `/community` hub with tabs for published builds, published guides, "My content" (own builds/guides including drafts and hidden items) and admin-only reports (status filter open/resolved/dismissed/all, target preview, dismiss/hide/delete actions). Search, category, pagination and tab state (`tab`, `q`, `category`, `page`, `mineType`, `reportStatus`) are kept in the URL.
+  - Full build simulator editor at `/community/builds/new` and `/community/builds/:id/edit`: pick a Warframe/weapon target by search, category and pagination; equip MODs per slot (normal slots, aura/stance, exilus, arcanes), change ranks and polarities, and see capacity (`used / max`), Forma count, mod/arcane counts, estimated stats and special effects update live. Drafts can be saved even when capacity is exceeded; structural errors and the publish capacity check are explained inline, and publishing requires a title and no validation errors. Published builds can be edited, reverted to draft or deleted; hidden builds are read-only with a delete option.
+  - Build detail at `/community/builds/:id` with target link, loadout, capacity/Forma summary, computed stats, special effects, owner actions, comment section (published builds) and report form for other users.
+  - Guide editor at `/community/guides/new` and `/community/guides/:id/edit`: attach an item, MOD, resource or codex entry (target is locked after creation), write title and body, save as draft, publish, update, revert to draft or delete. Guide detail at `/community/guides/:id` shows the body, attached target link, owner actions, comments and report form.
+  - Shared entity community panel on item, MOD, resource and codex details with builds (where applicable), guides and comments tabs; guests see a sign-in prompt instead of UGC.
+  - Comments support create, edit and delete; reporting supports spam/abuse/misleading/other with optional details and surfaces duplicate or own-content restrictions. Hidden, drafted or deleted content resolves to not-found or read-only states for non-owners.
+  - Chinese/English copy, loading/error/empty states and responsive mobile layouts (no horizontal overflow at 390px width) are covered; product-facing copy omits internal data-version/snapshot labels.
+- Header navigation includes dashboard modules (world state, fissures & relics, community, items, MODs, riven calculator, resources, drops, codex, todos, crafting and account settings) on desktop and a collapsible menu with auth actions on smaller screens; home module cards link to these modules. Query state (`era`, `vaulted`, `q`, `relic`) is kept in the URL.
+- Interface languages: Simplified Chinese and English.
+- Anonymous browsing keeps no public game data or community content locally and only persists language/theme preferences, router scroll positions and, once the guest chooses to add or edit todos or crafting goals, the guest todo list or crafting plan. All community features require sign-in and are never cached in guest storage.
+
+## Setup
+
+```sh
+pnpm install
+```
+
+The Vite dev server runs on `http://localhost:5173` and proxies `/api` to `http://localhost:3000`
+(override with `VITE_DEV_PROXY_TARGET`). Set `VITE_API_URL` to call an API on another origin.
+
+## Scripts
+
+```sh
+pnpm dev
+pnpm build        # vite build + vue-tsc
+pnpm test:unit --run
+pnpm lint
+pnpm format
+```

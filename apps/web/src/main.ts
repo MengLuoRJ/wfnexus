@@ -1,0 +1,25 @@
+import './assets/main.css'
+
+import { createApp } from 'vue'
+import { createPinia } from 'pinia'
+import { VueQueryPlugin } from '@tanstack/vue-query'
+import { createHead } from '@unhead/vue/client'
+import ui from '@nuxt/ui/vue-plugin'
+import { MotionPlugin } from '@vueuse/motion'
+
+import App from './App.vue'
+import { i18n } from './i18n'
+import { queryClient } from './lib/query'
+import router from './router'
+
+const app = createApp(App)
+
+app.use(createPinia())
+app.use(createHead())
+app.use(ui)
+app.use(MotionPlugin)
+app.use(i18n)
+app.use(VueQueryPlugin, { queryClient })
+app.use(router)
+
+app.mount('#app')

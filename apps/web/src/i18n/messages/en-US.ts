@@ -91,7 +91,7 @@ export default {
       },
       fissure: {
         title: 'Fissures & relics',
-        description: 'Live fissures, future fissure predictions, and reward chances and drop locations for all relics.',
+        description: 'Live fissures, and reward chances and drop locations for all relics.',
       },
       database: {
         title: 'Items & database',
@@ -659,7 +659,7 @@ export default {
   },
   fissures: {
     title: 'Fissures',
-    subtitle: 'See normal, Steel Path and Void Storm fissures in real time, plus predictions for upcoming fissures.',
+    subtitle: 'See normal, Steel Path and Void Storm fissures in real time.',
     badgeRealm: 'Global · PC',
     tabsLabel: 'Fissures and relics tabs',
     tabFissures: 'Fissures',
@@ -698,30 +698,6 @@ export default {
     eraLinkLabel: 'View {era} relics',
     officialTitle: 'Live fissures',
     officialDescription: 'Refreshes automatically every 30 seconds.',
-    predictionTitle: 'Future fissure predictions',
-    predictionBadge: 'For reference only',
-    predictionDisclaimerTitle: 'Predictions are for reference only',
-    predictionDisclaimer:
-      'The predictions below are estimated by community players from historical patterns. They are not official game data and may differ from actual results. Always refer to the in-game fissures.',
-    predictionConfidence: 'Confidence {value}%',
-    predictionActivation: 'Expected start',
-    predictionExpiry: 'Expected end',
-    predictionStartsIn: 'Starts in {time}',
-    predictionInProgress: 'Expected active',
-    predictionNote: 'Note',
-    predictionSource: 'Prediction source: {source}',
-    predictionUpdatedAt: 'Updated {time}',
-    predictionUnconfiguredTitle: 'Future fissure predictions are coming soon',
-    predictionUnconfiguredDescription:
-      'We are working on connecting a reliable prediction source. For now, check the live fissures above.',
-    predictionUnavailableTitle: 'Predictions are temporarily unavailable',
-    predictionUnavailableDescription:
-      'Please try again later. The live fissures above are unaffected.',
-    predictionInvalidTitle: 'Predictions can\'t be shown right now',
-    predictionInvalidDescription:
-      'The prediction data couldn\'t be read this time. Please try again later. The live fissures above are unaffected.',
-    predictionEmptyTitle: 'No upcoming predictions',
-    predictionEmptyDescription: 'There are no upcoming fissure predictions right now.',
   },
   relics: {
     title: 'Relic tables',

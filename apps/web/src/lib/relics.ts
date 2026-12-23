@@ -66,3 +66,43 @@ export function rarityColor(rarityKey: string): RarityColor {
       return 'neutral'
   }
 }
+
+const RELIC_ERA_ICONS: Record<string, string> = {
+  lith: '/worldstate/relics/era-lith.png',
+  meso: '/worldstate/relics/era-meso.png',
+  neo: '/worldstate/relics/era-neo.png',
+  axi: '/worldstate/relics/era-axi.png',
+  requiem: '/worldstate/relics/era-requiem.png',
+}
+
+export function relicEraIconUrl(era: string | null | undefined): string {
+  return (era && RELIC_ERA_ICONS[era]) || '/worldstate/relics/era-generic.png'
+}
+
+export function relicEraTextClass(era: string | null | undefined): string {
+  switch (era) {
+    case 'lith':
+      return 'text-info'
+    case 'meso':
+      return 'text-primary'
+    case 'neo':
+      return 'text-success'
+    case 'axi':
+      return 'text-warning'
+    case 'requiem':
+      return 'text-error'
+    default:
+      return 'text-muted'
+  }
+}
+
+const RARITY_ICONS: Record<string, string> = {
+  Common: '/worldstate/relics/rarity-common.png',
+  Uncommon: '/worldstate/relics/rarity-uncommon.png',
+  Rare: '/worldstate/relics/rarity-rare.png',
+  Legendary: '/worldstate/relics/rarity-legendary.png',
+}
+
+export function rarityIconUrl(rarityKey: string): string | null {
+  return RARITY_ICONS[rarityKey] ?? null
+}

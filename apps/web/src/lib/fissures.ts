@@ -1,4 +1,4 @@
-import type { Fissure, FissureEra, FissureKind, FissurePrediction } from '@/api/fissures'
+import type { Fissure, FissureEra, FissureKind } from '@/api/fissures'
 
 export const FISSURE_KINDS: FissureKind[] = ['normal', 'steelPath', 'voidStorm']
 export const FISSURE_ERAS: FissureEra[] = ['lith', 'meso', 'neo', 'axi', 'requiem', 'omnia']
@@ -70,22 +70,4 @@ export function countFissuresByEra(fissures: Fissure[]): Record<FissureEra | 'al
     if (fissure.era) counts[fissure.era] += 1
   }
   return counts
-}
-
-export function selectActivePredictions(
-  predictions: FissurePrediction[],
-  nowMs: number,
-): FissurePrediction[] {
-  return predictions
-    .filter((prediction) => Date.parse(prediction.expiry) > nowMs)
-    .sort(
-      (a, b) =>
-        Date.parse(a.activation) - Date.parse(b.activation) ||
-        Date.parse(a.expiry) - Date.parse(b.expiry) ||
-        a.nodeKey.localeCompare(b.nodeKey),
-    )
-}
-
-export function predictionIsActive(prediction: FissurePrediction, nowMs: number): boolean {
-  return Date.parse(prediction.activation) <= nowMs && Date.parse(prediction.expiry) > nowMs
 }

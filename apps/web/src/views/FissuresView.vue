@@ -7,15 +7,14 @@ import { useI18n } from 'vue-i18n'
 import { fetchFissures, type Fissure, type FissureEra, type FissureKind } from '@/api/fissures'
 import { toWorldStateLang } from '@/api/worldstate'
 import FissureRelicTabs from '@/components/FissureRelicTabs.vue'
+import RelicEraIcon from '@/components/RelicEraIcon.vue'
 import {
   FISSURE_ERAS,
   countFissuresByEra,
   fissureUrgency,
   groupFissuresByKind,
   isFissureEra,
-  predictionIsActive,
   selectActiveFissures,
-  selectActivePredictions,
   type FissureUrgency,
 } from '@/lib/fissures'
 import { computeClockOffset, formatDuration, remainingMs } from '@/lib/worldstate'
@@ -93,12 +92,6 @@ function remainingLabel(expiry: string | null | undefined): string {
   if (remaining === null) return t('fissures.notAvailable')
   if (remaining <= 0) return t('fissures.ended')
   return t('fissures.remaining', { time: formatDurationMs(remaining) })
-}
-
-function startsInLabel(activation: string | null | undefined): string {
-  const remaining = remainingMs(activation, serverNow.value)
-  if (remaining === null || remaining <= 0) return ''
-  return t('fissures.predictionStartsIn', { time: formatDurationMs(remaining) })
 }
 
 function formatDateTime(iso: string | null | undefined): string {
@@ -180,41 +173,6 @@ const visibleFissures = computed(() =>
 )
 
 const fissureGroups = computed(() => groupFissuresByKind(visibleFissures.value))
-
-const activePredictions = computed(() =>
-  data.value ? selectActivePredictions(data.value.predictions, serverNow.value) : [],
-)
-
-const predictionSource = computed(() => data.value?.predictionSource ?? null)
-
-const predictionEmptyKey = computed(() => {
-  switch (predictionSource.value?.status) {
-    case 'unconfigured':
-      return 'Unconfigured'
-    case 'unavailable':
-      return 'Unavailable'
-    case 'invalid':
-      return 'Invalid'
-    default:
-      return 'Empty'
-  }
-})
-
-const predictionEmptyTitle = computed(() => t(`fissures.prediction${predictionEmptyKey.value}Title`))
-const predictionEmptyDescription = computed(() =>
-  t(`fissures.prediction${predictionEmptyKey.value}Description`),
-)
-
-const predictionMetaLabel = computed(() => {
-  const source = predictionSource.value
-  if (!source) return ''
-  const parts: string[] = []
-  if (source.source) parts.push(t('fissures.predictionSource', { source: source.source }))
-  if (source.updatedAt) {
-    parts.push(t('fissures.predictionUpdatedAt', { time: formatDateTime(source.updatedAt) }))
-  }
-  return parts.join(' · ')
-})
 
 const updatedLabel = computed(() =>
   data.value
@@ -372,11 +330,13 @@ const updatedLabel = computed(() =>
                       :title="t('fissures.eraLinkLabel', { era: fissure.tier })"
                       class="transition-opacity hover:opacity-80"
                     >
-                      <UBadge :color="eraColor(fissure.era)" variant="soft" size="sm">
+                      <UBadge :color="eraColor(fissure.era)" variant="soft" size="sm" class="gap-1">
+                        <RelicEraIcon :era="fissure.era" class="size-3.5" data-testid="fissure-era-icon" />
                         {{ fissure.tier }}
                       </UBadge>
                     </RouterLink>
-                    <UBadge v-else :color="eraColor(fissure.era)" variant="soft" size="sm">
+                    <UBadge v-else :color="eraColor(fissure.era)" variant="soft" size="sm" class="gap-1">
+                      <RelicEraIcon :era="fissure.era" class="size-3.5" data-testid="fissure-era-icon" />
                       {{ fissure.tier }}
                     </UBadge>
                     <span class="font-semibold text-highlighted">{{ fissure.missionType }}</span>
@@ -424,112 +384,6 @@ const updatedLabel = computed(() =>
             <p v-else class="mt-2 text-sm text-muted">{{ t('fissures.kindEmpty') }}</p>
           </section>
         </div>
-      </section>
-
-      <section class="space-y-4" data-testid="fissures-predictions">
-        <div class="flex flex-wrap items-center gap-2">
-          <h2 class="text-lg font-semibold text-highlighted">{{ t('fissures.predictionTitle') }}</h2>
-          <UBadge color="warning" variant="soft" size="sm">
-            {{ t('fissures.predictionBadge') }}
-          </UBadge>
-        </div>
-
-        <UAlert
-          color="warning"
-          variant="subtle"
-          icon="i-lucide-triangle-alert"
-          :title="t('fissures.predictionDisclaimerTitle')"
-          :description="t('fissures.predictionDisclaimer')"
-          data-testid="prediction-disclaimer"
-        />
-
-        <div
-          v-if="activePredictions.length === 0"
-          class="rounded-xl border border-dashed border-default p-4"
-          data-testid="prediction-empty"
-        >
-          <p class="font-medium text-highlighted">{{ predictionEmptyTitle }}</p>
-          <p class="mt-1 text-sm text-muted">{{ predictionEmptyDescription }}</p>
-        </div>
-
-        <div v-else class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          <article
-            v-for="prediction in activePredictions"
-            :key="prediction.id"
-            class="rounded-xl border border-dashed border-warning/50 bg-elevated/30 p-4"
-            data-testid="prediction-card"
-          >
-            <div class="flex flex-wrap items-start justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-2">
-                <RouterLink
-                  v-if="prediction.era && prediction.era !== 'omnia'"
-                  :to="{ name: 'relics', query: { era: prediction.era } }"
-                  :title="t('fissures.eraLinkLabel', { era: prediction.tier })"
-                  class="transition-opacity hover:opacity-80"
-                >
-                  <UBadge :color="eraColor(prediction.era)" variant="soft" size="sm">
-                    {{ prediction.tier }}
-                  </UBadge>
-                </RouterLink>
-                <UBadge v-else :color="eraColor(prediction.era)" variant="soft" size="sm">
-                  {{ prediction.tier }}
-                </UBadge>
-                <span class="font-semibold text-highlighted">{{ prediction.missionType }}</span>
-              </div>
-              <UBadge :color="kindColor(prediction.kind)" variant="soft" size="sm">
-                {{ kindLabel(prediction.kind) }}
-              </UBadge>
-            </div>
-            <div class="mt-2 text-sm text-toned">{{ prediction.node }}</div>
-            <div class="mt-1 text-xs text-muted">{{ prediction.faction }}</div>
-            <div class="mt-3 flex flex-wrap items-center gap-1.5">
-              <UBadge
-                v-if="predictionIsActive(prediction, serverNow)"
-                color="info"
-                variant="soft"
-                size="sm"
-              >
-                {{ t('fissures.predictionInProgress') }}
-              </UBadge>
-              <UBadge
-                v-if="prediction.confidence !== null"
-                color="neutral"
-                variant="soft"
-                size="sm"
-              >
-                {{ t('fissures.predictionConfidence', { value: Math.round(prediction.confidence * 100) }) }}
-              </UBadge>
-              <UBadge color="warning" variant="soft" size="sm">
-                {{ remainingLabel(prediction.expiry) }}
-              </UBadge>
-            </div>
-            <dl class="mt-3 space-y-1 text-xs text-muted">
-              <div>
-                <dt class="inline me-1">{{ t('fissures.predictionActivation') }}:</dt>
-                <dd class="inline text-toned">{{ formatDateTime(prediction.activation) }}</dd>
-                <span v-if="startsInLabel(prediction.activation)" class="ms-1">
-                  ({{ startsInLabel(prediction.activation) }})
-                </span>
-              </div>
-              <div>
-                <dt class="inline me-1">{{ t('fissures.predictionExpiry') }}:</dt>
-                <dd class="inline text-toned">{{ formatDateTime(prediction.expiry) }}</dd>
-              </div>
-              <div v-if="prediction.note">
-                <dt class="inline me-1">{{ t('fissures.predictionNote') }}:</dt>
-                <dd class="inline text-toned">{{ prediction.note }}</dd>
-              </div>
-            </dl>
-          </article>
-        </div>
-
-        <p
-          v-if="predictionMetaLabel"
-          class="text-xs text-muted"
-          data-testid="prediction-source"
-        >
-          {{ predictionMetaLabel }}
-        </p>
       </section>
     </template>
   </div>

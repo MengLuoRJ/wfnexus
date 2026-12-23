@@ -20,6 +20,7 @@ export interface RelicRewardSummary {
   name: string
   rarityKey: string
   rarity: string
+  iconUrl: string
 }
 
 export interface RelicSummary {

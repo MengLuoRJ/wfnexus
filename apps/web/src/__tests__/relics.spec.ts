@@ -10,6 +10,9 @@ import {
   isRelicVaultedFilter,
   matchedRewards,
   rarityColor,
+  rarityIconUrl,
+  relicEraIconUrl,
+  relicEraTextClass,
 } from '@/lib/relics'
 
 const relic: RelicSummary = {
@@ -20,10 +23,34 @@ const relic: RelicSummary = {
   vaulted: false,
   locationCount: 82,
   rewards: [
-    { itemId: 'item-1', name: 'Boltor Prime Stock', rarityKey: 'Rare', rarity: 'Rare' },
-    { itemId: 'item-2', name: 'Voruna Prime Chassis', rarityKey: 'Uncommon', rarity: 'Uncommon' },
-    { itemId: 'item-3', name: 'Forma Blueprint', rarityKey: 'Uncommon', rarity: 'Uncommon' },
-    { itemId: 'item-4', name: 'Cedo Prime Barrel', rarityKey: 'Rare', rarity: 'Rare' },
+    {
+      itemId: 'item-1',
+      name: 'Boltor Prime Stock',
+      rarityKey: 'Rare',
+      rarity: 'Rare',
+      iconUrl: '/worldstate/relics/rewards/prime-stock.png',
+    },
+    {
+      itemId: 'item-2',
+      name: 'Voruna Prime Chassis',
+      rarityKey: 'Uncommon',
+      rarity: 'Uncommon',
+      iconUrl: '/worldstate/relics/rewards/prime-chassis.png',
+    },
+    {
+      itemId: 'item-3',
+      name: 'Forma Blueprint',
+      rarityKey: 'Uncommon',
+      rarity: 'Uncommon',
+      iconUrl: '/worldstate/rewards/forma.png',
+    },
+    {
+      itemId: 'item-4',
+      name: 'Cedo Prime Barrel',
+      rarityKey: 'Rare',
+      rarity: 'Rare',
+      iconUrl: '/worldstate/relics/rewards/prime-barrel.png',
+    },
   ],
 }
 
@@ -75,5 +102,26 @@ describe('relic helpers', () => {
     expect(rarityColor('Rare')).toBe('warning')
     expect(rarityColor('Legendary')).toBe('secondary')
     expect(rarityColor('Unknown')).toBe('neutral')
+  })
+
+  it('maps relic eras to era icons and text colors', () => {
+    expect(relicEraIconUrl('lith')).toBe('/worldstate/relics/era-lith.png')
+    expect(relicEraIconUrl('requiem')).toBe('/worldstate/relics/era-requiem.png')
+    expect(relicEraIconUrl('vanguard')).toBe('/worldstate/relics/era-generic.png')
+    expect(relicEraIconUrl(null)).toBe('/worldstate/relics/era-generic.png')
+    expect(relicEraTextClass('lith')).toBe('text-info')
+    expect(relicEraTextClass('meso')).toBe('text-primary')
+    expect(relicEraTextClass('neo')).toBe('text-success')
+    expect(relicEraTextClass('axi')).toBe('text-warning')
+    expect(relicEraTextClass('requiem')).toBe('text-error')
+    expect(relicEraTextClass('vanguard')).toBe('text-muted')
+  })
+
+  it('maps rarity keys to official rarity icons', () => {
+    expect(rarityIconUrl('Common')).toBe('/worldstate/relics/rarity-common.png')
+    expect(rarityIconUrl('Uncommon')).toBe('/worldstate/relics/rarity-uncommon.png')
+    expect(rarityIconUrl('Rare')).toBe('/worldstate/relics/rarity-rare.png')
+    expect(rarityIconUrl('Legendary')).toBe('/worldstate/relics/rarity-legendary.png')
+    expect(rarityIconUrl('Unknown')).toBeNull()
   })
 })

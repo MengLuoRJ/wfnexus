@@ -13,6 +13,8 @@ import {
 } from '@/api/relics'
 import { toWorldStateLang } from '@/api/worldstate'
 import FissureRelicTabs from '@/components/FissureRelicTabs.vue'
+import RelicEraIcon from '@/components/RelicEraIcon.vue'
+import WorldStateItemIcon from '@/components/WorldStateItemIcon.vue'
 import {
   RELIC_ERAS,
   RELIC_LOCATION_PREVIEW_LIMIT,
@@ -24,6 +26,8 @@ import {
   isMatchedReward,
   isRelicEra,
   rarityColor,
+  rarityIconUrl,
+  relicEraTextClass,
 } from '@/lib/relics'
 import { usePreferencesStore } from '@/stores/preferences'
 
@@ -284,7 +288,15 @@ function moreRewardCount(relic: RelicSummary) {
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div v-if="detail" class="space-y-1">
               <div class="flex flex-wrap items-center gap-2">
-                <h2 class="text-xl font-semibold text-highlighted">{{ detail.name }}</h2>
+                <h2 class="flex items-center gap-2 text-xl font-semibold text-highlighted">
+                  <RelicEraIcon
+                    :era="detail.era"
+                    class="size-7"
+                    :class="relicEraTextClass(detail.era)"
+                    data-testid="relic-detail-era-icon"
+                  />
+                  {{ detail.name }}
+                </h2>
                 <UBadge color="primary" variant="soft" size="sm">{{ detail.eraName }}</UBadge>
                 <UBadge
                   :color="detail.vaulted ? 'neutral' : 'success'"
@@ -379,9 +391,25 @@ function moreRewardCount(relic: RelicSummary) {
                     class="border-b border-default/60 last:border-0"
                     data-testid="relic-reward-row"
                   >
-                    <td class="px-3 py-2 font-medium text-highlighted">{{ reward.name }}</td>
+                    <td class="px-3 py-2 font-medium text-highlighted">
+                      <span class="flex items-center gap-2.5">
+                        <WorldStateItemIcon
+                          :src="reward.iconUrl"
+                          :alt="reward.name"
+                          data-testid="relic-reward-icon"
+                        />
+                        <span>{{ reward.name }}</span>
+                      </span>
+                    </td>
                     <td class="whitespace-nowrap px-3 py-2">
-                      <UBadge :color="rarityColor(reward.rarityKey)" variant="soft" size="sm">
+                      <UBadge :color="rarityColor(reward.rarityKey)" variant="soft" size="sm" class="gap-1">
+                        <img
+                          v-if="rarityIconUrl(reward.rarityKey)"
+                          :src="rarityIconUrl(reward.rarityKey) ?? undefined"
+                          alt=""
+                          class="size-4 shrink-0"
+                          data-testid="relic-rarity-icon"
+                        />
                         {{ reward.rarity }}
                       </UBadge>
                     </td>
@@ -515,7 +543,15 @@ function moreRewardCount(relic: RelicSummary) {
             @click="openRelic(relic.id)"
           >
             <span class="flex items-start justify-between gap-2">
-              <span class="font-semibold text-highlighted">{{ relic.name }}</span>
+              <span class="flex min-w-0 items-center gap-2">
+                <RelicEraIcon
+                  :era="relic.era"
+                  class="size-5"
+                  :class="relicEraTextClass(relic.era)"
+                  data-testid="relic-era-icon"
+                />
+                <span class="font-semibold text-highlighted">{{ relic.name }}</span>
+              </span>
               <UBadge
                 :color="relic.vaulted ? 'neutral' : 'success'"
                 variant="soft"

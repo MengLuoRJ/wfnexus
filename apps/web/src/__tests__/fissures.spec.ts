@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Fissure, FissurePrediction } from '@/api/fissures'
+import type { Fissure } from '@/api/fissures'
 import {
   FISSURE_CRITICAL_MS,
   FISSURE_SOON_MS,
@@ -7,9 +7,7 @@ import {
   fissureUrgency,
   groupFissuresByKind,
   isFissureEra,
-  predictionIsActive,
   selectActiveFissures,
-  selectActivePredictions,
 } from '@/lib/fissures'
 
 function makeFissure(overrides: Partial<Fissure>): Fissure {
@@ -27,15 +25,6 @@ function makeFissure(overrides: Partial<Fissure>): Fissure {
     faction: 'Grineer',
     activation: '2026-12-22T12:00:00.000Z',
     expiry: '2026-12-22T13:00:00.000Z',
-    ...overrides,
-  }
-}
-
-function makePrediction(overrides: Partial<FissurePrediction>): FissurePrediction {
-  return {
-    ...makeFissure({ id: 'p-1' }),
-    confidence: 0.6,
-    note: null,
     ...overrides,
   }
 }
@@ -105,34 +94,5 @@ describe('fissure helpers', () => {
     expect(counts.lith).toBe(2)
     expect(counts.axi).toBe(1)
     expect(counts.omnia).toBe(0)
-  })
-
-  it('filters and sorts predictions, and reports active status', () => {
-    const now = Date.parse('2026-12-22T12:00:00.000Z')
-    const predictions = [
-      makePrediction({
-        id: 'later',
-        activation: '2026-12-22T12:30:00.000Z',
-        expiry: '2026-12-22T13:00:00.000Z',
-      }),
-      makePrediction({
-        id: 'active',
-        activation: '2026-12-22T11:30:00.000Z',
-        expiry: '2026-12-22T12:30:00.000Z',
-      }),
-      makePrediction({
-        id: 'expired',
-        activation: '2026-12-22T11:00:00.000Z',
-        expiry: '2026-12-22T12:00:00.000Z',
-      }),
-    ]
-
-    expect(selectActivePredictions(predictions, now).map((item) => item.id)).toEqual([
-      'active',
-      'later',
-    ])
-    expect(predictionIsActive(predictions[0]!, now)).toBe(false)
-    expect(predictionIsActive(predictions[1]!, now)).toBe(true)
-    expect(predictionIsActive(predictions[2]!, now)).toBe(false)
   })
 })

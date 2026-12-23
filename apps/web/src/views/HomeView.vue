@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import type { RouteLocationRaw } from 'vue-router'
 import { fetchFissures, type Fissure, type FissureEra, type FissureKind } from '@/api/fissures'
 import { fetchWorldState, toWorldStateLang, type Cycle } from '@/api/worldstate'
+import RelicEraIcon from '@/components/RelicEraIcon.vue'
 import { FISSURE_KINDS, selectActiveFissures } from '@/lib/fissures'
 import { computeClockOffset, formatDuration, remainingMs } from '@/lib/worldstate'
 import { usePreferencesStore } from '@/stores/preferences'
@@ -475,7 +476,8 @@ const modules = computed(() => [
                           >
                             <div class="min-w-0">
                               <div class="flex flex-wrap items-center gap-1.5">
-                                <UBadge :color="eraColor(fissure.era)" variant="soft" size="sm">
+                                <UBadge :color="eraColor(fissure.era)" variant="soft" size="sm" class="gap-1">
+                                  <RelicEraIcon :era="fissure.era" class="size-3.5" />
                                   {{ fissure.tier }}
                                 </UBadge>
                                 <span class="text-sm font-medium leading-5 text-highlighted">

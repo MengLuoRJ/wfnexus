@@ -91,7 +91,7 @@ export default {
       },
       fissure: {
         title: '裂隙与遗物',
-        description: '实时裂缝、未来裂缝预测，以及全部遗物的奖励概率与掉落地点查询。',
+        description: '实时裂缝，以及全部遗物的奖励概率与掉落地点查询。',
       },
       database: {
         title: '物品与数据库',
@@ -656,7 +656,7 @@ export default {
   },
   fissures: {
     title: '虚空裂缝',
-    subtitle: '实时查看普通、钢铁之路与虚空风暴裂缝，提前了解未来裂缝预测。',
+    subtitle: '实时查看普通、钢铁之路与虚空风暴裂缝。',
     badgeRealm: '国际服 · PC',
     tabsLabel: '裂隙与遗物页签',
     tabFissures: '虚空裂缝',
@@ -695,28 +695,6 @@ export default {
     eraLinkLabel: '查看 {era} 遗物表',
     officialTitle: '实时裂缝',
     officialDescription: '每 30 秒自动刷新。',
-    predictionTitle: '未来裂缝预测',
-    predictionBadge: '仅供参考',
-    predictionDisclaimerTitle: '预测仅供参考',
-    predictionDisclaimer:
-      '以下预测由社区玩家根据历史规律推测，并非游戏官方数据，可能与实际结果有出入，请以游戏内为准。',
-    predictionConfidence: '可信度 {value}%',
-    predictionActivation: '预计开始',
-    predictionExpiry: '预计结束',
-    predictionStartsIn: '{time} 后开始',
-    predictionInProgress: '预计进行中',
-    predictionNote: '备注',
-    predictionSource: '预测来源：{source}',
-    predictionUpdatedAt: '更新于 {time}',
-    predictionUnconfiguredTitle: '未来裂缝预测即将上线',
-    predictionUnconfiguredDescription:
-      '我们正在接入可靠的预测数据，敬请期待。当前可先查看上方实时裂缝。',
-    predictionUnavailableTitle: '预测暂时无法更新',
-    predictionUnavailableDescription: '请稍后重试，上方实时裂缝不受影响。',
-    predictionInvalidTitle: '预测暂时无法显示',
-    predictionInvalidDescription: '本次预测数据未能正常读取，请稍后重试。上方实时裂缝不受影响。',
-    predictionEmptyTitle: '暂无未来裂缝预测',
-    predictionEmptyDescription: '当前没有即将开始的裂缝预测。',
   },
   relics: {
     title: '遗物表',

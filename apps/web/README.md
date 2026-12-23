@@ -12,11 +12,11 @@ WFNexus desktop Web client built with Vue 3 SPA, Vite, TypeScript, Vue Router, P
   - Full bounties for all hubs: Cetus, Fortuna, Deimos, Zariman, Cavia, The Hex and the three Fornax hubs.
   - Server-time-based countdowns, 30-second auto refresh, manual refresh, stale-cache and error states.
 - Public read-only Global fissures page at `/fissures` (no sign-in required):
-  - Live normal, Steel Path and Void Storm fissures from the official feed, grouped by kind, with era filter, remaining-time countdowns, "ending soon" warnings and era badges that deep-link to the relic table.
-  - Clearly labeled community prediction section (unofficial, may be inaccurate). Predictions are never fabricated: when no external prediction source is configured or it fails, an explicit empty state is shown. Query state (`?era=`) is kept in the URL for sharing and reloads.
+  - Live normal, Steel Path and Void Storm fissures from the official feed, grouped by kind, with era filter, era icons on tier badges, remaining-time countdowns, "ending soon" warnings and era badges that deep-link to the relic table. Query state (`?era=`) is kept in the URL for sharing and reloads.
+  - Future fissure predictions are intentionally omitted because no maintained public prediction feed is available.
 - Public read-only Global relic table at `/relics` (no sign-in required):
-  - All 839 base relics with unvaulted-first ordering, era/vaulted filters and reward-name search (English and Chinese) for reverse lookup.
-  - Relic detail panel with the four refinement chance tables and drop locations (`?relic=` deep link). Drop location names intentionally stay in the official English wording.
+  - All 839 base relics with unvaulted-first ordering, era/vaulted filters, era icons on relic cards and reward-name search (English and Chinese) for reverse lookup.
+  - Relic detail panel with the four refinement chance tables, reward item icons, rarity icons and drop locations (`?relic=` deep link). Drop location names intentionally stay in the official English wording.
   - Vaulted relics are marked and show no drop locations.
 - Public read-only Global item database at four independent routes (no sign-in required, shared database tabs):
   - `/items`: searchable item list (Warframes, primary/secondary/melee weapons, companions, Archwing, arcanes, gear) with category pills and counts, 48-per-page pagination, and a detail panel (`?item=`) showing images, stats, damage, passive, abilities, rank effects, build recipe (credits, build time, components) and drop sources.

@@ -18,6 +18,7 @@ export interface AccountSession {
 
 export interface AccountSessionsResponse {
   items: AccountSession[]
+  maxDevices: number
   serverTime: string
 }
 

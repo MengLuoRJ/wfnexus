@@ -254,6 +254,8 @@ export default {
       devicesTitle: 'Signed-in Devices',
       devicesDescription:
         'Devices with an active sign-in session and the most recent login records.',
+      devicesLimitNote:
+        'Up to {max} devices can stay signed in at once. Duplicate sessions from the same device are merged, and the oldest device is signed out automatically when a new device signs in.',
       currentDevice: 'This device',
       loggedInAt: 'Signed in',
       lastActiveAt: 'Last active',

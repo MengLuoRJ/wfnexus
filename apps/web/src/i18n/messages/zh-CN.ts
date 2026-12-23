@@ -249,6 +249,7 @@ export default {
       emailNote: '当前账号邮箱：{email}。暂不支持修改邮箱；修改密码需要通过该邮箱接收验证码。',
       devicesTitle: '登录的设备',
       devicesDescription: '当前账号仍在登录状态的设备，以及最近的登录记录。',
+      devicesLimitNote: '最多同时保留 {max} 台登录设备，同一设备的重复登录会合并显示；新设备登录时，最早登录的设备会自动退出。',
       currentDevice: '当前设备',
       loggedInAt: '登录时间',
       lastActiveAt: '最近活动',

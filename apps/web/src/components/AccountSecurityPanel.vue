@@ -44,6 +44,7 @@ const loginHistoryQuery = useQuery({
 })
 
 const sessions = computed(() => sessionsQuery.data.value?.items ?? [])
+const maxDevices = computed(() => sessionsQuery.data.value?.maxDevices ?? null)
 const loginHistory = computed(() => loginHistoryQuery.data.value ?? null)
 
 function detectBrowser(ua: string): string {
@@ -348,6 +349,9 @@ async function confirmTwoFactorSetup() {
       </template>
 
       <div class="space-y-5">
+        <p v-if="maxDevices" class="text-xs leading-5 text-muted" data-testid="devices-limit-note">
+          {{ t('settings.security.devicesLimitNote', { max: maxDevices }) }}
+        </p>
         <div v-if="sessionsQuery.isPending.value" class="text-sm text-muted">
           {{ t('common.loading') }}
         </div>

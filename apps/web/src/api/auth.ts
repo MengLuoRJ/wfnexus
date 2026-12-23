@@ -63,7 +63,6 @@ export function isEmailNotVerifiedError(error: unknown): boolean {
   const info = getAuthErrorInfo(error)
   return (
     info.code === 'EMAIL_NOT_VERIFIED' ||
-    info.status === 403 ||
     /verif/i.test(info.message)
   )
 }

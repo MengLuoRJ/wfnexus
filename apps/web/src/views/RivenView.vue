@@ -160,26 +160,27 @@ function setRank(next: number) {
   updateQuery({ rank: next === maxRank.value ? undefined : String(next) })
 }
 
-function onPositiveChange(index: number, event: Event) {
-  const value = (event.target as HTMLSelectElement).value || null
+function onPositiveSelect(index: number, value: unknown) {
+  if (typeof value !== 'string') return
   const next = withPositiveAt(
     effectivePositives.value,
     index,
-    value,
+    value === 'none' ? null : value,
     shapeMeta.value.positives,
   )
   updateQuery({ pos: next.length ? next.join(',') : undefined })
 }
 
-function onNegativeChange(event: Event) {
-  const value = (event.target as HTMLSelectElement).value || null
-  if (!value) {
+function onNegativeSelect(value: unknown) {
+  if (typeof value !== 'string') return
+  const statId = value === 'none' ? null : value
+  if (!statId) {
     updateQuery({ neg: undefined })
     return
   }
-  const nextPos = effectivePositives.value.filter((id) => id !== value)
+  const nextPos = effectivePositives.value.filter((id) => id !== statId)
   updateQuery({
-    neg: value,
+    neg: statId,
     pos: nextPos.length ? nextPos.join(',') : undefined,
   })
 }
@@ -202,6 +203,48 @@ const negativeOptions = computed(() => {
   if (!weapon) return []
   return groupRivenStats(availableStatsForSign(stats.value, weapon, '-'))
 })
+
+type RivenSelectItem = {
+  value: string
+  label: string
+  disabled?: boolean
+  type?: 'label' | 'item'
+}
+
+function rivenSelectGroups(
+  groups: ReturnType<typeof groupRivenStats<RivenStat>>,
+  taken: (statId: string) => boolean,
+): RivenSelectItem[][] {
+  return groups.map((group) => [
+    {
+      type: 'label' as const,
+      value: `__section_${group.sectionKey}`,
+      label: t(`riven.sections.${group.sectionKey}`),
+    },
+    ...group.stats.map((stat) => {
+      const isTaken = taken(stat.id)
+      return {
+        value: stat.id,
+        label: statOptionLabel(stat, isTaken),
+        disabled: isTaken,
+      }
+    }),
+  ])
+}
+
+function positiveSelectItems(index: number): RivenSelectItem[][] {
+  return [
+    [{ value: 'none', label: t('riven.noStat') }],
+    ...rivenSelectGroups(positiveOptions.value, (statId) => isPositiveTaken(statId, index)),
+  ]
+}
+
+function negativeSelectItems(): RivenSelectItem[][] {
+  return [
+    [{ value: 'none', label: t('riven.noNegative') }],
+    ...rivenSelectGroups(negativeOptions.value, (statId) => effectivePositives.value.includes(statId)),
+  ]
+}
 
 const rangeParams = computed<RivenRangeParams | null>(() => {
   const weapon = selectedWeapon.value
@@ -532,30 +575,18 @@ function shapeShort(key: RivenShapeKey): string {
                   >
                     {{ t('riven.positiveSlot', { index }) }}
                   </label>
-                  <select
+                  <USelect
                     :id="`riven-positive-${index}`"
-                    :value="effectivePositives[index - 1] ?? ''"
-                    class="w-full rounded-lg border border-default bg-default px-3 py-2 text-sm text-highlighted outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
+                    :model-value="effectivePositives[index - 1] ?? 'none'"
+                    :items="positiveSelectItems(index - 1)"
+                    value-key="value"
+                    label-key="label"
+                    size="lg"
                     :aria-label="t('riven.positiveSelectLabel', { index })"
+                    class="w-full"
                     :data-testid="`riven-positive-select-${index}`"
-                    @change="onPositiveChange(index - 1, $event)"
-                  >
-                    <option value="">{{ t('riven.noStat') }}</option>
-                    <optgroup
-                      v-for="group in positiveOptions"
-                      :key="group.sectionKey"
-                      :label="t(`riven.sections.${group.sectionKey}`)"
-                    >
-                      <option
-                        v-for="stat in group.stats"
-                        :key="stat.id"
-                        :value="stat.id"
-                        :disabled="isPositiveTaken(stat.id, index - 1)"
-                      >
-                        {{ statOptionLabel(stat, isPositiveTaken(stat.id, index - 1)) }}
-                      </option>
-                    </optgroup>
-                  </select>
+                    @update:model-value="(value) => onPositiveSelect(index - 1, value)"
+                  />
                 </div>
               </template>
 
@@ -563,30 +594,18 @@ function shapeShort(key: RivenShapeKey): string {
                 <label for="riven-negative" class="mb-1 block text-xs font-medium text-muted">
                   {{ t('riven.negativeSlot') }}
                 </label>
-                <select
+                <USelect
                   id="riven-negative"
-                  :value="effectiveNegative ?? ''"
-                  class="w-full rounded-lg border border-default bg-default px-3 py-2 text-sm text-highlighted outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
+                  :model-value="effectiveNegative ?? 'none'"
+                  :items="negativeSelectItems()"
+                  value-key="value"
+                  label-key="label"
+                  size="lg"
                   :aria-label="t('riven.negativeSelectLabel')"
+                  class="w-full"
                   data-testid="riven-negative-select"
-                  @change="onNegativeChange"
-                >
-                  <option value="">{{ t('riven.noNegative') }}</option>
-                  <optgroup
-                    v-for="group in negativeOptions"
-                    :key="group.sectionKey"
-                    :label="t(`riven.sections.${group.sectionKey}`)"
-                  >
-                    <option
-                      v-for="stat in group.stats"
-                      :key="stat.id"
-                      :value="stat.id"
-                      :disabled="effectivePositives.includes(stat.id)"
-                    >
-                      {{ statOptionLabel(stat, effectivePositives.includes(stat.id)) }}
-                    </option>
-                  </optgroup>
-                </select>
+                  @update:model-value="onNegativeSelect"
+                />
               </div>
             </section>
           </div>

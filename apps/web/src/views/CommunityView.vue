@@ -132,8 +132,8 @@ function setReportStatus(status: string) {
   updateQuery({ reportStatus: status === 'open' ? undefined : status, page: undefined })
 }
 
-function onReportStatusChange(event: Event) {
-  setReportStatus((event.target as HTMLSelectElement).value)
+function onReportStatusSelect(value: unknown) {
+  if (typeof value === 'string') setReportStatus(value)
 }
 
 const searchInput = ref(queryText.value)
@@ -913,17 +913,18 @@ async function handleReportAction(
             <label for="community-report-status" class="text-xs text-muted">
               {{ t('community.admin.filterLabel') }}
             </label>
-            <select
+            <USelect
               id="community-report-status"
-              :value="reportStatus"
-              class="rounded-lg border border-default bg-default px-2.5 py-1.5 text-sm text-highlighted outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+              :model-value="reportStatus"
+              :items="reportStatuses"
+              value-key="value"
+              label-key="label"
+              size="sm"
+              :aria-label="t('community.admin.filterLabel')"
+              class="w-32"
               data-testid="community-report-status-filter"
-              @change="onReportStatusChange"
-            >
-              <option v-for="option in reportStatuses" :key="option.value" :value="option.value">
-                {{ option.label }}
-              </option>
-            </select>
+              @update:model-value="onReportStatusSelect"
+            />
           </div>
         </div>
 

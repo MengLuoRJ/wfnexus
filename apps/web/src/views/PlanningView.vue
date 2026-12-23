@@ -222,9 +222,8 @@ const showPlanSection = computed(
 
 const DISPLAY_MODE_OPTIONS: PlanningDisplayMode[] = ['both', 'tabs', 'todos', 'plan']
 
-function onDisplayModeChange(event: Event) {
-  const value = (event.target as HTMLSelectElement).value as PlanningDisplayMode
-  preferences.setPlanningDisplayMode(value)
+function setDisplayMode(mode: PlanningDisplayMode) {
+  preferences.setPlanningDisplayMode(mode)
 }
 
 function ensurePlanVisible() {
@@ -1088,10 +1087,15 @@ function onQuantityChange(goal: GoalView, event: Event) {
   if (next !== goal.quantity) void handleQuantity(goal, next)
 }
 
-function onStatusChange(goal: GoalView, event: Event) {
-  const select = event.target as HTMLSelectElement
-  const value = select.value
-  if (!isCraftingGoalStatus(value) || value === goal.status) return
+const statusSelectItems = computed(() =>
+  CRAFTING_GOAL_STATUSES.map((value) => ({
+    value,
+    label: t(`crafting.plan.statuses.${value}`),
+  })),
+)
+
+function onStatusSelect(goal: GoalView, value: unknown) {
+  if (typeof value !== 'string' || !isCraftingGoalStatus(value) || value === goal.status) return
   void handleUpdateGoal(goal, { status: value })
 }
 
@@ -1919,21 +1923,29 @@ async function refreshAll() {
         <p class="mt-1 text-sm text-muted">{{ t('planning.subtitle') }}</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <label class="flex items-center gap-1.5 text-xs text-muted">
-          <UIcon name="i-lucide-layout-template" class="size-4" />
-          <span class="sr-only">{{ t('planning.displayMode.label') }}</span>
-          <select
-            :value="preferences.planningDisplayMode"
-            :aria-label="t('planning.displayMode.label')"
-            class="h-8 rounded-md border border-default bg-default px-2 text-sm text-highlighted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-            data-testid="planning-display-mode"
-            @change="onDisplayModeChange"
+        <div
+          class="inline-flex flex-wrap items-center gap-0.5 rounded-full border border-default bg-elevated/60 p-0.5"
+          role="group"
+          :aria-label="t('planning.displayMode.label')"
+          data-testid="planning-display-mode"
+        >
+          <button
+            v-for="mode in DISPLAY_MODE_OPTIONS"
+            :key="mode"
+            type="button"
+            class="rounded-full px-2.5 py-1 text-xs font-medium transition-colors"
+            :class="
+              preferences.planningDisplayMode === mode
+                ? 'bg-primary text-inverted shadow-sm'
+                : 'text-muted hover:text-highlighted'
+            "
+            :aria-pressed="preferences.planningDisplayMode === mode"
+            :data-testid="`planning-display-mode-${mode}`"
+            @click="setDisplayMode(mode)"
           >
-            <option v-for="mode in DISPLAY_MODE_OPTIONS" :key="mode" :value="mode">
-              {{ t(`planning.displayMode.${mode}`) }}
-            </option>
-          </select>
-        </label>
+            {{ t(`planning.displayMode.${mode}`) }}
+          </button>
+        </div>
         <UButton
           :to="{ name: 'world-state' }"
           variant="outline"
@@ -2637,18 +2649,18 @@ async function refreshAll() {
                           @click="handleQuantity(goal, goal.quantity + 1)"
                         />
                       </div>
-                      <select
-                        :value="goal.status"
+                      <USelect
+                        :model-value="goal.status"
+                        :items="statusSelectItems"
+                        value-key="value"
+                        label-key="label"
+                        size="xs"
                         :aria-label="t('crafting.plan.statusLabel')"
                         :disabled="isGoalPending(goal.id)"
-                        class="h-8 rounded-md border border-default bg-default px-2 text-sm text-highlighted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        class="w-28"
                         :data-testid="`crafting-goal-status-${goal.id}`"
-                        @change="onStatusChange(goal, $event)"
-                      >
-                        <option v-for="status in CRAFTING_GOAL_STATUSES" :key="status" :value="status">
-                          {{ t(`crafting.plan.statuses.${status}`) }}
-                        </option>
-                      </select>
+                        @update:model-value="(value) => onStatusSelect(goal, value)"
+                      />
                       <UButton
                         v-if="goal.status !== 'crafting' && goal.status !== 'done'"
                         size="xs"

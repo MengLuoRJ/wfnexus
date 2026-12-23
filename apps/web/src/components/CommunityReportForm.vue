@@ -33,6 +33,19 @@ const details = ref('')
 const submitting = ref(false)
 const errorText = ref('')
 
+const reasonOptions = computed(() => [
+  { value: 'spam', label: t('community.report.reasons.spam') },
+  { value: 'abuse', label: t('community.report.reasons.abuse') },
+  { value: 'misleading', label: t('community.report.reasons.misleading') },
+  { value: 'other', label: t('community.report.reasons.other') },
+])
+
+function onReasonSelect(value: unknown) {
+  if (typeof value === 'string' && ['spam', 'abuse', 'misleading', 'other'].includes(value)) {
+    reason.value = value as CommunityReportReason
+  }
+}
+
 function close() {
   open.value = false
   errorText.value = ''
@@ -96,19 +109,20 @@ async function submit() {
           @click="close"
         />
       </div>
-      <label class="block text-xs text-muted">
-        {{ t('community.report.reasonLabel') }}
-        <select
-          v-model="reason"
-          class="mt-1 w-full rounded-lg border border-default bg-default px-2 py-1.5 text-sm text-default"
+      <div class="block text-xs text-muted">
+        <span>{{ t('community.report.reasonLabel') }}</span>
+        <USelect
+          :model-value="reason"
+          :items="reasonOptions"
+          value-key="value"
+          label-key="label"
+          size="sm"
+          :aria-label="t('community.report.reasonLabel')"
+          class="mt-1 w-full"
           :data-testid="`${testIdPrefix}-reason`"
-        >
-          <option value="spam">{{ t('community.report.reasons.spam') }}</option>
-          <option value="abuse">{{ t('community.report.reasons.abuse') }}</option>
-          <option value="misleading">{{ t('community.report.reasons.misleading') }}</option>
-          <option value="other">{{ t('community.report.reasons.other') }}</option>
-        </select>
-      </label>
+          @update:model-value="onReasonSelect"
+        />
+      </div>
       <label class="block text-xs text-muted">
         {{ t('community.report.detailsLabel') }}
         <textarea

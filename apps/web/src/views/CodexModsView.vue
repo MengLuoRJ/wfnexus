@@ -55,9 +55,9 @@ function setFilter(field: ModFilterField, value: string | null) {
   })
 }
 
-function onSelectChange(field: ModFilterField, event: Event) {
-  const value = (event.target as HTMLSelectElement).value
-  setFilter(field, value || null)
+function onFilterSelect(field: ModFilterField, value: unknown) {
+  if (typeof value !== 'string') return
+  setFilter(field, value === 'all' ? null : value)
 }
 
 function setPage(next: number) {
@@ -124,6 +124,27 @@ watch(
 const typeOptions = computed(() => data.value?.facets.types ?? [])
 const polarityOptions = computed(() => data.value?.facets.polarities ?? [])
 const rarityOptions = computed(() => data.value?.facets.rarities ?? [])
+const typeFilterItems = computed(() => [
+  { value: 'all', label: t('database.mods.allTypes') },
+  ...typeOptions.value.map((option) => ({
+    value: option.key,
+    label: `${option.name} (${option.count})`,
+  })),
+])
+const polarityFilterItems = computed(() => [
+  { value: 'all', label: t('database.mods.allPolarities') },
+  ...polarityOptions.value.map((option) => ({
+    value: option.key,
+    label: `${option.name} (${option.count})`,
+  })),
+])
+const rarityFilterItems = computed(() => [
+  { value: 'all', label: t('database.mods.allRarities') },
+  ...rarityOptions.value.map((option) => ({
+    value: option.key,
+    label: `${option.name} (${option.count})`,
+  })),
+])
 </script>
 
 <template>
@@ -207,55 +228,52 @@ const rarityOptions = computed(() => data.value?.facets.rarities ?? [])
               <label for="mod-type-filter" class="mb-1 block text-xs font-medium text-muted">
                 {{ t('database.mods.filterType') }}
               </label>
-              <select
+              <USelect
                 id="mod-type-filter"
-                :value="selectedType ?? ''"
-                class="w-full rounded-md border border-default bg-default px-2.5 py-2 text-sm text-highlighted outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+                :model-value="selectedType ?? 'all'"
+                :items="typeFilterItems"
+                value-key="value"
+                label-key="label"
+                size="md"
                 :aria-label="t('database.mods.filterType')"
+                class="w-full"
                 data-testid="mod-type-filter"
-                @change="onSelectChange('type', $event)"
-              >
-                <option value="">{{ t('database.mods.allTypes') }}</option>
-                <option v-for="option in typeOptions" :key="option.key" :value="option.key">
-                  {{ option.name }} ({{ option.count }})
-                </option>
-              </select>
+                @update:model-value="(value) => onFilterSelect('type', value)"
+              />
             </div>
             <div>
               <label for="mod-polarity-filter" class="mb-1 block text-xs font-medium text-muted">
                 {{ t('database.mods.filterPolarity') }}
               </label>
-              <select
+              <USelect
                 id="mod-polarity-filter"
-                :value="selectedPolarity ?? ''"
-                class="w-full rounded-md border border-default bg-default px-2.5 py-2 text-sm text-highlighted outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+                :model-value="selectedPolarity ?? 'all'"
+                :items="polarityFilterItems"
+                value-key="value"
+                label-key="label"
+                size="md"
                 :aria-label="t('database.mods.filterPolarity')"
+                class="w-full"
                 data-testid="mod-polarity-filter"
-                @change="onSelectChange('polarity', $event)"
-              >
-                <option value="">{{ t('database.mods.allPolarities') }}</option>
-                <option v-for="option in polarityOptions" :key="option.key" :value="option.key">
-                  {{ option.name }} ({{ option.count }})
-                </option>
-              </select>
+                @update:model-value="(value) => onFilterSelect('polarity', value)"
+              />
             </div>
             <div>
               <label for="mod-rarity-filter" class="mb-1 block text-xs font-medium text-muted">
                 {{ t('database.mods.filterRarity') }}
               </label>
-              <select
+              <USelect
                 id="mod-rarity-filter"
-                :value="selectedRarity ?? ''"
-                class="w-full rounded-md border border-default bg-default px-2.5 py-2 text-sm text-highlighted outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+                :model-value="selectedRarity ?? 'all'"
+                :items="rarityFilterItems"
+                value-key="value"
+                label-key="label"
+                size="md"
                 :aria-label="t('database.mods.filterRarity')"
+                class="w-full"
                 data-testid="mod-rarity-filter"
-                @change="onSelectChange('rarity', $event)"
-              >
-                <option value="">{{ t('database.mods.allRarities') }}</option>
-                <option v-for="option in rarityOptions" :key="option.key" :value="option.key">
-                  {{ option.name }} ({{ option.count }})
-                </option>
-              </select>
+                @update:model-value="(value) => onFilterSelect('rarity', value)"
+              />
             </div>
           </div>
         </div>

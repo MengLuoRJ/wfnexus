@@ -74,9 +74,9 @@ function setFilter(field: 'faction' | 'group', value: string | null) {
   })
 }
 
-function onSelectChange(field: 'faction' | 'group', event: Event) {
-  const value = (event.target as HTMLSelectElement).value
-  setFilter(field, value || null)
+function onFilterSelect(field: 'faction' | 'group', value: unknown) {
+  if (typeof value !== 'string') return
+  setFilter(field, value === 'all' ? null : value)
 }
 
 function setPage(next: number) {
@@ -205,6 +205,20 @@ function closeEntry() {
 
 const factionOptions = computed(() => data.value?.facets.factions ?? [])
 const groupOptions = computed(() => data.value?.facets.groups ?? [])
+const factionFilterItems = computed(() => [
+  { value: 'all', label: t('codex.allFactions') },
+  ...factionOptions.value.map((option) => ({
+    value: option.key,
+    label: `${option.name} (${option.count})`,
+  })),
+])
+const groupFilterItems = computed(() => [
+  { value: 'all', label: t('codex.allGroups') },
+  ...groupOptions.value.map((option) => ({
+    value: option.key,
+    label: `${option.name} (${option.count})`,
+  })),
+])
 
 const hasFilters = computed(
   () => factionOptions.value.length > 0 || groupOptions.value.length > 0,
@@ -267,37 +281,35 @@ function progressLabel(progress: CodexProgress, scansRequired: number | null): s
             <label for="codex-faction-filter" class="mb-1 block text-xs font-medium text-muted">
               {{ t('codex.filterFaction') }}
             </label>
-            <select
+            <USelect
               id="codex-faction-filter"
-              :value="selectedFaction ?? ''"
-              class="w-full rounded-md border border-default bg-default px-2.5 py-2 text-sm text-highlighted outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+              :model-value="selectedFaction ?? 'all'"
+              :items="factionFilterItems"
+              value-key="value"
+              label-key="label"
+              size="md"
               :aria-label="t('codex.filterFaction')"
+              class="w-full"
               data-testid="codex-faction-filter"
-              @change="onSelectChange('faction', $event)"
-            >
-              <option value="">{{ t('codex.allFactions') }}</option>
-              <option v-for="option in factionOptions" :key="option.key" :value="option.key">
-                {{ option.name }} ({{ option.count }})
-              </option>
-            </select>
+              @update:model-value="(value) => onFilterSelect('faction', value)"
+            />
           </div>
           <div v-if="groupOptions.length > 0">
             <label for="codex-group-filter" class="mb-1 block text-xs font-medium text-muted">
               {{ t('codex.filterGroup') }}
             </label>
-            <select
+            <USelect
               id="codex-group-filter"
-              :value="selectedGroup ?? ''"
-              class="w-full rounded-md border border-default bg-default px-2.5 py-2 text-sm text-highlighted outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+              :model-value="selectedGroup ?? 'all'"
+              :items="groupFilterItems"
+              value-key="value"
+              label-key="label"
+              size="md"
               :aria-label="t('codex.filterGroup')"
+              class="w-full"
               data-testid="codex-group-filter"
-              @change="onSelectChange('group', $event)"
-            >
-              <option value="">{{ t('codex.allGroups') }}</option>
-              <option v-for="option in groupOptions" :key="option.key" :value="option.key">
-                {{ option.name }} ({{ option.count }})
-              </option>
-            </select>
+              @update:model-value="(value) => onFilterSelect('group', value)"
+            />
           </div>
         </div>
       </div>

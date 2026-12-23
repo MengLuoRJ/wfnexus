@@ -276,6 +276,9 @@ const stats = computed(() =>
 )
 
 const polarityOptions = SELECTABLE_POLARITIES
+const polaritySelectItems = computed<Array<{ value: string; label: string }>>(() =>
+  polarityOptions.map((polarity) => ({ value: polarity, label: polarityLabel(polarity) })),
+)
 
 function polarityLabel(polarity: string): string {
   return t(`community.polarities.${polarity}`)
@@ -316,8 +319,9 @@ function setSlotPolarity(slotKey: string, polarity: string) {
   updateSlot(slotKey, { polarity })
 }
 
-function onPolarityChange(slotKey: string, event: Event) {
-  setSlotPolarity(slotKey, (event.target as HTMLSelectElement).value)
+function onPolaritySelect(slotKey: string, value: unknown) {
+  if (typeof value !== 'string' || !value) return
+  setSlotPolarity(slotKey, value)
 }
 
 function setSlotRank(slotKey: string, rank: number) {
@@ -956,18 +960,19 @@ async function removeBuild() {
                     <label class="sr-only" :for="`slot-polarity-${view.slot.key}`">
                       {{ t('community.editor.polarityLabel') }}
                     </label>
-                    <select
+                    <USelect
                       :id="`slot-polarity-${view.slot.key}`"
-                      :value="view.state.polarity"
+                      :model-value="view.state.polarity"
+                      :items="polaritySelectItems"
+                      value-key="value"
+                      label-key="label"
+                      size="xs"
                       :disabled="locked"
-                      class="w-full rounded-md border border-default bg-default px-2 py-1 text-xs text-highlighted outline-none transition focus:border-primary disabled:cursor-not-allowed disabled:opacity-60"
+                      :aria-label="t('community.editor.polarityLabel')"
+                      class="w-full"
                       :data-testid="`build-slot-polarity-${view.slot.key}`"
-                      @change="onPolarityChange(view.slot.key, $event)"
-                    >
-                      <option v-for="polarity in polarityOptions" :key="polarity" :value="polarity">
-                        {{ polarityLabel(polarity) }}
-                      </option>
-                    </select>
+                      @update:model-value="(value) => onPolaritySelect(view.slot.key, value)"
+                    />
                   </div>
 
                   <template v-if="view.mod">

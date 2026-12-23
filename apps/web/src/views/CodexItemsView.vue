@@ -74,9 +74,9 @@ function setCategory(category: string | null) {
   updateQuery({ category, kind, page: undefined })
 }
 
-function onCategoryChange(event: Event) {
-  const value = (event.target as HTMLSelectElement).value
-  setCategory(value || null)
+function onCategorySelect(value: unknown) {
+  if (typeof value !== 'string') return
+  setCategory(value === 'all' ? null : value)
 }
 
 function setPage(next: number) {
@@ -151,6 +151,17 @@ const kindOptions = computed(() => {
 
 const itemCategories = computed(() => data.value?.facets.items ?? [])
 const resourceCategories = computed(() => data.value?.facets.resources ?? [])
+const categoryFilterItems = computed(() => [
+  { value: 'all', label: t('codexHub.itemsPage.allCategories') },
+  ...itemCategories.value.map((option) => ({
+    value: option.key,
+    label: `${option.name} (${option.count})`,
+  })),
+  ...resourceCategories.value.map((option) => ({
+    value: option.key,
+    label: `${option.name} (${option.count})`,
+  })),
+])
 
 function entryRoute(entry: { kind: CatalogEntityKind; id: string }) {
   return { name: KIND_ROUTES[entry.kind], params: { id: entry.id } }
@@ -259,22 +270,18 @@ function entryIcon(kind: CatalogEntityKind): string {
             <label for="catalog-category-filter" class="mb-1 block text-xs font-medium text-muted">
               {{ t('codexHub.itemsPage.filterCategory') }}
             </label>
-            <select
+            <USelect
               id="catalog-category-filter"
-              :value="selectedCategory ?? ''"
-              class="w-full rounded-md border border-default bg-default px-2.5 py-2 text-sm text-highlighted outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+              :model-value="selectedCategory ?? 'all'"
+              :items="categoryFilterItems"
+              value-key="value"
+              label-key="label"
+              size="md"
               :aria-label="t('codexHub.itemsPage.filterCategory')"
+              class="w-full"
               data-testid="catalog-category-filter"
-              @change="onCategoryChange"
-            >
-              <option value="">{{ t('codexHub.itemsPage.allCategories') }}</option>
-              <option v-for="option in itemCategories" :key="option.key" :value="option.key">
-                {{ option.name }} ({{ option.count }})
-              </option>
-              <option v-for="option in resourceCategories" :key="option.key" :value="option.key">
-                {{ option.name }} ({{ option.count }})
-              </option>
-            </select>
+              @update:model-value="onCategorySelect"
+            />
           </div>
         </div>
       </UCard>

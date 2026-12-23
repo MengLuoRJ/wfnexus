@@ -10,6 +10,8 @@ defineProps<{
 const { t } = useI18n()
 const DUCAT_ICON = '/worldstate/rewards/ducat.png'
 const CREDITS_ICON = '/worldstate/rewards/credits.png'
+const REGAL_AYA_ICON = '/worldstate/rewards/regal-aya.png'
+const AYA_ICON = '/worldstate/rewards/aya.png'
 
 function formatNumber(value: number): string {
   return value.toLocaleString()
@@ -29,7 +31,16 @@ function formatNumber(value: number): string {
           <WorldStateItemIcon :src="item.iconUrl" :alt="item.name" />
           <span class="min-w-0 truncate text-highlighted" :title="item.name">{{ item.name }}</span>
         </span>
-        <span v-if="item.ducats > 0 || item.credits > 0" class="flex shrink-0 flex-wrap items-center justify-end gap-1 text-xs tabular-nums text-muted">
+        <span class="flex shrink-0 flex-wrap items-center justify-end gap-1 text-xs tabular-nums text-muted">
+          <span v-if="(item.regalAya ?? 0) > 0" class="inline-flex items-center gap-1">
+            <img :src="REGAL_AYA_ICON" alt="" class="size-4 object-contain" />
+            <span>{{ t('worldstate.shops.regalAya', { value: formatNumber(item.regalAya ?? 0) }) }}</span>
+          </span>
+          <span v-if="(item.regalAya ?? 0) > 0 && (item.aya ?? 0) > 0" class="text-muted">+</span>
+          <span v-if="(item.aya ?? 0) > 0" class="inline-flex items-center gap-1">
+            <img :src="AYA_ICON" alt="" class="size-4 object-contain" />
+            <span>{{ t('worldstate.shops.aya', { value: formatNumber(item.aya ?? 0) }) }}</span>
+          </span>
           <span v-if="item.ducats > 0" class="inline-flex items-center gap-1">
             <img :src="DUCAT_ICON" alt="" class="size-4 object-contain" />
             <span>{{ t('worldstate.shops.ducats', { value: formatNumber(item.ducats) }) }}</span>

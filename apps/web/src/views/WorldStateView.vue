@@ -755,6 +755,19 @@ const hasHiddenFlashSales = computed(
   () => (data.value?.flashSales?.length ?? 0) > VISIBLE_FLASH_SALES,
 )
 
+function flashSalePrice(sale: FlashSale, value: number | null | undefined): string {
+  if (value === null || value === undefined) return ''
+  return sale.premiumPrice !== null
+    ? t('worldstate.shops.platinum', { value })
+    : t('worldstate.shops.credits', { value })
+}
+
+function flashSaleCurrencyIcon(sale: FlashSale): string {
+  return sale.premiumPrice !== null
+    ? '/worldstate/rewards/platinum.png'
+    : '/worldstate/rewards/credits.png'
+}
+
 watch(activeView, () => {
   flashSalesExpanded.value = false
 })
@@ -3202,6 +3215,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                   </div>
                 </dl>
                 <p class="text-xs text-muted">{{ traderTimeLabel(vaultTrader) }}</p>
+                <p class="text-xs text-muted">{{ t('worldstate.shops.vaultCurrencyNote') }}</p>
                 <div class="border-t border-default pt-3">
                   <WorldStateTraderInventory :items="vaultTrader.inventory ?? []" />
                 </div>
@@ -3234,12 +3248,24 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                       </div>
                     </div>
                     <div class="flex shrink-0 flex-col items-end gap-1">
-                      <div class="flex items-center gap-1.5 text-xs">
-                        <span v-if="sale.premiumPrice !== null" class="font-medium text-highlighted">
-                          {{ t('worldstate.shops.platinum', { value: sale.premiumPrice }) }}
+                      <div class="flex flex-wrap items-center justify-end gap-1.5 text-xs">
+                        <span
+                          v-if="
+                            sale.originalPrice != null &&
+                            sale.originalPrice > (sale.premiumPrice ?? sale.creditsPrice ?? 0)
+                          "
+                          class="inline-flex items-center gap-1 text-muted"
+                        >
+                          <img :src="flashSaleCurrencyIcon(sale)" alt="" class="size-3.5 object-contain" />
+                          <span class="line-through">
+                            {{ t('worldstate.shops.originalPrice', { price: flashSalePrice(sale, sale.originalPrice) }) }}
+                          </span>
                         </span>
-                        <span v-else-if="sale.creditsPrice !== null" class="font-medium text-highlighted">
-                          {{ t('worldstate.shops.credits', { value: sale.creditsPrice }) }}
+                        <span class="inline-flex items-center gap-1 font-medium text-highlighted">
+                          <img :src="flashSaleCurrencyIcon(sale)" alt="" class="size-3.5 object-contain" />
+                          <span>
+                            {{ t('worldstate.shops.salePrice', { price: flashSalePrice(sale, sale.premiumPrice ?? sale.creditsPrice) }) }}
+                          </span>
                         </span>
                       </div>
                       <UBadge v-if="sale.discount !== null && sale.discount > 0" color="success" variant="soft" size="sm">

@@ -48,7 +48,7 @@ const THEMES: Record<string, CardTheme> = {
     glow: 'rgba(190, 125, 65, 0.45)',
     title: '#f4d7b8',
     accent: '#e0aa6f',
-    panel: 'linear-gradient(180deg, rgba(38, 25, 16, 0.94) 0%, rgba(18, 12, 9, 0.98) 100%)',
+    panel: 'linear-gradient(180deg, rgba(38, 25, 16, 0.96) 0%, rgba(18, 12, 9, 0.99) 100%)',
   },
   Uncommon: {
     frame: 'linear-gradient(145deg, #4b5867 0%, #e3edf6 22%, #758696 45%, #3a4653 68%, #cfdce8 100%)',
@@ -56,7 +56,7 @@ const THEMES: Record<string, CardTheme> = {
     glow: 'rgba(150, 175, 198, 0.45)',
     title: '#eef4fa',
     accent: '#b9cbdc',
-    panel: 'linear-gradient(180deg, rgba(27, 36, 46, 0.94) 0%, rgba(12, 17, 23, 0.98) 100%)',
+    panel: 'linear-gradient(180deg, rgba(27, 36, 46, 0.96) 0%, rgba(12, 17, 23, 0.99) 100%)',
   },
   Rare: {
     frame: 'linear-gradient(145deg, #806016 0%, #ffe49a 22%, #b28a32 45%, #5d4410 68%, #efc765 100%)',
@@ -64,7 +64,7 @@ const THEMES: Record<string, CardTheme> = {
     glow: 'rgba(220, 178, 78, 0.5)',
     title: '#fff0c9',
     accent: '#edc96f',
-    panel: 'linear-gradient(180deg, rgba(48, 37, 14, 0.94) 0%, rgba(20, 15, 7, 0.98) 100%)',
+    panel: 'linear-gradient(180deg, rgba(48, 37, 14, 0.96) 0%, rgba(20, 15, 7, 0.99) 100%)',
   },
   Legendary: {
     frame: 'linear-gradient(145deg, #c3d6e8 0%, #ffffff 22%, #e6f3ff 44%, #9fb4c8 68%, #f7fcff 100%)',
@@ -72,7 +72,7 @@ const THEMES: Record<string, CardTheme> = {
     glow: 'rgba(205, 232, 255, 0.65)',
     title: '#ffffff',
     accent: '#e4f2ff',
-    panel: 'linear-gradient(180deg, rgba(33, 47, 62, 0.94) 0%, rgba(12, 19, 27, 0.98) 100%)',
+    panel: 'linear-gradient(180deg, rgba(33, 47, 62, 0.96) 0%, rgba(12, 19, 27, 0.99) 100%)',
   },
   Riven: {
     frame: 'linear-gradient(145deg, #2d1c4d 0%, #c29bff 22%, #6f45bd 45%, #24143f 68%, #a27beb 100%)',
@@ -80,7 +80,7 @@ const THEMES: Record<string, CardTheme> = {
     glow: 'rgba(160, 115, 240, 0.55)',
     title: '#f0e2ff',
     accent: '#c5a0ff',
-    panel: 'linear-gradient(180deg, rgba(29, 20, 50, 0.95) 0%, rgba(12, 8, 22, 0.98) 100%)',
+    panel: 'linear-gradient(180deg, rgba(29, 20, 50, 0.97) 0%, rgba(12, 8, 22, 0.99) 100%)',
   },
   Archon: {
     frame: 'linear-gradient(145deg, #5f1111 0%, #ffc16a 20%, #c03426 45%, #4a0c0c 68%, #f2b25c 100%)',
@@ -88,7 +88,7 @@ const THEMES: Record<string, CardTheme> = {
     glow: 'rgba(235, 96, 56, 0.55)',
     title: '#ffe6b5',
     accent: '#ffbf6b',
-    panel: 'linear-gradient(180deg, rgba(50, 20, 14, 0.95) 0%, rgba(20, 9, 7, 0.98) 100%)',
+    panel: 'linear-gradient(180deg, rgba(50, 20, 14, 0.97) 0%, rgba(20, 9, 7, 0.99) 100%)',
   },
   Umbral: {
     frame: 'linear-gradient(145deg, #2b2924 0%, #d2b276 20%, #4c463a 44%, #191713 66%, #dfbf83 100%)',
@@ -96,7 +96,7 @@ const THEMES: Record<string, CardTheme> = {
     glow: 'rgba(205, 170, 105, 0.48)',
     title: '#f6e7c4',
     accent: '#d8b678',
-    panel: 'linear-gradient(180deg, rgba(37, 33, 26, 0.95) 0%, rgba(14, 12, 9, 0.98) 100%)',
+    panel: 'linear-gradient(180deg, rgba(37, 33, 26, 0.97) 0%, rgba(14, 12, 9, 0.99) 100%)',
   },
   Galvanized: {
     frame: 'linear-gradient(145deg, #13233d 0%, #a9dcff 20%, #2d5b88 44%, #0e1a2e 66%, #76c4ff 100%)',
@@ -104,7 +104,7 @@ const THEMES: Record<string, CardTheme> = {
     glow: 'rgba(96, 178, 245, 0.58)',
     title: '#ecf8ff',
     accent: '#8fd1ff',
-    panel: 'linear-gradient(180deg, rgba(15, 28, 46, 0.95) 0%, rgba(7, 12, 21, 0.98) 100%)',
+    panel: 'linear-gradient(180deg, rgba(15, 28, 46, 0.97) 0%, rgba(7, 12, 21, 0.99) 100%)',
   },
   Aura: {
     frame: 'linear-gradient(145deg, #6d4a10 0%, #ffe59c 20%, #a87b27 44%, #4c360a 66%, #ecc45f 100%)',
@@ -112,21 +112,25 @@ const THEMES: Record<string, CardTheme> = {
     glow: 'rgba(225, 184, 82, 0.5)',
     title: '#fff0c9',
     accent: '#edc96f',
-    panel: 'linear-gradient(180deg, rgba(46, 36, 13, 0.95) 0%, rgba(18, 13, 6, 0.98) 100%)',
+    panel: 'linear-gradient(180deg, rgba(46, 36, 13, 0.97) 0%, rgba(18, 13, 6, 0.99) 100%)',
   },
 }
 
+const POLARITY_ICONS: Record<string, string> = {
+  madurai: '/worldstate/polarity/madurai.png',
+  vazarin: '/worldstate/polarity/vazarin.png',
+  naramon: '/worldstate/polarity/naramon.png',
+  zenurik: '/worldstate/polarity/zenurik.png',
+  unairu: '/worldstate/polarity/unairu.png',
+  penjaga: '/worldstate/polarity/penjaga.png',
+  umbra: '/worldstate/polarity/umbra.png',
+  aura: '/worldstate/polarity/aura.png',
+  stance: '/worldstate/polarity/stance.png',
+  universal: '/worldstate/polarity/universal.png',
+  any: '/worldstate/polarity/universal.png',
+}
+
 const POLARITY_GLYPHS: Record<string, string> = {
-  madurai: 'V',
-  vazarin: 'D',
-  naramon: '—',
-  zenurik: '=',
-  unairu: 'U',
-  penjaga: 'P',
-  umbra: 'Ψ',
-  universal: '✧',
-  aura: '◎',
-  stance: '◆',
   none: '◇',
 }
 
@@ -138,16 +142,35 @@ const themeKey = computed(() => {
   if (/^(archon|执刑官)/i.test(props.mod.name)) return 'Archon'
   if (/umbral|暗影/i.test(props.mod.name)) return 'Umbral'
   if (/galvanized|镀层/i.test(props.mod.name)) return 'Galvanized'
-  if (polarity === 'aura' || compat === 'AURA') return 'Aura'
+  if (polarity === 'aura' || compat === 'AURA' || /光环/.test(compat)) return 'Aura'
   return props.mod.rarityKey ?? ''
 })
 
 const theme = computed(() => THEMES[themeKey.value] ?? THEMES.Common!)
 
+const polarityIcon = computed(() => {
+  const key = (props.mod.polarity ?? '').toLowerCase()
+  return POLARITY_ICONS[key] ?? null
+})
+
 const polarityGlyph = computed(() => {
   const key = (props.mod.polarity ?? '').toLowerCase()
   return POLARITY_GLYPHS[key] ?? props.mod.polarityName?.slice(0, 1)?.toUpperCase() ?? ''
 })
+
+function polarityMaskStyle(url: string, color: string) {
+  return {
+    backgroundColor: color,
+    WebkitMaskImage: `url(${url})`,
+    maskImage: `url(${url})`,
+    WebkitMaskSize: 'contain',
+    maskSize: 'contain',
+    WebkitMaskRepeat: 'no-repeat',
+    maskRepeat: 'no-repeat',
+    WebkitMaskPosition: 'center',
+    maskPosition: 'center',
+  }
+}
 
 const compatibility = computed(() => props.mod.compatName || props.mod.typeName || '')
 
@@ -161,11 +184,6 @@ const ornamentCount = computed(() => {
   if (themeKey.value === 'Archon' || themeKey.value === 'Umbral') return 5
   if (themeKey.value === 'Legendary') return 4
   return 3
-})
-
-const topCostGlyph = computed(() => {
-  if (themeKey.value === 'Aura' && !polarityGlyph.value) return '◎'
-  return polarityGlyph.value
 })
 
 const rankDots = computed(() => {
@@ -197,8 +215,8 @@ const metaClass = computed(() =>
     : props.size === 'sm'
       ? 'text-[7px]'
       : props.size === 'lg'
-        ? 'text-[10px]'
-        : 'text-[8px]',
+        ? 'text-[9px]'
+        : 'text-[7.5px]',
 )
 
 const costClass = computed(() =>
@@ -209,6 +227,16 @@ const costClass = computed(() =>
       : props.size === 'lg'
         ? 'text-xs'
         : 'text-[9px]',
+)
+
+const polaritySizeClass = computed(() =>
+  props.size === 'xs'
+    ? 'size-[6px]'
+    : props.size === 'sm'
+      ? 'size-[8px]'
+      : props.size === 'lg'
+        ? 'size-[12px]'
+        : 'size-[9px]',
 )
 
 const frameClass = computed(() => (props.size === 'xs' ? 'rounded-[7px] p-[3px]' : 'rounded-[11px] p-[4.5px]'))
@@ -240,7 +268,7 @@ const showEffect = computed(() => props.size !== 'xs' && props.size !== 'sm' && 
       :class="frameClass"
       :style="{
         background: theme.frame,
-        boxShadow: `0 8px 20px -10px ${theme.glow}, 0 2px 6px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.28)`,
+        boxShadow: `0 10px 22px -12px ${theme.glow}, 0 2px 6px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.3), inset 0 0 0 2px rgba(0,0,0,0.2)`,
       }"
     >
       <div
@@ -256,14 +284,19 @@ const showEffect = computed(() => props.size !== 'xs' && props.size !== 'sm' && 
         </template>
         <template v-else-if="themeKey === 'Aura'">
           <span
-            class="flex items-center justify-center rounded-full font-bold"
-            :class="size === 'xs' ? 'size-[9px] text-[6px]' : 'size-[14px] text-[8px]'"
+            class="flex items-center justify-center rounded-full"
+            :class="size === 'xs' ? 'size-[12px]' : 'size-[18px]'"
             :style="{
               backgroundColor: '#1a1408',
-              color: theme.accent,
-              boxShadow: `0 0 0 1px ${theme.accent}, 0 0 5px ${theme.glow}`,
+              boxShadow: `0 0 0 1px ${theme.accent}, 0 0 6px ${theme.glow}`,
             }"
-          >{{ polarityGlyph || '◎' }}</span>
+          >
+            <span
+              aria-hidden="true"
+              :class="size === 'xs' ? 'size-[7px]' : 'size-[11px]'"
+              :style="polarityMaskStyle('/worldstate/polarity/aura.png', theme.accent)"
+            />
+          </span>
         </template>
         <template v-else>
           <span
@@ -279,7 +312,7 @@ const showEffect = computed(() => props.size !== 'xs' && props.size !== 'sm' && 
       <div
         class="relative overflow-hidden border bg-[#0b0f15]"
         :class="innerRadiusClass"
-        :style="{ borderColor: theme.edge }"
+        :style="{ borderColor: theme.edge, boxShadow: `inset 0 0 0 1px ${theme.accent}33` }"
       >
         <div class="relative aspect-square overflow-hidden">
           <img
@@ -296,23 +329,31 @@ const showEffect = computed(() => props.size !== 'xs' && props.size !== 'sm' && 
           </span>
           <div
             class="pointer-events-none absolute inset-0"
-            style="background: linear-gradient(180deg, rgba(0,0,0,0.42) 0%, transparent 28%, transparent 72%, rgba(0,0,0,0.35) 100%)"
+            style="background: linear-gradient(180deg, rgba(0,0,0,0.38) 0%, transparent 26%, transparent 74%, rgba(0,0,0,0.32) 100%)"
           />
 
           <div
             v-if="costValue !== null"
             class="absolute flex items-center font-mono font-bold tabular-nums"
-            :class="[costClass, size === 'xs' ? 'top-[1.5px] right-[1.5px] gap-[1px] px-1 py-0' : 'top-[3px] right-[3px] gap-[3px] px-1.5 py-[1px]']"
+            :class="[costClass, size === 'xs' ? 'top-[1.5px] right-[1.5px] gap-[2px] px-1 py-0' : 'top-[3px] right-[3px] gap-[3px] px-1.5 py-[1px]']"
             :style="{
               color: theme.title,
-              background: 'rgba(8, 12, 18, 0.86)',
+              background: 'rgba(8, 12, 18, 0.9)',
               clipPath: 'polygon(0 0, 100% 0, 100% 68%, 82% 100%, 0 100%, 0 26%)',
               boxShadow: `inset 0 0 0 1px ${theme.accent}99, 0 2px 5px rgba(0,0,0,0.5)`,
               paddingRight: size === 'xs' ? '6px' : '10px',
             }"
+            :title="mod.polarityName ?? undefined"
           >
             <span>{{ costValue }}</span>
-            <span class="opacity-90">{{ topCostGlyph }}</span>
+            <span
+              v-if="polarityIcon"
+              aria-hidden="true"
+              data-testid="mod-card-polarity"
+              :class="polaritySizeClass"
+              :style="polarityMaskStyle(polarityIcon, theme.title)"
+            />
+            <span v-else-if="polarityGlyph" class="opacity-90">{{ polarityGlyph }}</span>
           </div>
         </div>
 
@@ -321,7 +362,8 @@ const showEffect = computed(() => props.size !== 'xs' && props.size !== 'sm' && 
           :class="panelClass"
           :style="{
             background: `repeating-linear-gradient(120deg, rgba(255,255,255,0.025) 0 2px, transparent 2px 5px), ${theme.panel}`,
-            borderTop: `1px solid ${theme.accent}55`,
+            borderTop: `1px solid ${theme.accent}66`,
+            boxShadow: `inset 0 1px 0 ${theme.accent}22`,
           }"
         >
           <div
@@ -343,11 +385,11 @@ const showEffect = computed(() => props.size !== 'xs' && props.size !== 'sm' && 
 
           <div
             v-if="compatibility"
-            class="inline-flex max-w-[96%] items-center justify-center font-bold uppercase tracking-wider"
-            :class="[metaClass, compatibilityClass]"
+            class="inline-flex items-center justify-center font-bold"
+            :class="[metaClass, compatibilityClass, /[\u4e00-\u9fff]/.test(compatibility) ? 'tracking-normal' : 'uppercase tracking-wider']"
             :style="{
               color: theme.title,
-              background: 'rgba(6, 10, 15, 0.9)',
+              background: 'rgba(6, 10, 15, 0.92)',
               clipPath: size === 'xs' ? 'polygon(4% 0, 96% 0, 100% 50%, 96% 100%, 4% 100%, 0 50%)' : 'polygon(7% 0, 93% 0, 100% 50%, 93% 100%, 7% 100%, 0 50%)',
               boxShadow: `inset 0 0 0 1px ${theme.accent}88`,
             }"

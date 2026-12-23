@@ -178,6 +178,8 @@ export interface VoidTraderItem {
   uniqueName: string
   ducats: number
   credits: number
+  regalAya?: number
+  aya?: number
   iconUrl: string | null
 }
 
@@ -196,6 +198,7 @@ export interface FlashSale {
   item: string
   uniqueName: string
   discount: number | null
+  originalPrice?: number | null
   creditsPrice: number | null
   premiumPrice: number | null
   activation: string

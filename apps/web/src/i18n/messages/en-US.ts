@@ -459,6 +459,8 @@ export default {
       platinum: 'Platinum',
       ducats: 'Ducats',
       credits: 'Credits',
+      regalAya: 'Regal Aya',
+      aya: 'Aya',
     },
     factions: {
       grineer: 'Grineer',
@@ -620,6 +622,12 @@ export default {
       ducats: '{value} Ducats',
       credits: '{value} Credits',
       platinum: '{value} Platinum',
+      regalAya: '{value} Regal Aya',
+      aya: '{value} Aya',
+      originalPrice: 'Original {price}',
+      salePrice: 'Sale {price}',
+      vaultCurrencyNote:
+        'Prime Warframes, weapons, accessories and bundles cost Regal Aya; Void Relics cost Aya.',
       discount: '-{discount}%',
       itemCount: '{count} items',
       showAll: 'Show all ({count})',

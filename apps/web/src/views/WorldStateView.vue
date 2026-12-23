@@ -29,6 +29,7 @@ import { clampPercent, computeClockOffset, formatDuration, remainingMs } from '@
 import { usePreferencesStore } from '@/stores/preferences'
 
 const SHOW_STALE_NOTICE = false
+const SHOW_SHOP_BONUS_NOTE = false
 
 const BOUNTY_HUB_ORDER: BountyHubId[] = [
   'cetus',
@@ -229,24 +230,24 @@ function cycleImage(key: CycleKey): string {
   return `/worldstate/cycles/${key}.jpg`
 }
 
-const CYCLE_ACCENTS: Record<string, { color: string; icon: string }> = {
+const CYCLE_ACCENTS: Record<string, { color: string; icon?: string; image?: string }> = {
   day: { color: '#f6b64a', icon: 'i-lucide-sun' },
   night: { color: '#8da9ff', icon: 'i-lucide-moon' },
   warm: { color: '#ff9b54', icon: 'i-lucide-flame' },
   cold: { color: '#6fd3f2', icon: 'i-lucide-snowflake' },
-  fass: { color: '#c39bff', icon: 'i-lucide-waves' },
-  vome: { color: '#6ddc9c', icon: 'i-lucide-droplets' },
-  corpus: { color: '#5fa8ff', icon: 'i-lucide-cpu' },
-  grineer: { color: '#e26d6d', icon: 'i-lucide-shield' },
-  sorrow: { color: '#a6b0d0', icon: 'i-lucide-cloud-rain' },
-  fear: { color: '#b28cff', icon: 'i-lucide-ghost' },
-  joy: { color: '#f6c85f', icon: 'i-lucide-party-popper' },
-  anger: { color: '#f07a5f', icon: 'i-lucide-flame' },
-  envy: { color: '#6bd6a8', icon: 'i-lucide-eye' },
+  fass: { color: '#c39bff', image: '/worldstate/cycles/fass.png' },
+  vome: { color: '#6ddc9c', image: '/worldstate/cycles/vome.png' },
+  corpus: { color: '#5fa8ff', image: '/worldstate/cycles/corpus.png' },
+  grineer: { color: '#e26d6d', image: '/worldstate/cycles/grineer.png' },
+  sorrow: { color: '#a6b0d0' },
+  fear: { color: '#b28cff' },
+  joy: { color: '#f6c85f' },
+  anger: { color: '#f07a5f' },
+  envy: { color: '#6bd6a8' },
 }
 
-function cycleAccent(state: string): { color: string; icon: string } {
-  return CYCLE_ACCENTS[state] ?? { color: '#a1a1aa', icon: 'i-lucide-orbit' }
+function cycleAccent(state: string): { color: string; icon?: string; image?: string } {
+  return CYCLE_ACCENTS[state] ?? { color: '#a1a1aa' }
 }
 
 function cycleProgress(cycle: Cycle): number {
@@ -854,6 +855,30 @@ const arbitrationFactionOptions = computed(() =>
   uniqueSorted((data.value?.arbitrationSchedule ?? []).map((entry) => entry.faction)),
 )
 
+const arbitrationMissionFilterItems = computed(() => [
+  {
+    value: 'all',
+    label: `${t('worldstate.arbitration.missionFilter')}${colon.value} ${t('worldstate.arbitration.all')}`,
+  },
+  ...arbitrationMissionOptions.value.map((mission) => ({ value: mission, label: mission })),
+])
+
+const arbitrationFactionFilterItems = computed(() => [
+  {
+    value: 'all',
+    label: `${t('worldstate.arbitration.factionFilter')}${colon.value} ${t('worldstate.arbitration.all')}`,
+  },
+  ...arbitrationFactionOptions.value.map((faction) => ({ value: faction, label: faction })),
+])
+
+function onArbitrationMissionSelect(value: unknown) {
+  if (typeof value === 'string') arbitrationMission.value = value
+}
+
+function onArbitrationFactionSelect(value: unknown) {
+  if (typeof value === 'string') arbitrationFaction.value = value
+}
+
 const arbitrationHasFilters = computed(
   () =>
     arbitrationRange.value !== 'all' ||
@@ -1446,6 +1471,12 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                             {{ index + 1 }}
                           </span>
                           <span class="font-medium text-highlighted">{{ mission.missionType }}</span>
+                          <span
+                            v-if="mission.minEnemyLevel != null && mission.maxEnemyLevel != null"
+                            class="shrink-0 rounded-full bg-elevated/70 px-1.5 py-0.5 text-[10px] tabular-nums text-muted"
+                          >
+                            {{ t('worldstate.bounty.levels', { min: mission.minEnemyLevel, max: mission.maxEnemyLevel }) }}
+                          </span>
                           <span class="ml-auto min-w-0 truncate text-xs text-muted">
                             {{ mission.node }}
                           </span>
@@ -1519,6 +1550,12 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                           {{ index + 1 }}
                         </span>
                         <span class="font-medium text-highlighted">{{ mission.missionType }}</span>
+                        <span
+                          v-if="mission.minEnemyLevel != null && mission.maxEnemyLevel != null"
+                          class="shrink-0 rounded-full bg-elevated/70 px-1.5 py-0.5 text-[10px] tabular-nums text-muted"
+                        >
+                          {{ t('worldstate.bounty.levels', { min: mission.minEnemyLevel, max: mission.maxEnemyLevel }) }}
+                        </span>
                         <span class="ml-auto min-w-0 truncate text-xs text-muted">
                           {{ mission.node }}
                         </span>
@@ -2243,7 +2280,17 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                           boxShadow: `inset 0 0 0 1px ${cycleAccent(item.cycle.state).color}66`,
                         }"
                       >
-                        <UIcon :name="cycleAccent(item.cycle.state).icon" class="size-4" />
+                        <img
+                          v-if="cycleAccent(item.cycle.state).image"
+                          :src="cycleAccent(item.cycle.state).image"
+                          alt=""
+                          class="size-[18px] shrink-0 object-contain"
+                        />
+                        <UIcon
+                          v-else-if="cycleAccent(item.cycle.state).icon"
+                          :name="cycleAccent(item.cycle.state).icon || ''"
+                          class="size-4"
+                        />
                         {{ cycleStateLabel(item.cycle.state) }}
                       </span>
                       <span class="inline-flex items-center gap-1 text-xs text-muted">
@@ -2312,8 +2359,15 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                             boxShadow: `inset 0 0 0 1px ${cycleAccent(data.cycles.duviri.state).color}66`,
                           }"
                         >
+                          <img
+                            v-if="cycleAccent(data.cycles.duviri.state).image"
+                            :src="cycleAccent(data.cycles.duviri.state).image"
+                            alt=""
+                            class="size-[18px] shrink-0 object-contain"
+                          />
                           <UIcon
-                            :name="cycleAccent(data.cycles.duviri.state).icon"
+                            v-else-if="cycleAccent(data.cycles.duviri.state).icon"
+                            :name="cycleAccent(data.cycles.duviri.state).icon || ''"
                             class="size-4"
                           />
                           {{ cycleStateLabel(data.cycles.duviri.state) }}
@@ -2546,6 +2600,12 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                     </div>
                     <div class="mt-1 font-semibold text-highlighted">{{ mission.missionType }}</div>
                     <div class="text-sm text-toned">{{ mission.node }}</div>
+                    <div
+                      v-if="mission.minEnemyLevel != null && mission.maxEnemyLevel != null"
+                      class="mt-1 text-xs tabular-nums text-muted"
+                    >
+                      {{ t('worldstate.bounty.levels', { min: mission.minEnemyLevel, max: mission.maxEnemyLevel }) }}
+                    </div>
                     <div v-if="mission.modifier" class="mt-2 text-sm text-muted">
                       <span class="font-medium text-highlighted">{{ mission.modifier }}</span>
                       <p v-if="mission.modifierDescription" class="mt-1 text-xs leading-5">
@@ -2599,7 +2659,21 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                         :label="mission.syndicate"
                       />
                       <div class="mt-1.5 font-medium text-highlighted">{{ node.nodeName }}</div>
-                      <div class="mt-0.5 text-xs text-muted">{{ node.missionType }}</div>
+                      <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+                        <span>{{ node.missionType }}</span>
+                        <span
+                          v-if="node.minEnemyLevel != null && node.maxEnemyLevel != null"
+                          class="rounded-full bg-elevated/70 px-1.5 py-0.5 tabular-nums"
+                        >
+                          {{ t('worldstate.bounty.levels', { min: node.minEnemyLevel, max: node.maxEnemyLevel }) }}
+                        </span>
+                        <span
+                          v-if="node.standing != null"
+                          class="rounded-full bg-primary/10 px-1.5 py-0.5 font-medium tabular-nums text-primary"
+                        >
+                          {{ t('worldstate.syndicates.standing', { value: node.standing }) }}
+                        </span>
+                      </div>
                     </li>
                   </ul>
                 </article>
@@ -2666,6 +2740,12 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                     </div>
                     <div class="mt-1 font-semibold text-highlighted">{{ mission.missionType }}</div>
                     <div class="text-sm text-toned">{{ mission.node }}</div>
+                    <div
+                      v-if="mission.minEnemyLevel != null && mission.maxEnemyLevel != null"
+                      class="mt-1 text-xs tabular-nums text-muted"
+                    >
+                      {{ t('worldstate.bounty.levels', { min: mission.minEnemyLevel, max: mission.maxEnemyLevel }) }}
+                    </div>
                     <div v-if="mission.modifier" class="mt-2 text-sm text-muted">
                       <span class="font-medium text-highlighted">{{ mission.modifier }}</span>
                       <p v-if="mission.modifierDescription" class="mt-1 text-xs leading-5">
@@ -2785,15 +2865,20 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                               <span class="font-medium text-toned">{{ step.tier }}</span>
                             </div>
                             <div class="mt-1.5 flex flex-wrap gap-1">
-                              <UBadge
-                                v-for="item in step.items"
+                              <span
+                                v-for="(item, itemIndex) in step.items"
                                 :key="item"
-                                color="neutral"
-                                variant="soft"
-                                size="sm"
+                                class="inline-flex items-center gap-1.5 rounded-full bg-elevated/70 py-0.5 pr-2.5 pl-1.5 text-xs text-toned"
                               >
-                                {{ item }}
-                              </UBadge>
+                                <img
+                                  v-if="step.itemIcons?.[itemIndex]"
+                                  :src="step.itemIcons?.[itemIndex] || undefined"
+                                  alt=""
+                                  loading="lazy"
+                                  class="size-5 shrink-0 object-contain"
+                                />
+                                <span>{{ item }}</span>
+                              </span>
                             </div>
                           </div>
                         </div>
@@ -2912,15 +2997,20 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                             <span class="font-medium text-toned">{{ group.tier }}</span>
                           </div>
                           <div class="mt-1.5 flex flex-wrap gap-1">
-                            <UBadge
-                              v-for="item in group.items"
+                            <span
+                              v-for="(item, itemIndex) in group.items"
                               :key="item"
-                              color="neutral"
-                              variant="soft"
-                              size="sm"
+                              class="inline-flex items-center gap-1.5 rounded-full bg-elevated/70 py-0.5 pr-2.5 pl-1.5 text-xs text-toned"
                             >
-                              {{ item }}
-                            </UBadge>
+                              <img
+                                v-if="group.itemIcons?.[itemIndex]"
+                                :src="group.itemIcons?.[itemIndex] || undefined"
+                                alt=""
+                                loading="lazy"
+                                class="size-5 shrink-0 object-contain"
+                              />
+                              <span>{{ item }}</span>
+                            </span>
                           </div>
                         </div>
                       </div>
@@ -3225,6 +3315,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                   </span>
                 </div>
                 <UAlert
+                  v-if="SHOW_SHOP_BONUS_NOTE"
                   color="info"
                   variant="subtle"
                   icon="i-lucide-info"
@@ -3445,36 +3536,34 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                     <label class="sr-only" for="arbitration-mission-filter">
                       {{ t('worldstate.arbitration.missionFilter') }}
                     </label>
-                    <select
+                    <USelect
                       id="arbitration-mission-filter"
-                      v-model="arbitrationMission"
-                      class="rounded-lg border border-default bg-default px-2.5 py-1.5 text-xs text-highlighted"
+                      :model-value="arbitrationMission"
+                      :items="arbitrationMissionFilterItems"
+                      value-key="value"
+                      label-key="label"
+                      size="sm"
+                      :aria-label="t('worldstate.arbitration.missionFilter')"
+                      class="w-44"
                       data-testid="arbitration-mission-filter"
-                    >
-                      <option value="all">
-                        {{ t('worldstate.arbitration.missionFilter') }}{{ colon }} {{ t('worldstate.arbitration.all') }}
-                      </option>
-                      <option v-for="mission in arbitrationMissionOptions" :key="mission" :value="mission">
-                        {{ mission }}
-                      </option>
-                    </select>
+                      @update:model-value="onArbitrationMissionSelect"
+                    />
 
                     <label class="sr-only" for="arbitration-faction-filter">
                       {{ t('worldstate.arbitration.factionFilter') }}
                     </label>
-                    <select
+                    <USelect
                       id="arbitration-faction-filter"
-                      v-model="arbitrationFaction"
-                      class="rounded-lg border border-default bg-default px-2.5 py-1.5 text-xs text-highlighted"
+                      :model-value="arbitrationFaction"
+                      :items="arbitrationFactionFilterItems"
+                      value-key="value"
+                      label-key="label"
+                      size="sm"
+                      :aria-label="t('worldstate.arbitration.factionFilter')"
+                      class="w-44"
                       data-testid="arbitration-faction-filter"
-                    >
-                      <option value="all">
-                        {{ t('worldstate.arbitration.factionFilter') }}{{ colon }} {{ t('worldstate.arbitration.all') }}
-                      </option>
-                      <option v-for="faction in arbitrationFactionOptions" :key="faction" :value="faction">
-                        {{ faction }}
-                      </option>
-                    </select>
+                      @update:model-value="onArbitrationFactionSelect"
+                    />
 
                     <UButton
                       v-if="arbitrationHasFilters"

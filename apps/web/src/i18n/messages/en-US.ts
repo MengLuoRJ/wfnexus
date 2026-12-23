@@ -388,6 +388,7 @@ export default {
     syndicates: {
       empty: 'No syndicate missions available',
       missionNodes: 'Mission nodes',
+      standing: '{value} Standing',
     },
     descendia: {
       floors: 'Infernum rotation',
@@ -633,7 +634,7 @@ export default {
       rotationDays: 'Rotates every {days} days',
       batch: 'Batch {batch}',
       weaponPoolCount: '{count} available this rotation',
-      uniformPrice: 'Same exchange price for each weapon: {price} {currency}',
+      uniformPrice: 'Exchange cost per weapon: {price} {currency}',
       bonusUnavailable: 'The official world state feed does not expose the current elemental bonus or percentage; check the in-game shop for the live bonuses.',
       weaponRotationNote:
         'Ergo Glast offers Tenet Ferrox plus the four Tenet melee weapons each refresh; Eleanor alternates between two 7-weapon Coda batches. Both rotate every 4 days at 00:00 UTC.',

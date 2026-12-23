@@ -121,7 +121,16 @@ function makeWorldState(overrides: Partial<WorldStateDto> = {}): WorldStateDto {
         syndicateKey: 'Steel Meridian',
         activation,
         expiry: daily,
-        nodes: [{ nodeKey: 'S1', nodeName: 'Node S1', missionType: 'Survival' }],
+        nodes: [
+          {
+            nodeKey: 'S1',
+            nodeName: 'Node S1',
+            missionType: 'Survival',
+            minEnemyLevel: 10,
+            maxEnemyLevel: 15,
+            standing: 2250,
+          },
+        ],
       },
     ],
     arbitration: {

@@ -385,6 +385,7 @@ export default {
     syndicates: {
       empty: '当前没有集团任务',
       missionNodes: '任务节点',
+      standing: '{value} 声望',
     },
     descendia: {
       floors: '炼狱轮换',
@@ -630,7 +631,7 @@ export default {
       rotationDays: '每 {days} 天轮换',
       batch: '批次 {batch}',
       weaponPoolCount: '本次在售 {count} 把',
-      uniformPrice: '每把武器统一兑换：{price} {currency}',
+      uniformPrice: '每把武器兑换费用：{price} {currency}',
       bonusUnavailable: '官方世界状态接口未提供本次轮换的元素加成与百分比；当前在售武器的元素及加成数值请以游戏内商店为准。',
       weaponRotationNote:
         '信条武器商店每次刷新出售铁晶磁轨炮与 4 把信条近战武器；终幕武器商店在 A/B 两组各 7 把之间轮换；均每 4 天 00:00 UTC 轮换。',

@@ -69,6 +69,8 @@ export interface SortieMission {
   nodeKey: string
   missionType: string
   missionTypeKey: string
+  minEnemyLevel?: number | null
+  maxEnemyLevel?: number | null
   modifier?: string
   modifierDescription?: string
 }
@@ -308,6 +310,7 @@ export interface ArchimedeaRewardStep {
   threshold: string
   tier: string
   items: string[]
+  itemIcons?: (string | null)[]
 }
 
 export interface Archimedea {
@@ -324,6 +327,9 @@ export interface SyndicateMissionNode {
   nodeKey: string
   nodeName: string
   missionType: string
+  minEnemyLevel: number | null
+  maxEnemyLevel: number | null
+  standing: number | null
 }
 
 export interface SyndicateMission {
@@ -355,6 +361,7 @@ export interface DescendiaRewardGroup {
   infernums: string
   tier: string
   items: string[]
+  itemIcons?: (string | null)[]
 }
 
 export interface DescendiaRewards {

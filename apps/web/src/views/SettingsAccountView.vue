@@ -28,19 +28,28 @@ const { data: me, isPending, isError, refetch } = useQuery({
 })
 
 const spaces = computed(() => me.value?.spaces ?? [])
+const isAdmin = computed(() => me.value?.user.role === 'admin')
 
 const activeTab = computed<AccountTab>(() => {
   const value = route.query.tab
-  if (value === 'spaces' || value === 'security' || value === 'messages') return value
+  if (value === 'spaces') return isAdmin.value ? 'profile' : 'spaces'
+  if (value === 'security' || value === 'messages') return value
   return 'profile'
 })
 
-const tabs = computed<Array<{ key: AccountTab; label: string; icon: string }>>(() => [
-  { key: 'profile', label: t('settings.tabProfile'), icon: 'i-lucide-circle-user-round' },
-  { key: 'spaces', label: t('settings.tabSpaces'), icon: 'i-lucide-database' },
-  { key: 'security', label: t('settings.tabSecurity'), icon: 'i-lucide-shield-check' },
-  { key: 'messages', label: t('settings.tabMessages'), icon: 'i-lucide-mail' },
-])
+const tabs = computed<Array<{ key: AccountTab; label: string; icon: string }>>(() => {
+  const items: Array<{ key: AccountTab; label: string; icon: string }> = [
+    { key: 'profile', label: t('settings.tabProfile'), icon: 'i-lucide-circle-user-round' },
+  ]
+  if (!isAdmin.value) {
+    items.push({ key: 'spaces', label: t('settings.tabSpaces'), icon: 'i-lucide-database' })
+  }
+  items.push(
+    { key: 'security', label: t('settings.tabSecurity'), icon: 'i-lucide-shield-check' },
+    { key: 'messages', label: t('settings.tabMessages'), icon: 'i-lucide-mail' },
+  )
+  return items
+})
 
 const displayName = computed(() => me.value?.user.nickname || me.value?.user.name || '')
 
@@ -166,7 +175,7 @@ function realmDescription(space: PlayerSpace) {
               </dl>
             </UCard>
 
-            <SettingsExperienceCard />
+            <SettingsExperienceCard v-if="!isAdmin" />
           </template>
 
           <template v-else-if="activeTab === 'spaces'">

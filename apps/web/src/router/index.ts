@@ -246,6 +246,16 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/admin',
+      name: 'admin-center',
+      component: () => import('@/views/AdminCenterView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/admin/analytics',
+      redirect: { name: 'admin-center' },
+    },
+    {
       path: '/settings',
       redirect: { name: 'account' },
     },

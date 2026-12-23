@@ -8,6 +8,9 @@ export const authClient = createAuthClient({
   plugins: [twoFactorClient()],
   fetchOptions: {
     credentials: 'include',
+    headers: {
+      'X-WFN-Client': 'web',
+    },
   },
 })
 

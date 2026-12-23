@@ -35,6 +35,11 @@ const displayName = computed(() => {
   return current?.nickname || current?.name || ''
 })
 
+const isAdmin = computed(() => {
+  const current = user.value as (NonNullable<typeof user.value> & { role?: string }) | null
+  return current?.role === 'admin'
+})
+
 function clearUserMenuCloseTimer() {
   if (userMenuCloseTimer !== undefined) {
     window.clearTimeout(userMenuCloseTimer)
@@ -452,6 +457,17 @@ async function handleSignOut() {
                   <UIcon name="i-lucide-mail" class="size-4" />
                   <span>{{ t('settings.tabMessages') }}</span>
                 </RouterLink>
+                <RouterLink
+                  v-if="isAdmin"
+                  :to="{ name: 'admin-center' }"
+                  role="menuitem"
+                  class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-primary transition-colors hover:bg-primary/10 focus-visible:bg-primary/10 focus-visible:outline-none"
+                  data-testid="header-menu-admin"
+                  @click="closeUserMenu"
+                >
+                  <UIcon name="i-lucide-shield-check" class="size-4" />
+                  <span>{{ t('adminCenter.navLabel') }}</span>
+                </RouterLink>
                 <div class="mx-1 my-1 border-t border-default" />
                 <button
                   type="button"
@@ -556,6 +572,19 @@ async function handleSignOut() {
               @click="mobileMenuOpen = false"
             >
               {{ t('nav.personalCenter') }}
+            </UButton>
+            <UButton
+              v-if="isAdmin"
+              :to="{ name: 'admin-center' }"
+              variant="outline"
+              color="primary"
+              size="sm"
+              class="mb-2 w-full"
+              icon="i-lucide-shield-check"
+              data-testid="mobile-admin-center"
+              @click="mobileMenuOpen = false"
+            >
+              {{ t('adminCenter.navLabel') }}
             </UButton>
             <UButton
               variant="outline"

@@ -120,6 +120,14 @@ const detail = computed(() => {
   return null
 })
 
+const sourceNote = computed(() => {
+  const nameEn = itemDetail.value?.nameEn ?? resourceDetail.value?.nameEn ?? ''
+  if (/Incarnon Genesis/i.test(nameEn)) {
+    return t('database.entity.sourceNotes.incarnon')
+  }
+  return null
+})
+
 const isPending = computed(() => activeQuery.value.isPending.value)
 const isError = computed(() => activeQuery.value.isError.value)
 const error = computed(() => activeQuery.value.error.value)
@@ -548,7 +556,7 @@ function formatBuildTime(totalSeconds: number): string {
       </UCard>
 
       <UCard>
-        <EntityDrops :drops="detail.drops" />
+        <EntityDrops :drops="detail.drops" :source-note="sourceNote" />
       </UCard>
 
       <EntityCommunityPanel

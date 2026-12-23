@@ -940,8 +940,13 @@ export default {
     entity: {
       close: '关闭详情',
       dropsTitle: '掉落来源',
+      sourceTitle: '来源',
       dropsCount: '{count} 条',
       dropsEmpty: '暂无掉落信息',
+      sourceEmpty: '暂无来源信息',
+      sourceNotes: {
+        incarnon: '可在游戏内商店购买获得。',
+      },
       dropsHint: '按掉落概率从高到低排列；遗物掉落会显示对应纪元图标。',
       sourceLabel: '来源',
       statsTitle: '基础属性',

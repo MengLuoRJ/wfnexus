@@ -85,13 +85,6 @@ const visibleDrops = computed(() => {
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
             <RarityBadge :rarity-key="drop.rarityKey" :rarity="drop.rarity" />
-            <span
-              v-if="drop.source"
-              class="inline-flex max-w-full items-center gap-1 rounded-md bg-elevated/70 px-1.5 py-0.5 text-xs text-muted"
-            >
-              <span class="shrink-0">{{ t('database.entity.sourceLabel') }}:</span>
-              <span class="min-w-0 break-words text-toned">{{ drop.source }}</span>
-            </span>
           </div>
         </div>
       </div>

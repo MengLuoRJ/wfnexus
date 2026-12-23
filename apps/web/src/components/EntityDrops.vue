@@ -11,9 +11,14 @@ import {
   pageCountFor,
 } from '@/lib/database'
 
-const props = defineProps<{
-  drops: DropEntry[]
-}>()
+const props = withDefaults(
+  defineProps<{
+    drops: DropEntry[]
+    sourceNote?: string | null
+  }>(),
+  { sourceNote: null },
+)
+const hasDrops = computed(() => props.drops.length > 0)
 
 const { t } = useI18n()
 const page = ref(1)
@@ -37,19 +42,19 @@ const visibleDrops = computed(() => {
   <section class="space-y-3" data-testid="entity-drops">
     <div class="flex flex-wrap items-center gap-2">
       <h3 class="text-sm font-semibold text-highlighted">
-        {{ t('database.entity.dropsTitle') }}
+        {{ hasDrops ? t('database.entity.dropsTitle') : t('database.entity.sourceTitle') }}
       </h3>
-      <UBadge color="neutral" variant="soft" size="sm">
+      <UBadge v-if="hasDrops" color="neutral" variant="soft" size="sm">
         {{ t('database.entity.dropsCount', { count: drops.length }) }}
       </UBadge>
     </div>
 
     <p
-      v-if="drops.length === 0"
+      v-if="!hasDrops"
       class="rounded-xl border border-dashed border-default px-3 py-4 text-sm text-muted"
       data-testid="entity-drops-empty"
     >
-      {{ t('database.entity.dropsEmpty') }}
+      {{ sourceNote || t('database.entity.sourceEmpty') }}
     </p>
 
     <template v-else>

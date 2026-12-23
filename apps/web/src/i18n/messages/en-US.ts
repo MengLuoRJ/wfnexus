@@ -952,8 +952,13 @@ export default {
     entity: {
       close: 'Close details',
       dropsTitle: 'Drop sources',
+      sourceTitle: 'Source',
       dropsCount: '{count} entries',
       dropsEmpty: 'No drop information',
+      sourceEmpty: 'No source information',
+      sourceNotes: {
+        incarnon: 'Available for purchase in the in-game store.',
+      },
       dropsHint:
         'Sorted by drop chance from highest to lowest; relic drops show their era icon.',
       sourceLabel: 'Source',

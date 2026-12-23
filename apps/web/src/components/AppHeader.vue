@@ -422,6 +422,37 @@ async function handleSignOut() {
                   <UIcon name="i-lucide-circle-user-round" class="size-4 text-primary" />
                   <span>{{ t('nav.personalCenter') }}</span>
                 </RouterLink>
+                <RouterLink
+                  :to="{ name: 'account', query: { tab: 'spaces' } }"
+                  role="menuitem"
+                  class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-toned transition-colors hover:bg-elevated hover:text-highlighted focus-visible:bg-elevated focus-visible:outline-none"
+                  data-testid="header-menu-spaces"
+                  @click="closeUserMenu"
+                >
+                  <UIcon name="i-lucide-database" class="size-4" />
+                  <span>{{ t('settings.tabSpaces') }}</span>
+                </RouterLink>
+                <RouterLink
+                  :to="{ name: 'account', query: { tab: 'security' } }"
+                  role="menuitem"
+                  class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-toned transition-colors hover:bg-elevated hover:text-highlighted focus-visible:bg-elevated focus-visible:outline-none"
+                  data-testid="header-menu-security"
+                  @click="closeUserMenu"
+                >
+                  <UIcon name="i-lucide-shield-check" class="size-4" />
+                  <span>{{ t('settings.tabSecurity') }}</span>
+                </RouterLink>
+                <RouterLink
+                  :to="{ name: 'account', query: { tab: 'messages' } }"
+                  role="menuitem"
+                  class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-toned transition-colors hover:bg-elevated hover:text-highlighted focus-visible:bg-elevated focus-visible:outline-none"
+                  data-testid="header-menu-messages"
+                  @click="closeUserMenu"
+                >
+                  <UIcon name="i-lucide-mail" class="size-4" />
+                  <span>{{ t('settings.tabMessages') }}</span>
+                </RouterLink>
+                <div class="mx-1 my-1 border-t border-default" />
                 <button
                   type="button"
                   role="menuitem"

@@ -13,7 +13,6 @@ import { useResendVerification } from '@/composables/useResendVerification'
 import { resolveAuthErrorMessage } from '@/lib/authErrorMessage'
 import {
   isValidEmail,
-  validateDisplayName,
   validatePassword,
   validatePasswordConfirmation,
 } from '@/lib/validation'
@@ -30,13 +29,11 @@ const pageTitle = computed(() =>
 useHead({ title: pageTitle })
 
 const form = reactive({
-  name: '',
   email: '',
   password: '',
   confirmPassword: '',
 })
 const fieldErrors = reactive<{
-  name?: string
   email?: string
   password?: string
   confirmPassword?: string
@@ -45,6 +42,11 @@ const formError = ref('')
 const submitting = ref(false)
 const unverifiedEmail = ref('')
 const sentEmail = ref('')
+const twoFactorChallenge = ref(false)
+const twoFactorMode = ref<'totp' | 'backup'>('totp')
+const twoFactorCode = ref('')
+const twoFactorError = ref('')
+const twoFactorSubmitting = ref(false)
 
 const { resending, notice, resendError, resend } = useResendVerification()
 
@@ -59,11 +61,10 @@ const redirectTarget = computed(() => {
   const value = route.query.redirect
   return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//')
     ? value
-    : '/settings/account'
+    : '/account'
 })
 
 function clearErrors() {
-  fieldErrors.name = undefined
   fieldErrors.email = undefined
   fieldErrors.password = undefined
   fieldErrors.confirmPassword = undefined
@@ -78,11 +79,18 @@ watch(
     clearErrors()
     unverifiedEmail.value = ''
     sentEmail.value = ''
+    twoFactorChallenge.value = false
+    twoFactorMode.value = 'totp'
+    twoFactorCode.value = ''
+    twoFactorError.value = ''
   },
 )
 
 async function switchMode(mode: 'login' | 'register') {
   if ((mode === 'register') === isRegister.value) return
+  twoFactorChallenge.value = false
+  twoFactorCode.value = ''
+  twoFactorError.value = ''
   const query: Record<string, string> = {}
   const redirect = route.query.redirect
   if (typeof redirect === 'string' && redirect) query.redirect = redirect
@@ -104,7 +112,6 @@ function validateEmail(): boolean {
 }
 
 function validateLogin(): boolean {
-  fieldErrors.name = undefined
   fieldErrors.confirmPassword = undefined
   return validateEmail() && validateLoginPassword()
 }
@@ -118,12 +125,7 @@ function validateLoginPassword(): boolean {
 }
 
 function validateRegister(): boolean {
-  fieldErrors.name = undefined
   fieldErrors.confirmPassword = undefined
-
-  if (validateDisplayName(form.name)) {
-    fieldErrors.name = t('auth.errors.nameRequired')
-  }
 
   const emailOk = validateEmail()
   fieldErrors.password = undefined
@@ -142,12 +144,7 @@ function validateRegister(): boolean {
     fieldErrors.confirmPassword = t('auth.errors.passwordMismatch')
   }
 
-  return (
-    emailOk &&
-    !fieldErrors.name &&
-    !fieldErrors.password &&
-    !fieldErrors.confirmPassword
-  )
+  return emailOk && !fieldErrors.password && !fieldErrors.confirmPassword
 }
 
 async function handleLogin() {
@@ -156,7 +153,7 @@ async function handleLogin() {
   submitting.value = true
   try {
     const email = form.email.trim()
-    const { error } = await authClient.signIn.email({
+    const { data, error } = await authClient.signIn.email({
       email,
       password: form.password,
       callbackURL: `${window.location.origin}/login?verified=1`,
@@ -166,6 +163,14 @@ async function handleLogin() {
         unverifiedEmail.value = email
       }
       formError.value = resolveAuthErrorMessage(error, t)
+      return
+    }
+    if ((data as { twoFactorRedirect?: boolean } | null)?.twoFactorRedirect) {
+      twoFactorChallenge.value = true
+      twoFactorMode.value = 'totp'
+      twoFactorCode.value = ''
+      twoFactorError.value = ''
+      form.password = ''
       return
     }
     unverifiedEmail.value = ''
@@ -179,6 +184,49 @@ async function handleLogin() {
   }
 }
 
+function cancelTwoFactor() {
+  twoFactorChallenge.value = false
+  twoFactorMode.value = 'totp'
+  twoFactorCode.value = ''
+  twoFactorError.value = ''
+}
+
+function toggleTwoFactorMode() {
+  twoFactorMode.value = twoFactorMode.value === 'totp' ? 'backup' : 'totp'
+  twoFactorCode.value = ''
+  twoFactorError.value = ''
+}
+
+async function handleVerifyTwoFactor() {
+  const code = twoFactorCode.value.trim()
+  if (!code) {
+    twoFactorError.value = t('auth.twoFactorInvalid')
+    return
+  }
+  twoFactorSubmitting.value = true
+  twoFactorError.value = ''
+  try {
+    const result =
+      twoFactorMode.value === 'totp'
+        ? await authClient.twoFactor.verifyTotp({ code, trustDevice: true })
+        : await authClient.twoFactor.verifyBackupCode({ code })
+    if (result.error) {
+      twoFactorError.value =
+        result.error.status === 429
+          ? t('auth.errors.tooManyRequests')
+          : t('auth.twoFactorInvalid')
+      return
+    }
+    queryClient.removeQueries({ queryKey: ['me'] })
+    await queryClient.fetchQuery({ ...sessionQueryOptions, staleTime: 0 })
+    await router.push(redirectTarget.value)
+  } catch {
+    twoFactorError.value = t('auth.twoFactorInvalid')
+  } finally {
+    twoFactorSubmitting.value = false
+  }
+}
+
 async function handleRegister() {
   if (!validateRegister()) return
 
@@ -186,7 +234,7 @@ async function handleRegister() {
   try {
     const email = form.email.trim()
     const { error } = await authClient.signUp.email({
-      name: form.name.trim(),
+      name: 'Tenno',
       email,
       password: form.password,
       callbackURL: `${window.location.origin}/login?verified=1`,
@@ -312,10 +360,22 @@ async function backToLogin() {
 
           <div>
             <h1 class="text-xl font-semibold text-highlighted">
-              {{ isRegister ? t('auth.registerTitle') : t('auth.loginTitle') }}
+              {{
+                twoFactorChallenge
+                  ? t('auth.twoFactorTitle')
+                  : isRegister
+                    ? t('auth.registerTitle')
+                    : t('auth.loginTitle')
+              }}
             </h1>
             <p class="mt-1 text-sm text-muted">
-              {{ isRegister ? t('auth.registerSubtitle') : t('auth.loginSubtitle') }}
+              {{
+                twoFactorChallenge
+                  ? t('auth.twoFactorDescription')
+                  : isRegister
+                    ? t('auth.registerSubtitle')
+                    : t('auth.loginSubtitle')
+              }}
             </p>
           </div>
         </div>
@@ -340,22 +400,69 @@ async function backToLogin() {
           icon="i-lucide-circle-alert"
         />
 
-        <form class="space-y-4" novalidate @submit.prevent="handleSubmit">
+        <form
+          v-if="twoFactorChallenge"
+          class="space-y-4"
+          novalidate
+          data-testid="login-two-factor-form"
+          @submit.prevent="handleVerifyTwoFactor"
+        >
+          <UAlert
+            v-if="twoFactorError"
+            color="error"
+            variant="subtle"
+            :description="twoFactorError"
+          />
           <UFormField
-            v-if="isRegister"
-            :label="t('auth.nameLabel')"
-            :error="fieldErrors.name"
+            :label="twoFactorMode === 'totp' ? t('auth.twoFactorCodeLabel') : t('auth.twoFactorBackupLabel')"
           >
             <UInput
-              v-model="form.name"
+              v-model="twoFactorCode"
               type="text"
-              autocomplete="nickname"
+              inputmode="numeric"
+              autocomplete="one-time-code"
               class="w-full"
-              :placeholder="t('auth.namePlaceholder')"
-              :color="fieldErrors.name ? 'error' : undefined"
+              :placeholder="
+                twoFactorMode === 'totp'
+                  ? t('auth.twoFactorCodePlaceholder')
+                  : t('auth.twoFactorBackupPlaceholder')
+              "
+              data-testid="login-two-factor-code"
             />
           </UFormField>
+          <UButton
+            type="submit"
+            block
+            size="lg"
+            :loading="twoFactorSubmitting"
+            data-testid="login-two-factor-submit"
+          >
+            {{ twoFactorSubmitting ? t('auth.twoFactorVerifying') : t('auth.twoFactorVerify') }}
+          </UButton>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <UButton
+              variant="link"
+              color="primary"
+              size="sm"
+              class="px-0"
+              @click="toggleTwoFactorMode"
+            >
+              {{ twoFactorMode === 'totp' ? t('auth.twoFactorUseBackup') : t('auth.twoFactorUseTotp') }}
+            </UButton>
+            <UButton
+              variant="link"
+              color="neutral"
+              size="sm"
+              class="px-0"
+              data-testid="login-two-factor-cancel"
+              @click="cancelTwoFactor"
+            >
+              {{ t('auth.twoFactorBack') }}
+            </UButton>
+          </div>
+        </form>
 
+        <form v-else class="space-y-4" novalidate @submit.prevent="handleSubmit">
           <UFormField :label="t('auth.emailLabel')" :error="fieldErrors.email">
             <UInput
               v-model="form.email"
@@ -446,7 +553,7 @@ async function backToLogin() {
           </UButton>
         </form>
 
-        <p v-if="!isRegister" class="text-center text-sm text-muted">
+        <p v-if="!isRegister && !twoFactorChallenge" class="text-center text-sm text-muted">
           {{ t('auth.noAccount') }}
           <UButton
             variant="link"

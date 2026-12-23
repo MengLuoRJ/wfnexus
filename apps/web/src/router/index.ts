@@ -240,14 +240,18 @@ const router = createRouter({
       component: () => import('@/views/ResetPasswordView.vue'),
     },
     {
+      path: '/account',
+      name: 'account',
+      component: () => import('@/views/SettingsAccountView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/settings',
-      redirect: { name: 'account-settings' },
+      redirect: { name: 'account' },
     },
     {
       path: '/settings/account',
-      name: 'account-settings',
-      component: () => import('@/views/SettingsAccountView.vue'),
-      meta: { requiresAuth: true },
+      redirect: { name: 'account' },
     },
     {
       path: '/:pathMatch(.*)*',
@@ -269,7 +273,7 @@ router.beforeEach(async (to) => {
   }
 
   if (session && typeof to.name === 'string' && guestOnlyRoutes.has(to.name)) {
-    return { name: 'account-settings' }
+    return { name: 'account' }
   }
 
   return true

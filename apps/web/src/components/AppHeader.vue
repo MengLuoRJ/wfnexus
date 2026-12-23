@@ -26,6 +26,51 @@ const codexNavWrapper = ref<HTMLElement | null>(null)
 const codexTrigger = ref<HTMLElement | null>(null)
 const codexMenuLeft = ref(0)
 let codexCloseTimer: number | undefined
+const userMenuOpen = ref(false)
+const userMenuRef = ref<HTMLElement | null>(null)
+let userMenuCloseTimer: number | undefined
+
+const displayName = computed(() => {
+  const current = user.value as (NonNullable<typeof user.value> & { nickname?: string | null }) | null
+  return current?.nickname || current?.name || ''
+})
+
+function clearUserMenuCloseTimer() {
+  if (userMenuCloseTimer !== undefined) {
+    window.clearTimeout(userMenuCloseTimer)
+    userMenuCloseTimer = undefined
+  }
+}
+
+function openUserMenu() {
+  clearUserMenuCloseTimer()
+  userMenuOpen.value = true
+}
+
+function scheduleUserMenuClose() {
+  clearUserMenuCloseTimer()
+  userMenuCloseTimer = window.setTimeout(() => {
+    userMenuOpen.value = false
+    userMenuCloseTimer = undefined
+  }, 140)
+}
+
+function closeUserMenu() {
+  clearUserMenuCloseTimer()
+  userMenuOpen.value = false
+}
+
+function toggleUserMenu() {
+  if (userMenuOpen.value) closeUserMenu()
+  else openUserMenu()
+}
+
+function onUserMenuFocusOut(event: FocusEvent) {
+  const wrapperEl = userMenuRef.value
+  const next = event.relatedTarget
+  if (wrapperEl && next instanceof Node && wrapperEl.contains(next)) return
+  closeUserMenu()
+}
 
 const codexBoards = computed(() =>
   CODEX_SECTION_KEYS.map((key) => ({
@@ -79,30 +124,34 @@ function onCodexFocusOut(event: FocusEvent) {
   closeCodexMenu()
 }
 
-onBeforeUnmount(clearCodexCloseTimer)
+onBeforeUnmount(() => {
+  clearCodexCloseTimer()
+  clearUserMenuCloseTimer()
+})
 
 watch(
   () => route.fullPath,
   () => {
     mobileMenuOpen.value = false
     closeCodexMenu()
+    closeUserMenu()
   },
 )
 
+watch(user, (value) => {
+  if (!value) closeUserMenu()
+})
+
 const navItems = computed(() => {
-  const items: { name: string; label: string }[] = [
+  return [
     { name: 'home', label: t('nav.home') },
     { name: 'world-state', label: t('nav.worldState') },
-    { name: 'fissures', label: t('nav.fissuresRelics') },
-    { name: 'riven', label: t('nav.riven') },
-    { name: 'codex-home', label: t('nav.codex') },
     { name: 'planning', label: t('nav.planning') },
+    { name: 'fissures', label: t('nav.fissuresRelics') },
+    { name: 'codex-home', label: t('nav.codex') },
     { name: 'community', label: t('nav.community') },
+    { name: 'riven', label: t('nav.riven') },
   ]
-  if (user.value) {
-    items.push({ name: 'account-settings', label: t('nav.accountSettings') })
-  }
-  return items
 })
 
 const navBeforeCodex = computed(() => {
@@ -136,6 +185,7 @@ function isNavActive(name: string): boolean {
 async function handleSignOut() {
   if (signingOut.value) return
   signingOut.value = true
+  closeUserMenu()
   try {
     await authClient.signOut()
   } finally {
@@ -146,6 +196,7 @@ async function handleSignOut() {
     queryClient.removeQueries({ queryKey: ['crafting', 'goals'] })
     queryClient.removeQueries({ queryKey: ['planning', 'materials'] })
     queryClient.removeQueries({ queryKey: ['community'] })
+    queryClient.removeQueries({ queryKey: ['messages'] })
     signingOut.value = false
     await router.push({ name: 'home' })
   }
@@ -318,19 +369,73 @@ async function handleSignOut() {
         />
 
         <template v-else-if="user">
-          <UBadge color="neutral" variant="soft" class="hidden xl:inline-flex">
-            {{ user.name }}
-          </UBadge>
-          <UButton
-            variant="outline"
-            color="neutral"
-            size="sm"
-            class="hidden sm:inline-flex"
-            :loading="signingOut"
-            @click="handleSignOut"
+          <div
+            ref="userMenuRef"
+            class="relative"
+            @mouseenter="openUserMenu"
+            @mouseleave="scheduleUserMenuClose"
+            @focusin="openUserMenu"
+            @focusout="onUserMenuFocusOut"
+            @keydown.escape="closeUserMenu"
           >
-            {{ t('nav.logout') }}
-          </UButton>
+            <button
+              type="button"
+              class="flex size-9 items-center justify-center rounded-full border border-default bg-elevated/70 text-toned transition-colors hover:border-primary/40 hover:bg-elevated hover:text-highlighted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              :aria-label="t('nav.personalCenter')"
+              aria-haspopup="true"
+              :aria-expanded="userMenuOpen"
+              aria-controls="header-user-dropdown"
+              data-testid="header-user-avatar"
+              @click="toggleUserMenu"
+            >
+              <UIcon name="i-lucide-user-round" class="size-5" />
+            </button>
+
+            <div
+              v-show="userMenuOpen"
+              id="header-user-dropdown"
+              class="absolute top-full right-0 z-50 pt-2"
+              data-testid="header-user-dropdown"
+              role="menu"
+            >
+              <div class="w-60 overflow-hidden rounded-2xl border border-default bg-default p-1.5 shadow-xl">
+                <div class="px-3 pt-2.5 pb-3">
+                  <p class="text-[11px] font-medium tracking-wide text-muted uppercase">
+                    {{ t('nav.nickname') }}
+                  </p>
+                  <p
+                    class="mt-1 truncate text-base font-semibold text-highlighted"
+                    :title="displayName"
+                    data-testid="header-user-nickname"
+                  >
+                    {{ displayName }}
+                  </p>
+                </div>
+                <div class="mx-1 mb-1 border-t border-default" />
+                <RouterLink
+                  :to="{ name: 'account' }"
+                  role="menuitem"
+                  class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-highlighted transition-colors hover:bg-elevated focus-visible:bg-elevated focus-visible:outline-none"
+                  data-testid="header-menu-profile"
+                  @click="closeUserMenu"
+                >
+                  <UIcon name="i-lucide-circle-user-round" class="size-4 text-primary" />
+                  <span>{{ t('nav.personalCenter') }}</span>
+                </RouterLink>
+                <button
+                  type="button"
+                  role="menuitem"
+                  class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-toned transition-colors hover:bg-elevated hover:text-highlighted focus-visible:bg-elevated focus-visible:outline-none disabled:opacity-60"
+                  :disabled="signingOut"
+                  data-testid="header-menu-logout"
+                  @click="handleSignOut"
+                >
+                  <UIcon name="i-lucide-log-out" class="size-4" />
+                  <span>{{ signingOut ? t('nav.signingOut') : t('nav.logout') }}</span>
+                </button>
+              </div>
+            </div>
+          </div>
         </template>
 
         <UButton
@@ -408,8 +513,19 @@ async function handleSignOut() {
           <div v-if="isPending" class="h-8 animate-pulse rounded-md bg-elevated" />
           <template v-else-if="user">
             <p class="mb-2 truncate px-1 text-sm font-medium text-highlighted">
-              {{ user.name }}
+              {{ displayName }}
             </p>
+            <UButton
+              :to="{ name: 'account' }"
+              variant="outline"
+              color="neutral"
+              size="sm"
+              class="mb-2 w-full"
+              data-testid="mobile-personal-center"
+              @click="mobileMenuOpen = false"
+            >
+              {{ t('nav.personalCenter') }}
+            </UButton>
             <UButton
               variant="outline"
               color="neutral"

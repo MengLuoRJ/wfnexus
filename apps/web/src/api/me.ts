@@ -15,10 +15,12 @@ export type MeResponse = {
   user: {
     id: string
     name: string
+    nickname: string | null
     email: string
     emailVerified: boolean
     image: string | null
     role: string
+    twoFactorEnabled: boolean
   }
   spaces: PlayerSpace[]
 }

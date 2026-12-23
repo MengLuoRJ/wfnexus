@@ -4,16 +4,26 @@ import { useI18n } from 'vue-i18n'
 import type { TodoCategory } from '@/api/todos'
 import { SYSTEM_TASK_CATEGORIES, type SystemTask } from '@/lib/todos'
 
+type DialogTab = TodoCategory | 'custom'
+
+const TABS: Array<{ key: DialogTab; icon: string }> = [
+  { key: 'daily', icon: 'i-lucide-sun' },
+  { key: 'weekly', icon: 'i-lucide-calendar-days' },
+  { key: 'limited', icon: 'i-lucide-hourglass' },
+  { key: 'custom', icon: 'i-lucide-square-pen' },
+]
+
 const props = defineProps<{
   initialCategory: TodoCategory
   systemTasks: SystemTask[]
   addedSourceKeys: string[]
+  addedSystemModes: Record<string, boolean>
   addingSourceKey: string | null
   addingCustom: boolean
 }>()
 
 const emit = defineEmits<{
-  'add-system': [task: SystemTask]
+  'add-system': [task: SystemTask, recurring: boolean]
   'add-custom': [
     input: { category: TodoCategory; recurring: boolean; title: string; note: string | null },
   ]
@@ -23,16 +33,20 @@ const open = defineModel<boolean>('open', { required: true })
 
 const { t } = useI18n()
 
-const category = ref<TodoCategory>(props.initialCategory)
-const recurring = ref(true)
+const tab = ref<DialogTab>(props.initialCategory)
+const systemRecurring = ref(true)
+const customCategory = ref<TodoCategory>('daily')
+const customRecurring = ref(true)
 const title = ref('')
 const note = ref('')
 const customError = ref('')
 
 watch(open, (isOpen) => {
   if (!isOpen) return
-  category.value = props.initialCategory
-  recurring.value = true
+  tab.value = props.initialCategory
+  systemRecurring.value = true
+  customCategory.value = 'daily'
+  customRecurring.value = true
   title.value = ''
   note.value = ''
   customError.value = ''
@@ -41,8 +55,15 @@ watch(open, (isOpen) => {
 const addedSet = computed(() => new Set(props.addedSourceKeys))
 
 const categoryTasks = computed(() =>
-  props.systemTasks.filter((task) => task.category === category.value),
+  tab.value === 'custom'
+    ? []
+    : props.systemTasks.filter((task) => task.category === tab.value),
 )
+
+function tabLabel(key: DialogTab): string {
+  if (key === 'custom') return t('planning.todo.customTitle')
+  return t(`todos.system.categories.${key}`)
+}
 
 function handleAddCustom() {
   customError.value = ''
@@ -53,8 +74,8 @@ function handleAddCustom() {
   }
   const trimmedNote = note.value.trim()
   emit('add-custom', {
-    category: category.value,
-    recurring: category.value === 'limited' ? false : recurring.value,
+    category: customCategory.value,
+    recurring: customCategory.value === 'limited' ? false : customRecurring.value,
     title: trimmedTitle,
     note: trimmedNote || null,
   })
@@ -74,83 +95,123 @@ function handleAddCustom() {
       <div class="max-h-[72vh] space-y-5 overflow-y-auto pr-1" data-testid="planning-todo-dialog">
         <div class="flex flex-wrap items-center gap-1.5" role="tablist">
           <UButton
-            v-for="item in SYSTEM_TASK_CATEGORIES"
-            :key="item"
+            v-for="item in TABS"
+            :key="item.key"
             size="sm"
-            :variant="category === item ? 'solid' : 'outline'"
-            :color="category === item ? 'primary' : 'neutral'"
-            :icon="
-              item === 'daily'
-                ? 'i-lucide-sun'
-                : item === 'weekly'
-                  ? 'i-lucide-calendar-days'
-                  : 'i-lucide-hourglass'
-            "
-            :aria-selected="category === item"
-            :data-testid="`planning-todo-cat-${item}`"
-            @click="category = item"
+            :variant="tab === item.key ? 'solid' : 'outline'"
+            :color="tab === item.key ? 'primary' : 'neutral'"
+            :icon="item.icon"
+            :aria-selected="tab === item.key"
+            :data-testid="`planning-todo-cat-${item.key}`"
+            @click="tab = item.key"
           >
-            {{ t(`todos.system.categories.${item}`) }}
+            {{ tabLabel(item.key) }}
           </UButton>
         </div>
 
-        <section class="space-y-2">
-          <div>
-            <h3 class="text-sm font-semibold text-highlighted">
-              {{ t('planning.todo.fromWorldState') }}
-            </h3>
-            <p class="mt-0.5 text-xs text-muted">{{ t('planning.todo.fromWorldStateHint') }}</p>
-          </div>
-          <p
-            v-if="!categoryTasks.length"
-            class="rounded-xl border border-dashed border-default p-4 text-center text-sm text-muted"
-            data-testid="planning-todo-system-empty"
-          >
-            {{ t('planning.todo.fromWorldStateEmpty') }}
-          </p>
-          <ul v-else class="space-y-2" data-testid="planning-todo-system-list">
-            <li
-              v-for="task in categoryTasks"
-              :key="task.sourceKey"
-              class="flex items-start justify-between gap-3 rounded-xl border border-default px-3 py-2.5"
-              :data-testid="`planning-todo-system-${task.sourceKey}`"
-            >
-              <div class="min-w-0 flex-1">
-                <p class="break-words text-sm font-medium text-highlighted">{{ task.title }}</p>
-                <p v-if="task.subtitle" class="mt-0.5 text-xs leading-5 text-muted">
-                  {{ task.subtitle }}
-                </p>
-              </div>
+        <template v-if="tab !== 'custom'">
+          <div v-if="tab !== 'limited'" class="space-y-1.5">
+            <p class="text-xs font-medium text-muted">
+              {{ t('planning.todo.systemRepeatLabel') }}
+            </p>
+            <div class="flex flex-wrap items-center gap-1.5" role="group">
               <UButton
                 size="xs"
-                :variant="addedSet.has(task.sourceKey) ? 'outline' : 'solid'"
-                :color="addedSet.has(task.sourceKey) ? 'neutral' : 'primary'"
-                :icon="addedSet.has(task.sourceKey) ? 'i-lucide-check' : 'i-lucide-plus'"
-                :loading="addingSourceKey === task.sourceKey"
-                :disabled="addedSet.has(task.sourceKey) || addingSourceKey !== null"
-                :data-testid="`planning-todo-add-system-${task.sourceKey}`"
-                @click="emit('add-system', task)"
+                :variant="systemRecurring ? 'solid' : 'outline'"
+                :color="systemRecurring ? 'primary' : 'neutral'"
+                icon="i-lucide-repeat"
+                :aria-pressed="systemRecurring"
+                data-testid="planning-todo-system-repeat-recurring"
+                @click="systemRecurring = true"
               >
-                {{
-                  addedSet.has(task.sourceKey)
-                    ? t('planning.todo.added')
-                    : t('planning.todo.add')
-                }}
+                {{ t('planning.todo.repeatRecurring') }}
               </UButton>
-            </li>
-          </ul>
-        </section>
+              <UButton
+                size="xs"
+                :variant="!systemRecurring ? 'solid' : 'outline'"
+                :color="!systemRecurring ? 'primary' : 'neutral'"
+                icon="i-lucide-circle-dot"
+                :aria-pressed="!systemRecurring"
+                data-testid="planning-todo-system-repeat-once"
+                @click="systemRecurring = false"
+              >
+                {{ t('planning.todo.repeatOnce') }}
+              </UButton>
+            </div>
+            <p class="text-xs text-muted">{{ t('planning.todo.systemRepeatHint') }}</p>
+          </div>
+          <p v-else class="text-xs text-muted">{{ t('planning.todo.limitedHint') }}</p>
 
-        <section class="space-y-2">
+          <section class="space-y-2">
+            <div>
+              <h3 class="text-sm font-semibold text-highlighted">
+                {{ t('planning.todo.fromWorldState') }}
+              </h3>
+              <p class="mt-0.5 text-xs text-muted">{{ t('planning.todo.fromWorldStateHint') }}</p>
+            </div>
+            <p
+              v-if="!categoryTasks.length"
+              class="rounded-xl border border-dashed border-default p-4 text-center text-sm text-muted"
+              data-testid="planning-todo-system-empty"
+            >
+              {{ t('planning.todo.fromWorldStateEmpty') }}
+            </p>
+            <ul v-else class="space-y-2" data-testid="planning-todo-system-list">
+              <li
+                v-for="task in categoryTasks"
+                :key="task.sourceKey"
+                class="flex items-start justify-between gap-3 rounded-xl border border-default px-3 py-2.5"
+                :data-testid="`planning-todo-system-${task.sourceKey}`"
+              >
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <p class="break-words text-sm font-medium text-highlighted">{{ task.title }}</p>
+                    <UBadge
+                      v-if="addedSet.has(task.sourceKey)"
+                      color="neutral"
+                      variant="soft"
+                      size="xs"
+                    >
+                      {{
+                        addedSystemModes[task.sourceKey]
+                          ? t('planning.todo.recurringBadge')
+                          : t('planning.todo.singleBadge')
+                      }}
+                    </UBadge>
+                  </div>
+                  <p v-if="task.subtitle" class="mt-0.5 text-xs leading-5 text-muted">
+                    {{ task.subtitle }}
+                  </p>
+                </div>
+                <UButton
+                  size="xs"
+                  :variant="addedSet.has(task.sourceKey) ? 'outline' : 'solid'"
+                  :color="addedSet.has(task.sourceKey) ? 'neutral' : 'primary'"
+                  :icon="addedSet.has(task.sourceKey) ? 'i-lucide-check' : 'i-lucide-plus'"
+                  :loading="addingSourceKey === task.sourceKey"
+                  :disabled="addedSet.has(task.sourceKey) || addingSourceKey !== null"
+                  :data-testid="`planning-todo-add-system-${task.sourceKey}`"
+                  @click="emit('add-system', task, tab === 'limited' ? false : systemRecurring)"
+                >
+                  {{
+                    addedSet.has(task.sourceKey)
+                      ? t('planning.todo.added')
+                      : t('planning.todo.add')
+                  }}
+                </UButton>
+              </li>
+            </ul>
+          </section>
+        </template>
+
+        <section v-else class="space-y-2">
           <div>
             <h3 class="text-sm font-semibold text-highlighted">
               {{ t('planning.todo.customTitle') }}
             </h3>
-            <p class="mt-0.5 text-xs text-muted">
-              {{ t('planning.todo.customHint', { category: t(`todos.system.categories.${category}`) }) }}
-            </p>
+            <p class="mt-0.5 text-xs text-muted">{{ t('planning.todo.customHint') }}</p>
           </div>
-          <form class="space-y-2" novalidate @submit.prevent="handleAddCustom">
+          <form class="space-y-3" novalidate @submit.prevent="handleAddCustom">
             <div class="grid gap-2 sm:grid-cols-[1.2fr_1fr]">
               <UInput
                 v-model="title"
@@ -169,28 +230,47 @@ function handleAddCustom() {
                 data-testid="planning-todo-note"
               />
             </div>
-            <div v-if="category !== 'limited'" class="space-y-1.5">
+            <div class="space-y-1.5">
+              <p class="text-xs font-medium text-muted">
+                {{ t('planning.todo.customCycleLabel') }}
+              </p>
+              <div class="flex flex-wrap items-center gap-1.5" role="group">
+                <UButton
+                  v-for="item in SYSTEM_TASK_CATEGORIES"
+                  :key="item"
+                  size="xs"
+                  :variant="customCategory === item ? 'solid' : 'outline'"
+                  :color="customCategory === item ? 'primary' : 'neutral'"
+                  :aria-pressed="customCategory === item"
+                  :data-testid="`planning-todo-cycle-${item}`"
+                  @click="customCategory = item"
+                >
+                  {{ t(`todos.system.categories.${item}`) }}
+                </UButton>
+              </div>
+            </div>
+            <div v-if="customCategory !== 'limited'" class="space-y-1.5">
               <p class="text-xs font-medium text-muted">{{ t('planning.todo.repeatLabel') }}</p>
               <div class="flex flex-wrap items-center gap-1.5" role="group">
                 <UButton
                   size="xs"
-                  :variant="recurring ? 'solid' : 'outline'"
-                  :color="recurring ? 'primary' : 'neutral'"
+                  :variant="customRecurring ? 'solid' : 'outline'"
+                  :color="customRecurring ? 'primary' : 'neutral'"
                   icon="i-lucide-repeat"
-                  :aria-pressed="recurring"
+                  :aria-pressed="customRecurring"
                   data-testid="planning-todo-repeat-recurring"
-                  @click="recurring = true"
+                  @click="customRecurring = true"
                 >
                   {{ t('planning.todo.repeatRecurring') }}
                 </UButton>
                 <UButton
                   size="xs"
-                  :variant="!recurring ? 'solid' : 'outline'"
-                  :color="!recurring ? 'primary' : 'neutral'"
+                  :variant="!customRecurring ? 'solid' : 'outline'"
+                  :color="!customRecurring ? 'primary' : 'neutral'"
                   icon="i-lucide-circle-dot"
-                  :aria-pressed="!recurring"
+                  :aria-pressed="!customRecurring"
                   data-testid="planning-todo-repeat-once"
-                  @click="recurring = false"
+                  @click="customRecurring = false"
                 >
                   {{ t('planning.todo.repeatOnce') }}
                 </UButton>
@@ -205,7 +285,7 @@ function handleAddCustom() {
                 type="submit"
                 icon="i-lucide-plus"
                 :loading="addingCustom"
-                :data-testid="'planning-todo-add-custom'"
+                data-testid="planning-todo-add-custom"
               >
                 {{ t('planning.todo.addCustom') }}
               </UButton>

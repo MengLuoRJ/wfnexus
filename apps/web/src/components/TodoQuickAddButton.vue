@@ -36,10 +36,18 @@ const waitingForServer = computed(() => Boolean(user.value) && serverPending.val
 
 const entry = computed(() => {
   if (!props.task) return null
-  if (user.value) {
-    return findServerSystemTodo(serverTodos.value?.items, props.task)
+  const current = user.value
+    ? findServerSystemTodo(serverTodos.value?.items, props.task)
+    : findGuestSystemTodo(guest.state.value, props.task)
+  if (!current) return null
+  if (
+    current.category !== 'limited' &&
+    !current.recurring &&
+    current.cycleKey !== props.task.cycleKey
+  ) {
+    return null
   }
-  return findGuestSystemTodo(guest.state.value, props.task)
+  return current
 })
 const added = computed(() => entry.value !== null)
 const completed = computed(() => {

@@ -35,6 +35,7 @@ export interface GuestSystemTodo {
   sourceKey: string
   cycleKey: string
   category: TodoCategory
+  recurring: boolean
   title: string
   dueAt: string | null
   completed: boolean
@@ -60,6 +61,7 @@ export interface GuestMergePayload {
     sourceKey: string
     cycleKey: string
     category: TodoCategory
+    recurring: boolean
     title: string
     dueAt: string | null
     completed: boolean
@@ -182,6 +184,7 @@ function parseGuestSystem(value: unknown): GuestSystemTodo | null {
     sourceKey,
     cycleKey: value.cycleKey.trim(),
     category: parseCategory(value.category, inferSystemCategory(sourceKey)),
+    recurring: value.recurring !== false,
     title: value.title.trim(),
     dueAt: typeof value.dueAt === 'string' ? value.dueAt : null,
     completed: value.completed === true,
@@ -320,6 +323,7 @@ export function upsertGuestSystemTodo(
     sourceKey: string
     cycleKey: string
     category?: TodoCategory
+    recurring?: boolean
     title: string
     dueAt: string | null
     completed: boolean
@@ -330,6 +334,7 @@ export function upsertGuestSystemTodo(
     sourceKey: input.sourceKey,
     cycleKey: input.cycleKey,
     category: input.category ?? inferSystemCategory(input.sourceKey),
+    recurring: input.recurring ?? true,
     title: input.title,
     dueAt: input.dueAt,
     completed: input.completed,
@@ -375,6 +380,7 @@ export function toGuestMergePayload(state: GuestTodoState): GuestMergePayload {
       sourceKey: item.sourceKey,
       cycleKey: item.cycleKey,
       category: item.category,
+      recurring: item.recurring,
       title: item.title,
       dueAt: item.dueAt,
       completed: item.completed,
@@ -531,11 +537,16 @@ export function groupSystemTasks(
   })).filter((group) => group.tasks.length > 0)
 }
 
-export function taskToSystemTodoInput(task: SystemTask, completed: boolean) {
+export function taskToSystemTodoInput(
+  task: SystemTask,
+  completed: boolean,
+  recurring = true,
+) {
   return {
     sourceKey: task.sourceKey,
     cycleKey: task.cycleKey,
     category: task.category,
+    recurring,
     title: task.title,
     dueAt: task.dueAt,
     completed,

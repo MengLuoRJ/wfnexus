@@ -279,6 +279,7 @@ interface SystemTodoView {
   id: string
   sourceKey: string
   category: TodoCategory
+  recurring: boolean
   title: string
   subtitle: string | null
   dueAt: string | null
@@ -331,6 +332,7 @@ const addedSystemRecords = computed<
     sourceKey: string
     cycleKey: string
     category: TodoCategory
+    recurring: boolean
     title: string
     dueAt: string | null
     completed: boolean
@@ -344,6 +346,7 @@ const addedSystemRecords = computed<
         sourceKey: item.sourceKey as string,
         cycleKey: item.cycleKey ?? '',
         category: item.category,
+        recurring: item.recurring,
         title: item.title,
         dueAt: item.dueAt,
         completed: item.completed,
@@ -354,26 +357,32 @@ const addedSystemRecords = computed<
     sourceKey: item.sourceKey,
     cycleKey: item.cycleKey,
     category: item.category,
+    recurring: item.recurring,
     title: item.title,
     dueAt: item.dueAt,
     completed: item.completed,
   }))
 })
 
-const systemTodoItems = computed<SystemTodoView[]>(() =>
-  addedSystemRecords.value.map((record) => {
+const systemTodoItems = computed<SystemTodoView[]>(() => {
+  const items: SystemTodoView[] = []
+  for (const record of addedSystemRecords.value) {
     const current = systemTaskBySource.value.get(record.sourceKey) ?? null
     const category = current?.category ?? record.category ?? inferSystemCategory(record.sourceKey)
     const fallbackCycle = currentCycleKeyForCategory(category)
     const currentCycleKey =
       current?.cycleKey ??
       (category === 'limited' ? record.cycleKey : (fallbackCycle ?? record.cycleKey))
+    if (category !== 'limited' && !record.recurring && record.cycleKey !== currentCycleKey) {
+      continue
+    }
     const dueAt = current?.dueAt ?? record.dueAt
-    return {
+    items.push({
       kind: 'system',
       id: record.id,
       sourceKey: record.sourceKey,
       category,
+      recurring: record.recurring,
       title: current?.title ?? record.title,
       subtitle: current?.subtitle ?? null,
       dueAt,
@@ -385,9 +394,10 @@ const systemTodoItems = computed<SystemTodoView[]>(() =>
       cycleKey: record.cycleKey,
       currentCycleKey,
       currentTask: current,
-    }
-  }),
-)
+    })
+  }
+  return items
+})
 
 const addedCustomRecords = computed<
   Array<{
@@ -462,7 +472,12 @@ const todoGroups = computed(() =>
   }),
 )
 
-const addedSystemSourceKeys = computed(() => addedSystemRecords.value.map((record) => record.sourceKey))
+const addedSystemSourceKeys = computed(() =>
+  systemTodoItems.value.map((item) => item.sourceKey),
+)
+const addedSystemModes = computed<Record<string, boolean>>(() =>
+  Object.fromEntries(systemTodoItems.value.map((item) => [item.sourceKey, item.recurring])),
+)
 
 const todoAddOpen = ref(false)
 const todoAddCategory = ref<TodoCategory>('daily')
@@ -537,19 +552,25 @@ function removeServerTodoFromCache(id: string) {
   })
 }
 
-async function handleAddSystemTask(task: SystemTask) {
+async function handleAddSystemTask(task: SystemTask, recurring: boolean) {
   if (addingSystemSourceKey.value || addedSystemSourceKeys.value.includes(task.sourceKey)) return
   addingSystemSourceKey.value = task.sourceKey
   systemError.value = ''
   try {
     if (user.value) {
-      const input: SystemTodoInput = { ...taskToSystemTodoInput(task, false), realm: 'global' }
+      const input: SystemTodoInput = {
+        ...taskToSystemTodoInput(task, false, recurring),
+        realm: 'global',
+      }
       const result = await upsertSystemTodo(input)
       upsertServerTodoCache(result.todo)
       await queryClient.invalidateQueries({ queryKey: ['todos'] })
     } else {
       guestTodos.replace(
-        upsertGuestSystemTodo(guestTodos.state.value, taskToSystemTodoInput(task, false)),
+        upsertGuestSystemTodo(
+          guestTodos.state.value,
+          taskToSystemTodoInput(task, false, recurring),
+        ),
       )
     }
   } catch {
@@ -578,7 +599,10 @@ async function handleToggleSystemItem(item: SystemTodoView, completed: boolean) 
   if (user.value) {
     setSystemPending(item.sourceKey, true)
     try {
-      const input: SystemTodoInput = { ...taskToSystemTodoInput(task, completed), realm: 'global' }
+      const input: SystemTodoInput = {
+        ...taskToSystemTodoInput(task, completed, item.recurring),
+        realm: 'global',
+      }
       const result = await upsertSystemTodo(input)
       upsertServerTodoCache(result.todo)
       await queryClient.invalidateQueries({ queryKey: ['todos'] })
@@ -595,7 +619,10 @@ async function handleToggleSystemItem(item: SystemTodoView, completed: boolean) 
     return
   }
   guestTodos.replace(
-    upsertGuestSystemTodo(guestTodos.state.value, taskToSystemTodoInput(task, completed)),
+    upsertGuestSystemTodo(
+      guestTodos.state.value,
+      taskToSystemTodoInput(task, completed, item.recurring),
+    ),
   )
 }
 
@@ -1603,6 +1630,19 @@ async function refreshAll() {
                       <UBadge color="primary" variant="soft" size="xs">
                         {{ t('planning.todo.systemBadge') }}
                       </UBadge>
+                      <UBadge
+                        v-if="item.category !== 'limited'"
+                        color="neutral"
+                        variant="soft"
+                        size="xs"
+                        :data-testid="`todo-system-repeat-${item.sourceKey}`"
+                      >
+                        {{
+                          item.recurring
+                            ? t('planning.todo.recurringBadge')
+                            : t('planning.todo.singleBadge')
+                        }}
+                      </UBadge>
                     </div>
                     <p v-if="item.subtitle" class="mt-0.5 text-xs leading-5 text-muted">
                       {{ item.subtitle }}
@@ -2245,6 +2285,7 @@ async function refreshAll() {
       :initial-category="todoAddCategory"
       :system-tasks="systemTasks"
       :added-source-keys="addedSystemSourceKeys"
+      :added-system-modes="addedSystemModes"
       :adding-source-key="addingSystemSourceKey"
       :adding-custom="addingCustomTodo"
       @add-system="handleAddSystemTask"

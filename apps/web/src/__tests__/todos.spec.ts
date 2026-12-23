@@ -333,9 +333,14 @@ describe('system task generation', () => {
       sourceKey: 'sortie',
       cycleKey: `${activation}|${daily}`,
       category: 'daily',
+      recurring: true,
       title: 'todos.system.sortie.title',
       dueAt: daily,
       completed: true,
+    })
+    expect(sortie && taskToSystemTodoInput(sortie, false, false)).toMatchObject({
+      recurring: false,
+      completed: false,
     })
   })
 
@@ -458,13 +463,20 @@ describe('guest todo storage', () => {
     state = upsertGuestSystemTodo(state, { ...task, completed: true })
     expect(findGuestSystemTodo(state, task)).toMatchObject({
       category: 'daily',
+      recurring: true,
       cycleKey: 'cycle-a',
       completed: true,
     })
 
-    state = upsertGuestSystemTodo(state, { ...task, cycleKey: 'cycle-b', completed: false })
+    state = upsertGuestSystemTodo(state, {
+      ...task,
+      cycleKey: 'cycle-b',
+      recurring: false,
+      completed: false,
+    })
     expect(findGuestSystemTodo(state, { sourceKey: 'sortie' })).toMatchObject({
       cycleKey: 'cycle-b',
+      recurring: false,
       completed: false,
     })
     expect(state.system).toHaveLength(1)
@@ -497,6 +509,7 @@ describe('guest todo storage', () => {
           sourceKey: 'sortie',
           cycleKey: 'cycle-a',
           category: 'daily',
+          recurring: true,
           title: 'Sortie',
           dueAt: daily,
           completed: true,
@@ -521,6 +534,7 @@ describe('guest todo storage', () => {
           sourceKey: 'sortie',
           cycleKey: 'cycle-a',
           category: 'daily',
+          recurring: true,
           title: 'Sortie',
           dueAt: daily,
           completed: true,

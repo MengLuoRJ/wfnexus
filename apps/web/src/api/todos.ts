@@ -47,6 +47,7 @@ export interface SystemTodoInput {
   sourceKey: string
   cycleKey: string
   category?: TodoCategory
+  recurring?: boolean
   title: string
   dueAt?: string | null
   completed: boolean
@@ -66,6 +67,7 @@ export interface GuestSystemMergeItem {
   sourceKey: string
   cycleKey: string
   category?: TodoCategory
+  recurring?: boolean
   title: string
   dueAt: string | null
   completed: boolean
@@ -126,6 +128,7 @@ export async function upsertSystemTodo(input: SystemTodoInput): Promise<{ todo: 
     sourceKey: input.sourceKey,
     cycleKey: input.cycleKey,
     ...(input.category !== undefined ? { category: input.category } : {}),
+    ...(input.recurring !== undefined ? { recurring: input.recurring } : {}),
     title: input.title,
     ...(input.dueAt !== undefined ? { dueAt: input.dueAt } : {}),
     completed: input.completed,

@@ -1149,8 +1149,14 @@ export default {
         'Added tasks stay in their group and reset their check state each cycle.',
       fromWorldStateEmpty: 'No world-state tasks are available in this category.',
       added: 'Added',
+      systemRepeatLabel: 'Add mode',
+      systemRepeatHint:
+        'Repeat: appears every cycle and resets the check; One-time: only this cycle.',
+      limitedHint: 'Limited tasks do not repeat; expired tasks stay marked as ended.',
       customTitle: 'Custom todo',
-      customHint: 'Will be added to {category}.',
+      customHint:
+        'Choose a cycle for the custom todo; daily and weekly can repeat automatically or be one-time.',
+      customCycleLabel: 'Cycle',
       addCustom: 'Add custom todo',
       repeatLabel: 'Repeat',
       repeatOnce: 'One-time',

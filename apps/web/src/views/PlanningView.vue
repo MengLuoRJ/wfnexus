@@ -1062,11 +1062,6 @@ function onStatusChange(goal: GoalView, event: Event) {
   const select = event.target as HTMLSelectElement
   const value = select.value
   if (!isCraftingGoalStatus(value) || value === goal.status) return
-  if (value === 'crafting') {
-    select.value = goal.status
-    void handleStartCrafting(goal)
-    return
-  }
   void handleUpdateGoal(goal, { status: value })
 }
 
@@ -1222,18 +1217,56 @@ function goalFinishLabel(goal: GoalView): string {
   return t('crafting.plan.finishAt', { time: formatDateTime(goal.finishAt) })
 }
 
-function goalMaterialsReady(goal: GoalView): boolean {
-  if (!user.value && guestGoalMaterialsPending.value) return false
-  if (goal.materials.length === 0) return true
-  const required = new Map<string, number>()
+function goalMaterialCollected(material: CraftingMaterial): boolean {
+  return collectedOf(material.uniqueName) >= material.count
+}
+
+function goalMaterialCollectedCount(goal: GoalView): number {
+  return goal.materials.filter((material) => goalMaterialCollected(material)).length
+}
+
+function goalMissingMaterials(goal: GoalView): Array<{ name: string; missing: number }> {
+  const required = new Map<string, { name: string; count: number }>()
   for (const material of goal.materials) {
     if (material.count <= 0) continue
-    required.set(material.uniqueName, (required.get(material.uniqueName) ?? 0) + material.count)
+    const existing = required.get(material.uniqueName)
+    if (existing) existing.count += material.count
+    else required.set(material.uniqueName, { name: material.name, count: material.count })
   }
-  for (const [uniqueName, count] of required) {
-    if (collectedOf(uniqueName) < count) return false
+  const missing: Array<{ name: string; missing: number }> = []
+  for (const [uniqueName, material] of required) {
+    const lack = material.count - collectedOf(uniqueName)
+    if (lack > 0) missing.push({ name: material.name, missing: lack })
   }
-  return true
+  return missing
+}
+
+function goalMissingText(goal: GoalView): string {
+  return goalMissingMaterials(goal)
+    .map((item) => `${item.name} ×${formatNumber(item.missing)}`)
+    .join('、')
+}
+
+function goalMaterialsReady(goal: GoalView): boolean {
+  if (!user.value && guestGoalMaterialsPending.value) return false
+  return goalMissingMaterials(goal).length === 0
+}
+
+function isGoalMaterialsConsumed(goal: GoalView): boolean {
+  return goal.status === 'crafting' || goal.status === 'done'
+}
+
+const collapsedGoalMaterials = ref<Set<string>>(new Set())
+
+function isGoalMaterialsCollapsed(id: string): boolean {
+  return collapsedGoalMaterials.value.has(id)
+}
+
+function toggleGoalMaterials(id: string) {
+  const next = new Set(collapsedGoalMaterials.value)
+  if (next.has(id)) next.delete(id)
+  else next.add(id)
+  collapsedGoalMaterials.value = next
 }
 
 const serverMaterialsKey = computed(() =>
@@ -1513,6 +1546,59 @@ function onCollectedChange(row: SummaryMaterialRow, event: Event) {
   void handleSetCollected(row.uniqueName, next).then((ok) => {
     if (!ok) input.value = String(row.collected)
   })
+}
+
+const adjustModalOpen = ref(false)
+const adjustDirection = ref<'add' | 'minus'>('add')
+const adjustUniqueName = ref('')
+const adjustName = ref('')
+const adjustAmount = ref('')
+const adjustError = ref('')
+const adjustSubmitting = ref(false)
+const adjustCurrent = computed(() => collectedOf(adjustUniqueName.value))
+
+function openCollectedAdjust(row: SummaryMaterialRow, direction: 'add' | 'minus') {
+  if (isCollectedPending(row.uniqueName)) return
+  if (direction === 'minus' && row.collected <= 0) return
+  adjustDirection.value = direction
+  adjustUniqueName.value = row.uniqueName
+  adjustName.value = row.name
+  adjustAmount.value = ''
+  adjustError.value = ''
+  adjustModalOpen.value = true
+}
+
+function closeCollectedAdjust() {
+  if (adjustSubmitting.value) return
+  adjustModalOpen.value = false
+  adjustError.value = ''
+}
+
+async function confirmCollectedAdjust() {
+  if (adjustSubmitting.value) return
+  const amount = Number(adjustAmount.value)
+  if (!Number.isInteger(amount) || amount < 1 || amount > 9_999_999) {
+    adjustError.value = t('planning.materials.adjustInvalid')
+    return
+  }
+  const current = collectedOf(adjustUniqueName.value)
+  const next =
+    adjustDirection.value === 'add'
+      ? current + amount
+      : Math.max(0, current - amount)
+  if (next > 9_999_999) {
+    adjustError.value = t('planning.materials.adjustInvalid')
+    return
+  }
+  adjustSubmitting.value = true
+  adjustError.value = ''
+  const ok = await handleSetCollected(adjustUniqueName.value, next)
+  adjustSubmitting.value = false
+  if (ok) {
+    adjustModalOpen.value = false
+  } else {
+    adjustError.value = t('planning.materials.collectedUpdateFailed')
+  }
 }
 
 async function handleDeleteMaterial(goal: MaterialGoalView) {
@@ -2448,7 +2534,7 @@ async function refreshAll() {
                       <UButton
                         v-if="goal.status !== 'crafting' && goal.status !== 'done'"
                         size="xs"
-                        :color="goalMaterialsReady(goal) ? 'success' : 'primary'"
+                        :color="goalMaterialsReady(goal) ? 'success' : 'neutral'"
                         :variant="goalMaterialsReady(goal) ? 'solid' : 'outline'"
                         icon="i-lucide-hammer"
                         :loading="isGoalPending(goal.id)"
@@ -2464,7 +2550,7 @@ async function refreshAll() {
                         {{
                           goalMaterialsReady(goal)
                             ? t('crafting.plan.canStartCrafting')
-                            : t('crafting.plan.startCrafting')
+                            : t('crafting.plan.materialsNotEnoughShort')
                         }}
                       </UButton>
                       <template v-if="goal.status === 'crafting'">
@@ -2507,31 +2593,116 @@ async function refreshAll() {
                     class="mt-3 w-full space-y-1.5 border-t border-default pt-3"
                     :data-testid="`crafting-goal-materials-${goal.id}`"
                   >
-                    <p class="text-[11px] font-medium text-muted">
-                      {{
-                        t('crafting.calculator.materialsTitle', {
-                          count: goal.materials.length,
-                        })
-                      }}
-                    </p>
-                    <div class="flex w-full flex-wrap gap-1.5">
-                      <span
-                        v-for="material in goal.materials"
-                        :key="material.uniqueName"
-                        class="flex min-w-0 flex-1 basis-[160px] items-center gap-1.5 rounded-md border border-default px-2 py-1 text-[11px] text-toned"
-                      >
-                        <CatalogImage
-                          :src="material.imageUrl"
-                          :alt="material.name"
-                          class="size-5 shrink-0"
-                          icon="i-lucide-box"
-                        />
-                        <span class="min-w-0 flex-1 break-words">{{ material.name }}</span>
-                        <span class="shrink-0 font-mono tabular-nums">
-                          ×{{ formatNumber(material.count) }}
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <p class="text-[11px] font-medium text-muted">
+                          {{
+                            t('crafting.calculator.materialsTitle', {
+                              count: goal.materials.length,
+                            })
+                          }}
+                        </p>
+                        <UBadge
+                          v-if="!isGoalMaterialsConsumed(goal)"
+                          :color="goalMaterialsReady(goal) ? 'success' : 'warning'"
+                          variant="soft"
+                          size="sm"
+                          :data-testid="`crafting-goal-material-status-${goal.id}`"
+                        >
+                          {{
+                            goalMaterialsReady(goal)
+                              ? t('crafting.plan.materialsReadyBadge')
+                              : t('crafting.plan.materialsMissingBadge', {
+                                  count: goalMissingMaterials(goal).length,
+                                })
+                          }}
+                        </UBadge>
+                        <span
+                          v-if="!isGoalMaterialsConsumed(goal)"
+                          class="text-[11px] text-muted"
+                          :data-testid="`crafting-goal-collected-count-${goal.id}`"
+                        >
+                          {{
+                            t('crafting.plan.materialsProgress', {
+                              done: goalMaterialCollectedCount(goal),
+                              total: goal.materials.length,
+                            })
+                          }}
                         </span>
-                      </span>
+                      </div>
+                      <UButton
+                        variant="ghost"
+                        color="neutral"
+                        size="xs"
+                        :icon="
+                          isGoalMaterialsCollapsed(goal.id)
+                            ? 'i-lucide-chevron-down'
+                            : 'i-lucide-chevron-up'
+                        "
+                        :aria-expanded="!isGoalMaterialsCollapsed(goal.id)"
+                        :data-testid="`crafting-goal-materials-toggle-${goal.id}`"
+                        @click="toggleGoalMaterials(goal.id)"
+                      >
+                        {{
+                          isGoalMaterialsCollapsed(goal.id)
+                            ? t('crafting.plan.expandMaterials')
+                            : t('crafting.plan.collapseMaterials')
+                        }}
+                      </UButton>
                     </div>
+                    <template v-if="!isGoalMaterialsCollapsed(goal.id)">
+                      <div class="flex w-full flex-wrap gap-1.5">
+                        <span
+                          v-for="material in goal.materials"
+                          :key="material.uniqueName"
+                          class="flex min-w-0 flex-1 basis-[160px] items-center gap-1.5 rounded-md border px-2 py-1 text-[11px]"
+                          :class="
+                            goalMaterialCollected(material)
+                              ? 'border-success/60 bg-success/10 text-success'
+                              : 'border-default text-toned'
+                          "
+                          :data-testid="`crafting-goal-material-${goal.id}-${material.uniqueName}`"
+                          :title="
+                            t('planning.materials.progressLabel', {
+                              progress: formatNumber(Math.min(collectedOf(material.uniqueName), material.count)),
+                              quantity: formatNumber(material.count),
+                            })
+                          "
+                        >
+                          <CatalogImage
+                            :src="material.imageUrl"
+                            :alt="material.name"
+                            class="size-5 shrink-0"
+                            icon="i-lucide-box"
+                          />
+                          <span class="min-w-0 flex-1 break-words">{{ material.name }}</span>
+                          <span class="shrink-0 font-mono tabular-nums">
+                            ×{{ formatNumber(material.count) }}
+                          </span>
+                          <UIcon
+                            v-if="goalMaterialCollected(material)"
+                            name="i-lucide-circle-check"
+                            class="size-3.5 shrink-0"
+                            :aria-label="t('planning.materials.collectedEnough')"
+                          />
+                        </span>
+                      </div>
+                      <p
+                        v-if="
+                          !isGoalMaterialsConsumed(goal) &&
+                          !goalMaterialsReady(goal) &&
+                          goalMissingMaterials(goal).length
+                        "
+                        class="text-[11px] text-warning"
+                        :data-testid="`crafting-goal-missing-${goal.id}`"
+                      >
+                        {{
+                          t('crafting.plan.missingMaterials', {
+                            items: goalMissingText(goal),
+                          })
+                        }}
+                      </p>
+                    </template>
                   </div>
                 </UCard>
               </li>
@@ -2599,14 +2770,19 @@ async function refreshAll() {
                 :key="material.id"
                 :data-testid="`planning-material-${material.id}`"
               >
-                <UCard :class="material.completed ? 'opacity-70' : ''">
+                <UCard
+                  class="relative"
+                  :class="material.completed ? 'border-success/60 bg-success/5' : ''"
+                >
+                  <UIcon
+                    v-if="material.completed"
+                    name="i-lucide-circle-check"
+                    class="absolute right-3 top-3 size-5 text-success"
+                    :aria-label="t('planning.materials.collectedEnough')"
+                    :data-testid="`planning-material-check-${material.id}`"
+                  />
                   <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
                     <div class="flex min-w-0 flex-1 items-start gap-3">
-                      <UIcon
-                        :name="material.completed ? 'i-lucide-circle-check' : 'i-lucide-circle'"
-                        class="mt-1 size-5 shrink-0"
-                        :class="material.completed ? 'text-success' : 'text-muted'"
-                      />
                       <CatalogImage
                         :src="material.imageUrl"
                         :alt="material.name"
@@ -2619,7 +2795,7 @@ async function refreshAll() {
                             class="break-words text-sm font-semibold"
                             :class="
                               material.completed
-                                ? 'text-muted line-through'
+                                ? 'text-success'
                                 : 'text-highlighted'
                             "
                           >
@@ -2829,20 +3005,25 @@ async function refreshAll() {
                     </div>
                   </div>
                   <div
-                    class="flex shrink-0 items-center justify-end gap-2"
+                    class="flex shrink-0 flex-wrap items-center justify-end gap-1.5"
                     :data-testid="`planning-summary-progress-${row.uniqueName}`"
                   >
-                    <UIcon
-                      v-if="row.complete"
-                      name="i-lucide-circle-check"
-                      class="size-4 shrink-0 text-success"
-                    />
                     <label
                       :for="`planning-collected-${row.uniqueName}`"
                       class="text-xs text-muted"
                     >
                       {{ t('planning.materials.collectedLabel') }}
                     </label>
+                    <UButton
+                      variant="outline"
+                      color="neutral"
+                      size="xs"
+                      icon="i-lucide-minus"
+                      :aria-label="t('planning.materials.decreaseCollected')"
+                      :disabled="isCollectedPending(row.uniqueName) || row.collected <= 0"
+                      :data-testid="`planning-summary-dec-${row.uniqueName}`"
+                      @click="openCollectedAdjust(row, 'minus')"
+                    />
                     <input
                       :id="`planning-collected-${row.uniqueName}`"
                       type="number"
@@ -2851,7 +3032,7 @@ async function refreshAll() {
                       :value="row.collected"
                       :disabled="isCollectedPending(row.uniqueName)"
                       :aria-label="t('planning.materials.collectedLabel')"
-                      class="h-8 w-24 rounded-md border bg-default px-2 text-right text-sm tabular-nums text-highlighted focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      class="h-8 w-20 rounded-md border bg-default px-2 text-right text-sm tabular-nums text-highlighted focus:outline-none focus:ring-2 focus:ring-primary/20"
                       :class="
                         row.complete
                           ? 'border-success/70 text-success focus:border-success'
@@ -2859,6 +3040,16 @@ async function refreshAll() {
                       "
                       :data-testid="`planning-summary-collected-${row.uniqueName}`"
                       @change="onCollectedChange(row, $event)"
+                    />
+                    <UButton
+                      variant="outline"
+                      color="neutral"
+                      size="xs"
+                      icon="i-lucide-plus"
+                      :aria-label="t('planning.materials.increaseCollected')"
+                      :disabled="isCollectedPending(row.uniqueName)"
+                      :data-testid="`planning-summary-inc-${row.uniqueName}`"
+                      @click="openCollectedAdjust(row, 'add')"
                     />
                   </div>
                 </div>
@@ -2895,5 +3086,64 @@ async function refreshAll() {
       @add-system="handleAddSystemTask"
       @add-custom="handleAddCustomTodo"
     />
+    <UModal
+      :open="adjustModalOpen"
+      :title="
+        adjustDirection === 'add'
+          ? t('planning.materials.adjustAddTitle')
+          : t('planning.materials.adjustMinusTitle')
+      "
+      :description="
+        adjustDirection === 'add'
+          ? t('planning.materials.adjustAddDescription')
+          : t('planning.materials.adjustMinusDescription')
+      "
+      @update:open="(value) => (value ? (adjustModalOpen = true) : closeCollectedAdjust())"
+    >
+      <template #body>
+        <div class="space-y-4" data-testid="planning-collected-adjust-dialog">
+          <div class="flex items-center justify-between gap-3 rounded-lg border border-default bg-elevated/30 px-3 py-2 text-sm">
+            <span class="min-w-0 break-words font-medium text-highlighted">{{ adjustName }}</span>
+            <span class="shrink-0 text-xs text-muted">
+              {{ t('planning.materials.adjustCurrent', { count: formatNumber(adjustCurrent) }) }}
+            </span>
+          </div>
+          <div>
+            <label for="planning-collected-adjust-amount" class="mb-1 block text-xs font-medium text-muted">
+              {{ t('planning.materials.adjustAmountLabel') }}
+            </label>
+            <UInput
+              id="planning-collected-adjust-amount"
+              v-model="adjustAmount"
+              type="number"
+              min="1"
+              max="9999999"
+              class="w-full"
+              size="lg"
+              autocomplete="off"
+              data-testid="planning-collected-adjust-amount"
+              @keyup.enter="confirmCollectedAdjust"
+            />
+          </div>
+          <p v-if="adjustError" class="text-sm text-error" data-testid="planning-collected-adjust-error">
+            {{ adjustError }}
+          </p>
+        </div>
+      </template>
+      <template #footer>
+        <div class="flex w-full justify-end gap-2">
+          <UButton variant="outline" color="neutral" @click="closeCollectedAdjust">
+            {{ t('planning.materials.adjustCancel') }}
+          </UButton>
+          <UButton
+            :loading="adjustSubmitting"
+            data-testid="planning-collected-adjust-confirm"
+            @click="confirmCollectedAdjust"
+          >
+            {{ t('planning.materials.adjustConfirm') }}
+          </UButton>
+        </div>
+      </template>
+    </UModal>
   </div>
 </template>

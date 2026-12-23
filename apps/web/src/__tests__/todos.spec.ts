@@ -376,6 +376,9 @@ describe('guest todo storage', () => {
       category: 'limited',
       recurring: false,
       cycleKey: null,
+      quantity: 1,
+      progress: 0,
+      completed: false,
     })
     saveGuestTodos(state, storage)
     expect(storage.getItem(GUEST_TODOS_STORAGE_KEY)).toBeTruthy()
@@ -423,6 +426,30 @@ describe('guest todo storage', () => {
       completed: true,
       cycleKey: '2026-12-23T00:00:00.000Z',
     })
+
+    const counted = addGuestCustomTodo(
+      emptyGuestTodos(),
+      { title: 'Farm alloy', quantity: 3 },
+      createdAt,
+    )
+    const countedId = counted.custom[0]!.id
+    expect(counted.custom[0]).toMatchObject({ quantity: 3, progress: 0, completed: false })
+    const stepped = updateGuestCustomTodo(
+      counted,
+      countedId,
+      { progress: 1, cycleKey: '2026-12-23T00:00:00.000Z' },
+      createdAt,
+    )
+    expect(stepped.custom[0]).toMatchObject({
+      quantity: 3,
+      progress: 1,
+      completed: false,
+      cycleKey: '2026-12-23T00:00:00.000Z',
+    })
+    const finished = updateGuestCustomTodo(stepped, countedId, { progress: 5 }, createdAt)
+    expect(finished.custom[0]).toMatchObject({ quantity: 3, progress: 3, completed: true })
+    const lowered = updateGuestCustomTodo(finished, countedId, { quantity: 2 }, createdAt)
+    expect(lowered.custom[0]).toMatchObject({ quantity: 2, progress: 2, completed: true })
 
     const daily = addGuestCustomTodo(
       emptyGuestTodos(),
@@ -499,6 +526,8 @@ describe('guest todo storage', () => {
           cycleKey: '2026-12-23T00:00:00.000Z',
           title: 'Todo',
           note: null,
+          quantity: 3,
+          progress: 1,
           completed: false,
           createdAt: timestamp,
           updatedAt: timestamp,
@@ -526,6 +555,8 @@ describe('guest todo storage', () => {
           cycleKey: '2026-12-23T00:00:00.000Z',
           title: 'Todo',
           note: null,
+          quantity: 3,
+          progress: 1,
           completed: false,
         },
       ],

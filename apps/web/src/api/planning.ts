@@ -48,6 +48,7 @@ export interface MaterialGoal {
   resourceId: string
   uniqueName: string
   quantity: number
+  progress: number
   completed: boolean
   createdAt: string
   updatedAt: string
@@ -68,6 +69,7 @@ export interface CreateMaterialGoalInput {
 
 export interface MaterialGoalPatch {
   quantity?: number
+  progress?: number
   completed?: boolean
 }
 
@@ -75,6 +77,7 @@ export interface GuestMaterialMergeItem {
   id?: string
   resourceId: string
   quantity: number
+  progress?: number
   completed: boolean
 }
 

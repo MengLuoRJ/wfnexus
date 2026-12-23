@@ -515,36 +515,47 @@ function warningLabel(warning: CraftingNotice): string {
   >
     <template #body>
       <div
-        class="space-y-4 overflow-y-auto pr-1"
-        :class="isMobile ? 'max-h-[calc(100dvh-8rem)]' : 'max-h-[72vh]'"
+        class="flex flex-col overflow-hidden"
+        :class="isMobile ? 'h-[calc(100dvh-7rem)]' : 'max-h-[72vh]'"
         data-testid="planning-add-dialog"
       >
-        <div class="flex flex-wrap items-center gap-1.5" role="tablist">
-          <UButton
-            size="sm"
-            :variant="tab === 'crafting' ? 'solid' : 'outline'"
-            :color="tab === 'crafting' ? 'primary' : 'neutral'"
+        <div class="flex shrink-0 border-b border-default" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            class="flex flex-1 items-center justify-center gap-2 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors"
+            :class="
+              tab === 'crafting'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-muted hover:text-highlighted'
+            "
             :aria-selected="tab === 'crafting'"
-            icon="i-lucide-hammer"
             data-testid="planning-add-tab-crafting"
             @click="tab = 'crafting'"
           >
+            <UIcon name="i-lucide-hammer" class="size-4" />
             {{ t('planning.addDialog.tabs.crafting') }}
-          </UButton>
-          <UButton
-            size="sm"
-            :variant="tab === 'material' ? 'solid' : 'outline'"
-            :color="tab === 'material' ? 'primary' : 'neutral'"
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="flex flex-1 items-center justify-center gap-2 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors"
+            :class="
+              tab === 'material'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-muted hover:text-highlighted'
+            "
             :aria-selected="tab === 'material'"
-            icon="i-lucide-boxes"
             data-testid="planning-add-tab-material"
             @click="tab = 'material'"
           >
+            <UIcon name="i-lucide-boxes" class="size-4" />
             {{ t('planning.addDialog.tabs.material') }}
-          </UButton>
+          </button>
         </div>
 
-        <div v-if="tab === 'crafting'" class="space-y-4">
+        <div v-if="tab === 'crafting'" class="flex min-h-0 flex-1 flex-col">
+          <div class="shrink-0 space-y-3 pb-3 pt-3">
           <div class="w-full sm:max-w-md">
             <label for="planning-crafting-search" class="mb-1 block text-xs font-medium text-muted">
               {{ t('crafting.calculator.searchLabel') }}
@@ -576,6 +587,8 @@ function warningLabel(warning: CraftingNotice): string {
             </UButton>
           </div>
 
+          </div>
+          <div class="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1 pt-3">
           <div v-if="selectedId" class="scroll-mt-20" data-testid="crafting-target-detail">
             <UCard>
               <template #header>
@@ -995,9 +1008,11 @@ function warningLabel(warning: CraftingNotice): string {
               />
             </template>
           </UCard>
+          </div>
         </div>
 
-        <div v-else class="space-y-4" data-testid="planning-add-material-panel">
+        <div v-else class="flex min-h-0 flex-1 flex-col" data-testid="planning-add-material-panel">
+          <div class="shrink-0 space-y-3 pb-3 pt-3">
           <div class="w-full sm:max-w-md">
             <label for="planning-material-search" class="mb-1 block text-xs font-medium text-muted">
               {{ t('planning.addDialog.materialSearchLabel') }}
@@ -1029,6 +1044,8 @@ function warningLabel(warning: CraftingNotice): string {
             </UButton>
           </div>
 
+          </div>
+          <div class="min-h-0 flex-1 overflow-y-auto pr-1 pt-3">
           <UCard>
             <div v-if="resourcesPending && !resourcesData" class="space-y-3" data-testid="planning-materials-loading">
               <p class="text-sm text-muted">{{ t('planning.addDialog.materialLoading') }}</p>
@@ -1126,6 +1143,7 @@ function warningLabel(warning: CraftingNotice): string {
               />
             </template>
           </UCard>
+          </div>
         </div>
       </div>
     </template>

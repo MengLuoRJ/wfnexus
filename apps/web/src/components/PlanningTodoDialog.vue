@@ -2,9 +2,10 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { TodoCategory } from '@/api/todos'
-import { SYSTEM_TASK_CATEGORIES, type SystemTask } from '@/lib/todos'
+import { type SystemTask } from '@/lib/todos'
 
 type DialogTab = TodoCategory | 'custom'
+type CustomCycle = 'none' | 'daily' | 'weekly'
 
 const TABS: Array<{ key: DialogTab; icon: string }> = [
   { key: 'daily', icon: 'i-lucide-sun' },
@@ -13,8 +14,14 @@ const TABS: Array<{ key: DialogTab; icon: string }> = [
   { key: 'custom', icon: 'i-lucide-square-pen' },
 ]
 
+const CUSTOM_CYCLES: Array<{ key: CustomCycle; icon: string }> = [
+  { key: 'none', icon: 'i-lucide-circle-slash' },
+  { key: 'daily', icon: 'i-lucide-sun' },
+  { key: 'weekly', icon: 'i-lucide-calendar-days' },
+]
+
 const props = defineProps<{
-  initialCategory: TodoCategory
+  initialCategory: DialogTab
   systemTasks: SystemTask[]
   addedSourceKeys: string[]
   addedSystemModes: Record<string, boolean>
@@ -25,7 +32,13 @@ const props = defineProps<{
 const emit = defineEmits<{
   'add-system': [task: SystemTask, recurring: boolean]
   'add-custom': [
-    input: { category: TodoCategory; recurring: boolean; title: string; note: string | null },
+    input: {
+      category: TodoCategory
+      recurring: boolean
+      title: string
+      note: string | null
+      quantity: number
+    },
   ]
 }>()
 
@@ -35,9 +48,10 @@ const { t } = useI18n()
 
 const tab = ref<DialogTab>(props.initialCategory)
 const systemRecurring = ref(true)
-const customCategory = ref<TodoCategory>('daily')
+const customCycle = ref<CustomCycle>('none')
 const customRecurring = ref(true)
 const title = ref('')
+const quantity = ref('1')
 const note = ref('')
 const customError = ref('')
 
@@ -45,9 +59,10 @@ watch(open, (isOpen) => {
   if (!isOpen) return
   tab.value = props.initialCategory
   systemRecurring.value = true
-  customCategory.value = 'daily'
+  customCycle.value = 'none'
   customRecurring.value = true
   title.value = ''
+  quantity.value = '1'
   note.value = ''
   customError.value = ''
 })
@@ -65,6 +80,12 @@ function tabLabel(key: DialogTab): string {
   return t(`todos.system.categories.${key}`)
 }
 
+function cycleLabel(key: CustomCycle): string {
+  if (key === 'none') return t('planning.todo.cycleNone')
+  if (key === 'daily') return t('todos.system.categories.daily')
+  return t('todos.system.categories.weekly')
+}
+
 function handleAddCustom() {
   customError.value = ''
   const trimmedTitle = title.value.trim()
@@ -72,14 +93,22 @@ function handleAddCustom() {
     customError.value = t('todos.errors.titleRequired')
     return
   }
+  const parsedQuantity = Number(quantity.value)
+  if (!Number.isInteger(parsedQuantity) || parsedQuantity < 1 || parsedQuantity > 999) {
+    customError.value = t('crafting.plan.quantityInvalid')
+    return
+  }
   const trimmedNote = note.value.trim()
+  const category: TodoCategory = customCycle.value === 'none' ? 'limited' : customCycle.value
   emit('add-custom', {
-    category: customCategory.value,
-    recurring: customCategory.value === 'limited' ? false : customRecurring.value,
+    category,
+    recurring: category === 'limited' ? false : customRecurring.value,
     title: trimmedTitle,
     note: trimmedNote || null,
+    quantity: parsedQuantity,
   })
   title.value = ''
+  quantity.value = '1'
   note.value = ''
 }
 </script>
@@ -110,7 +139,7 @@ function handleAddCustom() {
         </div>
 
         <template v-if="tab !== 'custom'">
-          <div v-if="tab !== 'limited'" class="space-y-1.5">
+          <div class="space-y-1.5">
             <p class="text-xs font-medium text-muted">
               {{ t('planning.todo.systemRepeatLabel') }}
             </p>
@@ -139,8 +168,10 @@ function handleAddCustom() {
               </UButton>
             </div>
             <p class="text-xs text-muted">{{ t('planning.todo.systemRepeatHint') }}</p>
+            <p v-if="tab === 'limited'" class="text-xs text-muted">
+              {{ t('planning.todo.limitedHint') }}
+            </p>
           </div>
-          <p v-else class="text-xs text-muted">{{ t('planning.todo.limitedHint') }}</p>
 
           <section class="space-y-2">
             <div>
@@ -191,7 +222,7 @@ function handleAddCustom() {
                   :loading="addingSourceKey === task.sourceKey"
                   :disabled="addedSet.has(task.sourceKey) || addingSourceKey !== null"
                   :data-testid="`planning-todo-add-system-${task.sourceKey}`"
-                  @click="emit('add-system', task, tab === 'limited' ? false : systemRecurring)"
+                  @click="emit('add-system', task, systemRecurring)"
                 >
                   {{
                     addedSet.has(task.sourceKey)
@@ -212,7 +243,7 @@ function handleAddCustom() {
             <p class="mt-0.5 text-xs text-muted">{{ t('planning.todo.customHint') }}</p>
           </div>
           <form class="space-y-3" novalidate @submit.prevent="handleAddCustom">
-            <div class="grid gap-2 sm:grid-cols-[1.2fr_1fr]">
+            <div class="grid gap-2 sm:grid-cols-[1.2fr_5rem_1fr]">
               <UInput
                 v-model="title"
                 :placeholder="t('todos.custom.titlePlaceholder')"
@@ -220,6 +251,15 @@ function handleAddCustom() {
                 maxlength="120"
                 class="w-full"
                 data-testid="planning-todo-title"
+              />
+              <UInput
+                v-model="quantity"
+                type="number"
+                min="1"
+                max="999"
+                :aria-label="t('planning.todo.quantityLabel')"
+                class="w-full"
+                data-testid="planning-todo-quantity"
               />
               <UInput
                 v-model="note"
@@ -236,20 +276,21 @@ function handleAddCustom() {
               </p>
               <div class="flex flex-wrap items-center gap-1.5" role="group">
                 <UButton
-                  v-for="item in SYSTEM_TASK_CATEGORIES"
-                  :key="item"
+                  v-for="item in CUSTOM_CYCLES"
+                  :key="item.key"
                   size="xs"
-                  :variant="customCategory === item ? 'solid' : 'outline'"
-                  :color="customCategory === item ? 'primary' : 'neutral'"
-                  :aria-pressed="customCategory === item"
-                  :data-testid="`planning-todo-cycle-${item}`"
-                  @click="customCategory = item"
+                  :variant="customCycle === item.key ? 'solid' : 'outline'"
+                  :color="customCycle === item.key ? 'primary' : 'neutral'"
+                  :icon="item.icon"
+                  :aria-pressed="customCycle === item.key"
+                  :data-testid="`planning-todo-cycle-${item.key}`"
+                  @click="customCycle = item.key"
                 >
-                  {{ t(`todos.system.categories.${item}`) }}
+                  {{ cycleLabel(item.key) }}
                 </UButton>
               </div>
             </div>
-            <div v-if="customCategory !== 'limited'" class="space-y-1.5">
+            <div v-if="customCycle !== 'none'" class="space-y-1.5">
               <p class="text-xs font-medium text-muted">{{ t('planning.todo.repeatLabel') }}</p>
               <div class="flex flex-wrap items-center gap-1.5" role="group">
                 <UButton

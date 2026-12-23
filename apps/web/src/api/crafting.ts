@@ -131,6 +131,7 @@ export interface CraftingGoal {
   createdAt: string
   updatedAt: string
   target: CraftingTargetSummary
+  materials: CraftingMaterial[]
 }
 
 export interface CraftingGoalsDto {

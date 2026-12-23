@@ -117,16 +117,24 @@ describe('guest material goal storage helpers', () => {
     )
     expect(second.materials).toHaveLength(2)
 
-    const updated = updateGuestMaterialGoal(
+    const progressed = updateGuestMaterialGoal(
       second,
       goal.id,
-      { quantity: 500, completed: true },
+      { quantity: 500, progress: 120 },
       NOW,
     )
-    expect(updated.materials[0]).toMatchObject({ quantity: 500, completed: true })
+    expect(progressed.materials[0]).toMatchObject({
+      quantity: 500,
+      progress: 120,
+      completed: false,
+    })
+    const completed = updateGuestMaterialGoal(progressed, goal.id, { progress: 500 }, NOW)
+    expect(completed.materials[0]).toMatchObject({ quantity: 500, progress: 500, completed: true })
+    const updated = updateGuestMaterialGoal(completed, goal.id, { quantity: 400 }, NOW)
+    expect(updated.materials[0]).toMatchObject({ quantity: 400, progress: 400, completed: true })
     expect(
       updateGuestMaterialGoal(updated, goal.id, { quantity: 0 }, NOW).materials[0]?.quantity,
-    ).toBe(500)
+    ).toBe(400)
     expect(updateGuestMaterialGoal(updated, 'missing', { completed: false })).toBe(updated)
 
     expect(guestMaterialGoalName(goal, 'zh-CN')).toBe('生物质')
@@ -141,11 +149,18 @@ describe('guest material goal storage helpers', () => {
     expect(sorted.map((item) => item.completed)).toEqual([false, true])
 
     expect(toGuestMaterialMergePayload(updated)).toEqual([
-      { id: goal.id, resourceId: goal.resourceId, quantity: 500, completed: true },
+      {
+        id: goal.id,
+        resourceId: goal.resourceId,
+        quantity: 400,
+        progress: 400,
+        completed: true,
+      },
       {
         id: second.materials[1]!.id,
         resourceId: 'res-rubedo-3a545d53',
         quantity: 1,
+        progress: 0,
         completed: false,
       },
     ])

@@ -16,6 +16,8 @@ export interface TodoItem {
   note: string | null
   dueAt: string | null
   completed: boolean
+  quantity: number
+  progress: number
   createdAt: string
   updatedAt: string
 }
@@ -33,12 +35,15 @@ export interface CustomTodoInput {
   cycleKey?: string | null
   title: string
   note?: string | null
+  quantity?: number
 }
 
 export interface CustomTodoPatch {
   title?: string
   note?: string | null
   completed?: boolean
+  quantity?: number
+  progress?: number
   cycleKey?: string | null
 }
 
@@ -60,6 +65,8 @@ export interface GuestCustomMergeItem {
   cycleKey?: string | null
   title: string
   note: string | null
+  quantity?: number
+  progress?: number
   completed: boolean
 }
 
@@ -105,6 +112,7 @@ export async function createCustomTodo(input: CustomTodoInput): Promise<{ todo: 
     ...(input.cycleKey !== undefined ? { cycleKey: input.cycleKey } : {}),
     title: input.title,
     ...(input.note !== undefined ? { note: input.note } : {}),
+    ...(input.quantity !== undefined ? { quantity: input.quantity } : {}),
   })
   return response.data
 }

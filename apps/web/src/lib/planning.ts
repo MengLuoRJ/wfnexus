@@ -15,6 +15,7 @@ export interface GuestMaterialGoal {
   dropCount: number
   source: MaterialSource
   quantity: number
+  progress: number
   completed: boolean
   createdAt: string
   updatedAt: string
@@ -38,6 +39,7 @@ export interface GuestMaterialGoalInput {
 
 export interface GuestMaterialPatch {
   quantity?: number
+  progress?: number
   completed?: boolean
 }
 
@@ -82,6 +84,13 @@ function parseGuestMaterial(value: unknown): GuestMaterialGoal | null {
   }
   const quantity = clampQuantity(value.quantity)
   if (quantity === null) return null
+  const rawProgress =
+    typeof value.progress === 'number' && Number.isFinite(value.progress)
+      ? Math.floor(value.progress)
+      : value.completed === true
+        ? quantity
+        : 0
+  const progress = Math.max(0, Math.min(rawProgress, quantity))
   const createdAt =
     typeof value.createdAt === 'string' && Number.isFinite(Date.parse(value.createdAt))
       ? value.createdAt
@@ -115,7 +124,8 @@ function parseGuestMaterial(value: unknown): GuestMaterialGoal | null {
         : 0,
     source: value.source === 'crafting' ? 'crafting' : 'resource',
     quantity,
-    completed: value.completed === true,
+    progress,
+    completed: progress >= quantity,
     createdAt,
     updatedAt,
   }
@@ -200,6 +210,7 @@ export function addGuestMaterialGoal(
     dropCount: input.dropCount ?? 0,
     source: input.source ?? 'resource',
     quantity: 1,
+    progress: 0,
     completed: false,
     createdAt: now,
     updatedAt: now,
@@ -219,10 +230,19 @@ export function updateGuestMaterialGoal(
     materials: state.materials.map((item) => {
       if (item.id !== id) return item
       const quantity = patch.quantity !== undefined ? clampQuantity(patch.quantity) : null
+      const nextQuantity = quantity ?? item.quantity
+      const rawProgress =
+        patch.progress !== undefined
+          ? Math.floor(patch.progress)
+          : patch.completed !== undefined
+            ? (patch.completed ? nextQuantity : 0)
+            : item.progress
+      const progress = Math.max(0, Math.min(rawProgress, nextQuantity))
       return {
         ...item,
-        quantity: quantity ?? item.quantity,
-        completed: patch.completed !== undefined ? patch.completed : item.completed,
+        quantity: nextQuantity,
+        progress,
+        completed: progress >= nextQuantity,
         updatedAt: now,
       }
     }),
@@ -257,6 +277,7 @@ export function toGuestMaterialMergePayload(state: GuestMaterialState): GuestMat
     id: item.id,
     resourceId: item.resourceId,
     quantity: item.quantity,
+    progress: item.progress,
     completed: item.completed,
   }))
 }

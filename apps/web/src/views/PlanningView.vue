@@ -23,11 +23,13 @@ import {
   craftingPlanQueryKey,
   deleteCraftingGoal,
   fetchCraftingPlan,
+  fetchCraftingTarget,
   mergeCraftingGoals,
   updateCraftingGoal,
   type CraftingGoalPatch,
   type CraftingGoalStatus,
   type CraftingGoalsDto,
+  type CraftingMaterial,
   type CraftingNotice,
   type CraftingPlan,
 } from '@/api/crafting'
@@ -105,6 +107,7 @@ interface GoalView {
   status: CraftingGoalStatus
   startedAt: string | null
   finishAt: string | null
+  materials: CraftingMaterial[]
 }
 
 interface MaterialGoalView {
@@ -117,6 +120,7 @@ interface MaterialGoalView {
   dropCount: number
   source: MaterialSource
   quantity: number
+  progress: number
   completed: boolean
   createdAt: string
 }
@@ -297,6 +301,8 @@ interface CustomTodoView {
   recurring: boolean
   title: string
   note: string | null
+  quantity: number
+  progress: number
   completed: boolean
   createdAt: string
   cycleKey: string | null
@@ -367,8 +373,11 @@ const addedSystemRecords = computed<
 const systemTodoItems = computed<SystemTodoView[]>(() => {
   const items: SystemTodoView[] = []
   for (const record of addedSystemRecords.value) {
-    const current = systemTaskBySource.value.get(record.sourceKey) ?? null
-    const category = current?.category ?? record.category ?? inferSystemCategory(record.sourceKey)
+    const rawCurrent = systemTaskBySource.value.get(record.sourceKey) ?? null
+    const category =
+      rawCurrent?.category ?? record.category ?? inferSystemCategory(record.sourceKey)
+    const isSingleLimited = category === 'limited' && !record.recurring
+    const current = isSingleLimited ? null : rawCurrent
     const fallbackCycle = currentCycleKeyForCategory(category)
     const currentCycleKey =
       current?.cycleKey ??
@@ -407,7 +416,8 @@ const addedCustomRecords = computed<
     cycleKey: string | null
     title: string
     note: string | null
-    completed: boolean
+    quantity: number
+    progress: number
     createdAt: string
   }>
 >(() => {
@@ -421,7 +431,8 @@ const addedCustomRecords = computed<
         cycleKey: item.cycleKey,
         title: item.title,
         note: item.note,
-        completed: item.completed,
+        quantity: item.quantity,
+        progress: item.progress,
         createdAt: item.createdAt,
       }))
   }
@@ -432,7 +443,8 @@ const addedCustomRecords = computed<
     cycleKey: item.cycleKey,
     title: item.title,
     note: item.note,
-    completed: item.completed,
+    quantity: item.quantity,
+    progress: item.progress,
     createdAt: item.createdAt,
   }))
 })
@@ -445,6 +457,13 @@ const customTodoItems = computed<CustomTodoView[]>(() => {
     if (category !== 'limited' && !record.recurring && record.cycleKey !== currentCycleKey) {
       continue
     }
+    const quantity = record.quantity >= 1 ? record.quantity : 1
+    const currentProgress =
+      category === 'limited'
+        ? Math.min(record.progress, quantity)
+        : record.cycleKey === currentCycleKey
+          ? Math.min(record.progress, quantity)
+          : 0
     items.push({
       kind: 'custom',
       id: record.id,
@@ -452,7 +471,9 @@ const customTodoItems = computed<CustomTodoView[]>(() => {
       recurring: record.recurring,
       title: record.title,
       note: record.note,
-      completed: isCycleCompleted(record.completed, record.cycleKey, currentCycleKey),
+      quantity,
+      progress: currentProgress,
+      completed: currentProgress >= quantity,
       createdAt: record.createdAt,
       cycleKey: record.cycleKey,
       currentCycleKey,
@@ -461,16 +482,19 @@ const customTodoItems = computed<CustomTodoView[]>(() => {
   return sortCustomTodos(items)
 })
 
-const todoGroups = computed(() =>
+const systemTodoGroups = computed(() =>
   SYSTEM_TASK_CATEGORIES.map((category) => {
     const system = systemTodoItems.value.filter((item) => item.category === category)
-    const custom = customTodoItems.value.filter((item) => item.category === category)
-    const done =
-      system.filter((item) => item.completed).length +
-      custom.filter((item) => item.completed).length
-    return { category, system, custom, done, total: system.length + custom.length }
+    const done = system.filter((item) => item.completed).length
+    return { category, system, done, total: system.length }
   }),
 )
+
+const customTodoGroup = computed(() => {
+  const custom = customTodoItems.value
+  const done = custom.filter((item) => item.completed).length
+  return { custom, done, total: custom.length }
+})
 
 const addedSystemSourceKeys = computed(() =>
   systemTodoItems.value.map((item) => item.sourceKey),
@@ -480,11 +504,11 @@ const addedSystemModes = computed<Record<string, boolean>>(() =>
 )
 
 const todoAddOpen = ref(false)
-const todoAddCategory = ref<TodoCategory>('daily')
+const todoAddCategory = ref<TodoCategory | 'custom'>('daily')
 const addingSystemSourceKey = ref<string | null>(null)
 const addingCustomTodo = ref(false)
 
-function openTodoAdd(category: TodoCategory = 'daily') {
+function openTodoAdd(category: TodoCategory | 'custom' = 'daily') {
   todoAddCategory.value = category
   todoAddOpen.value = true
 }
@@ -653,6 +677,7 @@ async function handleAddCustomTodo(input: {
   recurring: boolean
   title: string
   note: string | null
+  quantity: number
 }) {
   if (addingCustomTodo.value) return
   addingCustomTodo.value = true
@@ -666,6 +691,7 @@ async function handleAddCustomTodo(input: {
         cycleKey,
         title: input.title,
         note: input.note,
+        quantity: input.quantity,
       })
       upsertServerTodoCache(result.todo)
       await queryClient.invalidateQueries({ queryKey: ['todos'] })
@@ -688,10 +714,11 @@ async function handleAddCustomTodo(input: {
   }
 }
 
-async function handleToggleCustom(todo: CustomTodoView, completed: boolean) {
+async function patchCustomProgress(todo: CustomTodoView, nextProgress: number) {
   if (isCustomPending(todo.id)) return
+  const progress = Math.max(0, Math.min(nextProgress, todo.quantity))
   const patch = {
-    completed,
+    progress,
     cycleKey: todo.category === 'limited' ? null : todo.currentCycleKey,
   }
   if (user.value) {
@@ -714,15 +741,27 @@ async function handleToggleCustom(todo: CustomTodoView, completed: boolean) {
   guestTodos.replace(updateGuestCustomTodo(guestTodos.state.value, todo.id, patch))
 }
 
+function handleToggleCustom(todo: CustomTodoView, completed: boolean) {
+  const next = completed ? Math.min(todo.quantity, todo.progress + 1) : 0
+  void patchCustomProgress(todo, next)
+}
+
+function handleDecrementCustom(todo: CustomTodoView) {
+  if (todo.progress <= 0) return
+  void patchCustomProgress(todo, todo.progress - 1)
+}
+
 const editingId = ref<string | null>(null)
 const editTitle = ref('')
 const editNote = ref('')
+const editQuantity = ref('1')
 const editError = ref('')
 
 function startEdit(todo: CustomTodoView) {
   editingId.value = todo.id
   editTitle.value = todo.title
   editNote.value = todo.note ?? ''
+  editQuantity.value = String(todo.quantity)
   editError.value = ''
 }
 
@@ -734,15 +773,24 @@ function cancelEdit() {
 async function handleSaveEdit(todo: CustomTodoView) {
   const title = editTitle.value.trim()
   const note = editNote.value.trim()
+  const quantity = Number(editQuantity.value)
   if (!title) {
     editError.value = t('todos.errors.titleRequired')
+    return
+  }
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 999) {
+    editError.value = t('crafting.plan.quantityInvalid')
     return
   }
   if (isCustomPending(todo.id)) return
   if (user.value) {
     setCustomPending(todo.id, true)
     try {
-      const result = await updateCustomTodo(todo.id, { title, note: note || null })
+      const result = await updateCustomTodo(todo.id, {
+        title,
+        note: note || null,
+        quantity,
+      })
       upsertServerTodoCache(result.todo)
       editingId.value = null
       editError.value = ''
@@ -760,7 +808,11 @@ async function handleSaveEdit(todo: CustomTodoView) {
     return
   }
   guestTodos.replace(
-    updateGuestCustomTodo(guestTodos.state.value, todo.id, { title, note: note || null }),
+    updateGuestCustomTodo(guestTodos.state.value, todo.id, {
+      title,
+      note: note || null,
+      quantity,
+    }),
   )
   editingId.value = null
   editError.value = ''
@@ -794,7 +846,34 @@ const serverGoalsKey = computed(() =>
   craftingGoalsQueryKey('global', userId.value || 'anonymous', apiLang.value),
 )
 
+const guestGoalMaterialIds = computed(() =>
+  Array.from(new Set(guestCrafting.state.value.goals.map((goal) => goal.targetId))).sort(),
+)
+
+const { data: guestGoalMaterialsData } = useQuery({
+  queryKey: computed(() => [
+    'crafting',
+    'guest-goal-materials',
+    apiLang.value,
+    guestGoalMaterialIds.value.join(','),
+  ]),
+  queryFn: async () => {
+    const map: Record<string, CraftingMaterial[]> = {}
+    await Promise.all(
+      guestGoalMaterialIds.value.map(async (targetId) => {
+        const detail = await fetchCraftingTarget(apiLang.value, targetId)
+        map[targetId] = detail.plan.materials
+      }),
+    )
+    return map
+  },
+  enabled: computed(() => !user.value && guestGoalMaterialIds.value.length > 0),
+  staleTime: 5 * 60_000,
+  retry: 1,
+})
+
 function guestToGoalView(goal: GuestCraftingGoal): GoalView {
+  const baseMaterials = guestGoalMaterialsData.value?.[goal.targetId] ?? []
   return {
     id: goal.id,
     targetId: goal.targetId,
@@ -806,6 +885,10 @@ function guestToGoalView(goal: GuestCraftingGoal): GoalView {
     status: goal.status,
     startedAt: goal.startedAt,
     finishAt: goal.finishAt,
+    materials: baseMaterials.map((material) => ({
+      ...material,
+      count: material.count * goal.quantity,
+    })),
   }
 }
 
@@ -822,6 +905,7 @@ const displayGoals = computed<GoalView[]>(() => {
       status: goal.status,
       startedAt: goal.startedAt,
       finishAt: goal.finishAt,
+      materials: goal.materials ?? [],
     }))
   }
   return guestCrafting.state.value.goals.map(guestToGoalView)
@@ -1028,6 +1112,7 @@ const displayMaterials = computed<MaterialGoalView[]>(() => {
         dropCount: item.resource.dropCount,
         source: item.resource.source,
         quantity: item.quantity,
+        progress: item.progress,
         completed: item.completed,
         createdAt: item.createdAt,
       })),
@@ -1044,11 +1129,72 @@ const displayMaterials = computed<MaterialGoalView[]>(() => {
       dropCount: item.dropCount,
       source: item.source,
       quantity: item.quantity,
+      progress: item.progress,
       completed: item.completed,
       createdAt: item.createdAt,
     })),
   )
 })
+
+interface SummaryMaterialRow {
+  key: string
+  uniqueName: string
+  name: string
+  imageUrl: string | null
+  kind: CraftingMaterial['kind'] | null
+  required: number | null
+  targetQuantity: number | null
+  progress: number | null
+  goalId: string | null
+}
+
+const summaryMaterialRows = computed<SummaryMaterialRow[]>(() => {
+  const rows: SummaryMaterialRow[] = []
+  const byUnique = new Map<string, SummaryMaterialRow>()
+  for (const material of summaryPlan.value?.materials ?? []) {
+    const row: SummaryMaterialRow = {
+      key: material.uniqueName,
+      uniqueName: material.uniqueName,
+      name: material.name,
+      imageUrl: material.imageUrl,
+      kind: material.kind,
+      required: material.count,
+      targetQuantity: null,
+      progress: null,
+      goalId: null,
+    }
+    rows.push(row)
+    byUnique.set(material.uniqueName, row)
+  }
+  for (const goal of displayMaterials.value) {
+    const existing = byUnique.get(goal.uniqueName)
+    if (existing) {
+      existing.targetQuantity = goal.quantity
+      existing.progress = goal.progress
+      existing.goalId = goal.id
+      if (!existing.imageUrl) existing.imageUrl = goal.imageUrl
+      continue
+    }
+    const row: SummaryMaterialRow = {
+      key: `goal-${goal.uniqueName || goal.resourceId}`,
+      uniqueName: goal.uniqueName,
+      name: goal.name,
+      imageUrl: goal.imageUrl,
+      kind: null,
+      required: null,
+      targetQuantity: goal.quantity,
+      progress: goal.progress,
+      goalId: goal.id,
+    }
+    rows.push(row)
+    byUnique.set(goal.uniqueName, row)
+  }
+  return rows
+})
+
+const summaryHasContent = computed(
+  () => activeGoalCount.value > 0 || summaryMaterialRows.value.length > 0,
+)
 
 const completedMaterialCount = computed(
   () => displayMaterials.value.filter((item) => item.completed).length,
@@ -1121,7 +1267,13 @@ function onMaterialQuantityChange(goal: MaterialGoalView, event: Event) {
 }
 
 function handleToggleMaterial(goal: MaterialGoalView, completed: boolean) {
-  void handleUpdateMaterial(goal, { completed })
+  const next = completed ? Math.min(goal.quantity, goal.progress + 1) : 0
+  void handleUpdateMaterial(goal, { progress: next })
+}
+
+function handleDecrementMaterial(goal: MaterialGoalView) {
+  if (goal.progress <= 0) return
+  void handleUpdateMaterial(goal, { progress: goal.progress - 1 })
 }
 
 async function handleDeleteMaterial(goal: MaterialGoalView) {
@@ -1540,7 +1692,7 @@ async function refreshAll() {
             </p>
 
             <UCard
-              v-for="group in todoGroups"
+              v-for="group in systemTodoGroups"
               :key="group.category"
               :data-testid="`todo-group-${group.category}`"
             >
@@ -1631,7 +1783,6 @@ async function refreshAll() {
                         {{ t('planning.todo.systemBadge') }}
                       </UBadge>
                       <UBadge
-                        v-if="item.category !== 'limited'"
                         color="neutral"
                         variant="soft"
                         size="xs"
@@ -1678,20 +1829,81 @@ async function refreshAll() {
                     @click="handleRemoveSystemItem(item)"
                   />
                 </li>
+              </ul>
+            </UCard>
+
+            <UCard data-testid="todo-group-custom">
+              <template #header>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span
+                      class="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary"
+                    >
+                      <UIcon name="i-lucide-square-pen" class="size-4" />
+                    </span>
+                    <h3 class="font-semibold text-highlighted">
+                      {{ t('planning.todo.customTitle') }}
+                    </h3>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <UBadge
+                      color="neutral"
+                      variant="soft"
+                      size="sm"
+                      data-testid="todo-progress-custom"
+                    >
+                      {{
+                        t('planning.todo.progressCustom', {
+                          done: customTodoGroup.done,
+                          total: customTodoGroup.total,
+                        })
+                      }}
+                    </UBadge>
+                    <UButton
+                      size="xs"
+                      variant="outline"
+                      color="neutral"
+                      icon="i-lucide-plus"
+                      data-testid="todo-add-custom"
+                      @click="openTodoAdd('custom')"
+                    >
+                      {{ t('planning.todo.add') }}
+                    </UButton>
+                  </div>
+                </div>
+              </template>
+
+              <div
+                v-if="customTodoGroup.total === 0"
+                class="rounded-xl border border-dashed border-default p-4 text-center text-sm text-muted"
+                data-testid="todo-empty-custom"
+              >
+                {{ t('planning.todo.empty.custom') }}
+              </div>
+              <ul v-else class="divide-y divide-default">
                 <li
-                  v-for="todo in group.custom"
+                  v-for="todo in customTodoGroup.custom"
                   :key="`custom-${todo.id}`"
                   class="py-3 first:pt-0 last:pb-0"
                   :data-testid="`todo-custom-${todo.id}`"
                 >
                   <div v-if="editingId === todo.id" class="space-y-2">
-                    <div class="grid gap-2 sm:grid-cols-[1.2fr_1fr]">
+                    <div class="grid gap-2 sm:grid-cols-[1.2fr_5rem_1fr]">
                       <UInput
                         v-model="editTitle"
                         :aria-label="t('todos.custom.titleLabel')"
                         maxlength="120"
                         class="w-full"
                         data-testid="todo-edit-title"
+                      />
+                      <UInput
+                        v-model="editQuantity"
+                        type="number"
+                        min="1"
+                        max="999"
+                        :aria-label="t('planning.todo.quantityLabel')"
+                        class="w-full"
+                        data-testid="todo-edit-quantity"
                       />
                       <UInput
                         v-model="editNote"
@@ -1743,6 +1955,18 @@ async function refreshAll() {
                           {{ todo.title }}
                         </p>
                         <UBadge
+                          color="neutral"
+                          variant="soft"
+                          size="xs"
+                          :data-testid="`todo-cycle-${todo.id}`"
+                        >
+                          {{
+                            todo.category === 'limited'
+                              ? t('planning.todo.cycleNone')
+                              : t(`todos.system.categories.${todo.category}`)
+                          }}
+                        </UBadge>
+                        <UBadge
                           v-if="todo.category !== 'limited'"
                           color="neutral"
                           variant="soft"
@@ -1755,6 +1979,26 @@ async function refreshAll() {
                               : t('planning.todo.singleBadge')
                           }}
                         </UBadge>
+                        <UBadge
+                          v-if="todo.quantity > 1"
+                          color="primary"
+                          variant="soft"
+                          size="xs"
+                          :data-testid="`todo-custom-progress-${todo.id}`"
+                        >
+                          {{ t('planning.todo.customProgress', { progress: todo.progress, quantity: todo.quantity }) }}
+                        </UBadge>
+                        <UButton
+                          v-if="todo.progress > 0"
+                          variant="ghost"
+                          color="neutral"
+                          size="xs"
+                          icon="i-lucide-minus"
+                          :aria-label="t('planning.todo.decreaseProgress')"
+                          :disabled="isCustomPending(todo.id)"
+                          :data-testid="`todo-custom-dec-${todo.id}`"
+                          @click="handleDecrementCustom(todo)"
+                        />
                       </div>
                       <p v-if="todo.note" class="mt-0.5 text-xs leading-5 text-muted">
                         {{ todo.note }}
@@ -1895,6 +2139,34 @@ async function refreshAll() {
                           <UIcon name="i-lucide-list-tree" class="size-3.5" />
                           {{ t('crafting.plan.openTarget') }}
                         </button>
+                        <div
+                          v-if="goal.materials.length"
+                          class="mt-2 space-y-1"
+                          :data-testid="`crafting-goal-materials-${goal.id}`"
+                        >
+                          <p class="text-[11px] font-medium text-muted">
+                            {{
+                              t('crafting.calculator.materialsTitle', {
+                                count: goal.materials.length,
+                              })
+                            }}
+                          </p>
+                          <div class="flex flex-wrap gap-1.5">
+                            <span
+                              v-for="material in goal.materials"
+                              :key="material.uniqueName"
+                              class="inline-flex items-center gap-1 rounded-md border border-default px-1.5 py-0.5 text-[11px] text-toned"
+                            >
+                              <CatalogImage
+                                :src="material.imageUrl"
+                                :alt="material.name"
+                                class="size-5 shrink-0"
+                                icon="i-lucide-box"
+                              />
+                              {{ material.name }} ×{{ formatNumber(material.count) }}
+                            </span>
+                          </div>
+                        </div>
                         <div
                           v-if="goal.status === 'crafting'"
                           class="mt-2 flex flex-wrap items-center gap-2"
@@ -2121,6 +2393,27 @@ async function refreshAll() {
                             {{ t('crafting.calculator.openDrops') }}
                           </RouterLink>
                         </div>
+                        <div class="flex flex-wrap items-center gap-2 text-xs text-muted">
+                          <span :data-testid="`planning-material-progress-${material.id}`">
+                            {{
+                              t('planning.materials.progressLabel', {
+                                progress: formatNumber(material.progress),
+                                quantity: formatNumber(material.quantity),
+                              })
+                            }}
+                          </span>
+                          <UButton
+                            v-if="material.progress > 0"
+                            variant="ghost"
+                            color="neutral"
+                            size="xs"
+                            icon="i-lucide-minus"
+                            :aria-label="t('planning.todo.decreaseProgress')"
+                            :disabled="isMaterialPending(material.id)"
+                            :data-testid="`planning-material-progress-dec-${material.id}`"
+                            @click="handleDecrementMaterial(material)"
+                          />
+                        </div>
                       </div>
                     </div>
                     <div class="flex items-center justify-between gap-2 sm:justify-end">
@@ -2183,7 +2476,7 @@ async function refreshAll() {
             <h3 class="font-semibold text-highlighted">{{ t('crafting.plan.summaryTitle') }}</h3>
           </template>
 
-          <div v-if="activeGoalCount === 0" class="text-sm text-muted" data-testid="crafting-plan-summary-empty">
+          <div v-if="!summaryHasContent" class="text-sm text-muted" data-testid="crafting-plan-summary-empty">
             {{ t('crafting.plan.summaryEmpty') }}
           </div>
           <div v-else-if="summaryPending" class="text-sm text-muted" data-testid="crafting-plan-summary-loading">
@@ -2200,7 +2493,7 @@ async function refreshAll() {
               {{ t('common.retry') }}
             </UButton>
           </div>
-          <div v-else-if="summaryPlan" class="space-y-5" data-testid="crafting-plan-summary-content">
+          <div v-else class="space-y-5" data-testid="crafting-plan-summary-content">
             <div class="grid gap-3 sm:grid-cols-3">
               <div class="rounded-xl border border-default bg-elevated/30 p-3">
                 <div class="flex items-center gap-1.5 text-xs font-medium text-muted">
@@ -2208,7 +2501,7 @@ async function refreshAll() {
                   {{ t('crafting.calculator.summaryCredits') }}
                 </div>
                 <p class="mt-1.5 text-lg font-semibold tabular-nums text-highlighted" data-testid="crafting-plan-credits">
-                  {{ formatNumber(summaryPlan.credits) }}
+                  {{ formatNumber(summaryPlan?.credits ?? 0) }}
                 </p>
               </div>
               <div class="rounded-xl border border-default bg-elevated/30 p-3">
@@ -2217,7 +2510,7 @@ async function refreshAll() {
                   {{ t('crafting.calculator.summarySerial') }}
                 </div>
                 <p class="mt-1.5 text-lg font-semibold tabular-nums text-highlighted" data-testid="crafting-plan-serial">
-                  {{ formatBuildTime(summaryPlan.buildTime) }}
+                  {{ formatBuildTime(summaryPlan?.buildTime ?? 0) }}
                 </p>
               </div>
               <div class="rounded-xl border border-default bg-elevated/30 p-3">
@@ -2226,7 +2519,7 @@ async function refreshAll() {
                   {{ t('crafting.calculator.summaryParallel') }}
                 </div>
                 <p class="mt-1.5 text-lg font-semibold tabular-nums text-highlighted" data-testid="crafting-plan-parallel">
-                  {{ formatBuildTime(summaryPlan.parallelBuildTime) }}
+                  {{ formatBuildTime(summaryPlan?.parallelBuildTime ?? 0) }}
                 </p>
               </div>
             </div>
@@ -2234,39 +2527,76 @@ async function refreshAll() {
 
             <div>
               <h4 class="text-sm font-semibold text-highlighted">
-                {{ t('crafting.calculator.materialsTitle', { count: summaryPlan.materials.length }) }}
+                {{
+                  t('crafting.calculator.materialsTitle', {
+                    count: summaryMaterialRows.length,
+                  })
+                }}
               </h4>
-              <p v-if="summaryPlan.materials.length === 0" class="mt-2 text-sm text-muted">
+              <p v-if="summaryMaterialRows.length === 0" class="mt-2 text-sm text-muted">
                 {{ t('crafting.calculator.materialsEmpty') }}
               </p>
               <div v-else class="mt-2 grid gap-2 sm:grid-cols-2" data-testid="crafting-plan-materials">
                 <div
-                  v-for="material in summaryPlan.materials"
-                  :key="material.uniqueName"
+                  v-for="row in summaryMaterialRows"
+                  :key="row.key"
                   class="flex items-center justify-between gap-3 rounded-lg border border-default px-3 py-2 text-sm"
                 >
-                  <span class="flex min-w-0 items-center gap-2">
+                  <div class="flex min-w-0 flex-1 items-center gap-2">
                     <CatalogImage
-                      :src="material.imageUrl"
-                      :alt="material.name"
+                      :src="row.imageUrl"
+                      :alt="row.name"
                       class="size-8 shrink-0"
                       icon="i-lucide-box"
                     />
-                    <span class="min-w-0 break-words text-toned">{{ material.name }}</span>
-                  </span>
+                    <div class="min-w-0">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="min-w-0 break-words text-toned">{{ row.name }}</span>
+                        <UBadge v-if="row.kind" color="neutral" variant="soft" size="sm">
+                          {{ t(`crafting.kinds.${row.kind}`) }}
+                        </UBadge>
+                        <UBadge v-if="row.goalId" color="primary" variant="soft" size="sm">
+                          {{ t('planning.materials.goalBadge') }}
+                        </UBadge>
+                      </div>
+                      <div
+                        v-if="row.required !== null || row.goalId"
+                        class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted"
+                      >
+                        <span v-if="row.required !== null">
+                          {{ t('planning.materials.requiredCount', { count: formatNumber(row.required) }) }}
+                        </span>
+                        <span
+                          v-if="row.goalId"
+                          :data-testid="`planning-summary-progress-${row.uniqueName}`"
+                        >
+                          {{
+                            t('planning.materials.progressLabel', {
+                              progress: formatNumber(row.progress ?? 0),
+                              quantity: formatNumber(row.targetQuantity ?? 0),
+                            })
+                          }}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
                   <span class="shrink-0 font-mono text-xs tabular-nums text-highlighted">
-                    ×{{ formatNumber(material.count) }}
+                    ×{{
+                      formatNumber(
+                        row.required !== null ? row.required : (row.targetQuantity ?? 0),
+                      )
+                    }}
                   </span>
                 </div>
               </div>
             </div>
 
-            <div v-if="summaryPlan.warnings.length" class="space-y-2" data-testid="crafting-plan-warnings">
+            <div v-if="(summaryPlan?.warnings.length ?? 0) > 0" class="space-y-2" data-testid="crafting-plan-warnings">
               <h4 class="text-sm font-semibold text-highlighted">
                 {{ t('crafting.calculator.warningsTitle') }}
               </h4>
               <UAlert
-                v-for="warning in summaryPlan.warnings"
+                v-for="warning in summaryPlan?.warnings ?? []"
                 :key="`${warning.code}-${warning.uniqueName}`"
                 color="warning"
                 variant="subtle"

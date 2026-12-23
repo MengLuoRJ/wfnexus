@@ -26,6 +26,8 @@ export interface GuestCustomTodo {
   cycleKey: string | null
   title: string
   note: string | null
+  quantity: number
+  progress: number
   completed: boolean
   createdAt: string
   updatedAt: string
@@ -55,6 +57,8 @@ export interface GuestMergePayload {
     cycleKey: string | null
     title: string
     note: string | null
+    quantity: number
+    progress: number
     completed: boolean
   }>
   system: Array<{
@@ -156,6 +160,15 @@ function parseGuestCustom(value: unknown): GuestCustomTodo | null {
       : typeof value.cycleKey === 'string' && value.cycleKey.trim()
         ? value.cycleKey.trim()
         : null
+  const rawQuantity = typeof value.quantity === 'number' ? Math.floor(value.quantity) : 1
+  const quantity = rawQuantity >= 1 && rawQuantity <= 999 ? rawQuantity : 1
+  const rawProgress =
+    typeof value.progress === 'number' && Number.isFinite(value.progress)
+      ? Math.floor(value.progress)
+      : value.completed === true
+        ? quantity
+        : 0
+  const progress = Math.max(0, Math.min(rawProgress, quantity))
   return {
     id: value.id,
     category,
@@ -163,7 +176,9 @@ function parseGuestCustom(value: unknown): GuestCustomTodo | null {
     cycleKey,
     title,
     note: typeof value.note === 'string' && value.note.trim() ? value.note.trim() : null,
-    completed: value.completed === true,
+    quantity,
+    progress,
+    completed: progress >= quantity,
     createdAt: typeof value.createdAt === 'string' ? value.createdAt : new Date().toISOString(),
     updatedAt: typeof value.updatedAt === 'string' ? value.updatedAt : new Date().toISOString(),
   }
@@ -257,6 +272,7 @@ export function addGuestCustomTodo(
     category?: TodoCategory
     recurring?: boolean
     cycleKey?: string | null
+    quantity?: number
   },
   now: string = new Date().toISOString(),
 ): GuestTodoState {
@@ -265,6 +281,8 @@ export function addGuestCustomTodo(
   const category = input.category ?? 'limited'
   const recurring = category === 'limited' ? false : input.recurring === true
   const cycleKey = category === 'limited' ? null : (input.cycleKey ?? null)
+  const rawQuantity = input.quantity !== undefined ? Math.floor(input.quantity) : 1
+  const quantity = rawQuantity >= 1 && rawQuantity <= 999 ? rawQuantity : 1
   const note = input.note?.trim() ? input.note.trim() : null
   const todo: GuestCustomTodo = {
     id: createClientId(),
@@ -273,6 +291,8 @@ export function addGuestCustomTodo(
     cycleKey,
     title,
     note,
+    quantity,
+    progress: 0,
     completed: false,
     createdAt: now,
     updatedAt: now,
@@ -287,6 +307,8 @@ export function updateGuestCustomTodo(
     title?: string
     note?: string | null
     completed?: boolean
+    quantity?: number
+    progress?: number
     cycleKey?: string | null
   },
   now: string = new Date().toISOString(),
@@ -301,11 +323,23 @@ export function updateGuestCustomTodo(
       const rawNote = patch.note
       const nextNote =
         rawNote !== undefined ? (rawNote && rawNote.trim() ? rawNote.trim() : null) : item.note
+      const rawQuantity =
+        patch.quantity !== undefined ? Math.floor(patch.quantity) : item.quantity
+      const quantity = rawQuantity >= 1 && rawQuantity <= 999 ? rawQuantity : item.quantity
+      const rawProgress =
+        patch.progress !== undefined
+          ? Math.floor(patch.progress)
+          : patch.completed !== undefined
+            ? (patch.completed ? quantity : 0)
+            : item.progress
+      const progress = Math.max(0, Math.min(rawProgress, quantity))
       return {
         ...item,
         title: nextTitle || item.title,
         note: nextNote,
-        completed: patch.completed !== undefined ? patch.completed : item.completed,
+        quantity,
+        progress,
+        completed: progress >= quantity,
         cycleKey: patch.cycleKey !== undefined ? patch.cycleKey : item.cycleKey,
         updatedAt: now,
       }
@@ -374,6 +408,8 @@ export function toGuestMergePayload(state: GuestTodoState): GuestMergePayload {
       cycleKey: item.cycleKey,
       title: item.title,
       note: item.note,
+      quantity: item.quantity,
+      progress: item.progress,
       completed: item.completed,
     })),
     system: state.system.map((item) => ({

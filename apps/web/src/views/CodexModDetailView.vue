@@ -30,6 +30,10 @@ const { data, isPending, isError, error, refetch } = useQuery({
 
 const detail = computed(() => data.value?.mod ?? null)
 const notFound = computed(() => getHttpStatus(error.value) === 404)
+const highlightEffect = computed(() => {
+  const effects = detail.value?.effects ?? []
+  return effects.at(-1)?.text ?? detail.value?.description ?? null
+})
 
 useHead({
   title: computed(() =>
@@ -83,7 +87,7 @@ useHead({
       <UCard>
         <div class="flex flex-col gap-6 sm:flex-row sm:items-start">
           <div class="flex justify-center sm:justify-start">
-            <ModCard :mod="detail" size="lg" />
+            <ModCard :mod="detail" size="lg" :effect-text="highlightEffect" />
           </div>
           <div class="min-w-0 flex-1 space-y-3">
             <div class="flex flex-wrap items-center gap-2">

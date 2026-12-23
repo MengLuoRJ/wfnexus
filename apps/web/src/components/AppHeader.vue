@@ -156,6 +156,7 @@ const navItems = computed(() => {
     { name: 'codex-home', label: t('nav.codex') },
     { name: 'community', label: t('nav.community') },
     { name: 'riven', label: t('nav.riven') },
+    { name: 'market-home', label: t('nav.market') },
   ]
 })
 
@@ -184,6 +185,9 @@ function isNavActive(name: string): boolean {
       (typeof route.name === 'string' && route.name.startsWith('community-'))
     )
   }
+  if (name === 'market-home') {
+    return typeof route.name === 'string' && route.name.startsWith('market-')
+  }
   return route.name === name
 }
 
@@ -201,6 +205,7 @@ async function handleSignOut() {
     queryClient.removeQueries({ queryKey: ['crafting', 'goals'] })
     queryClient.removeQueries({ queryKey: ['planning', 'materials'] })
     queryClient.removeQueries({ queryKey: ['community'] })
+    queryClient.removeQueries({ queryKey: ['market'] })
     queryClient.removeQueries({ queryKey: ['messages'] })
     signingOut.value = false
     await router.push({ name: 'home' })

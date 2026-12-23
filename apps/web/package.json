@@ -22,9 +22,11 @@
     "@vueuse/motion": "3.0.3",
     "axios": "1.22.0",
     "better-auth": "1.7.31",
+    "motion-v": "2.15.0",
     "pinia": "^4.1.0",
     "qrcode": "^1.5.4",
     "tailwindcss": "4.3.5",
+    "vccs": "1.1.0",
     "vue": "^3.5.47",
     "vue-i18n": "11.5.2",
     "vue-router": "^5.6.1"

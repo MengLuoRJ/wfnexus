@@ -220,6 +220,27 @@ const router = createRouter({
       component: () => import('@/views/GuideDetailView.vue'),
     },
     {
+      path: '/market',
+      name: 'market-home',
+      component: () => import('@/views/MarketHomeView.vue'),
+    },
+    {
+      path: '/market/items/:slug',
+      name: 'market-item',
+      component: () => import('@/views/MarketItemView.vue'),
+    },
+    {
+      path: '/market/players/:userId',
+      name: 'market-player',
+      component: () => import('@/views/MarketPlayerView.vue'),
+    },
+    {
+      path: '/market/me',
+      name: 'market-me',
+      component: () => import('@/views/MarketMeView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/login',
       name: 'login',
       component: () => import('@/views/LoginView.vue'),

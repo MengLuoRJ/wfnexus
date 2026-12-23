@@ -213,6 +213,7 @@ const moduleIcons: Record<string, string> = {
   riven: 'i-lucide-calculator',
   codex: 'i-lucide-book-open',
   planning: 'i-lucide-list-checks',
+  market: 'i-lucide-store',
   community: 'i-lucide-users',
   extras: 'i-lucide-sparkles',
 }
@@ -258,6 +259,13 @@ const modules = computed(() => [
     icon: moduleIcons.planning,
     title: t('home.modules.planning.title'),
     description: t('home.modules.planning.description'),
+    available: true,
+  },
+  {
+    id: 'market',
+    icon: moduleIcons.market,
+    title: t('home.modules.market.title'),
+    description: t('home.modules.market.description'),
     available: true,
   },
   {

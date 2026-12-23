@@ -30,7 +30,7 @@ useHead({
 </script>
 
 <template>
-  <UApp>
+  <UApp :toaster="{ position: 'bottom-right' }">
     <div class="flex min-h-screen flex-col bg-default text-default">
       <AppHeader />
       <main class="mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-6 sm:py-10">

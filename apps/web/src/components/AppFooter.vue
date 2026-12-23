@@ -57,7 +57,7 @@ const columns = computed<FooterColumn[]>(() => [
         <div class="max-w-sm">
           <RouterLink
             :to="{ name: 'home' }"
-            class="inline-flex items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+            class="inline-flex items-center gap-1.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
             data-testid="footer-brand"
           >
             <img
@@ -67,9 +67,9 @@ const columns = computed<FooterColumn[]>(() => [
               height="44"
               class="size-11 shrink-0 drop-shadow-sm"
             />
-            <span class="flex flex-col items-center text-center leading-none">
-              <span class="text-lg font-semibold text-highlighted">{{ t('common.appName') }}</span>
-              <span class="mt-0.5 text-[11px] font-medium uppercase tracking-[0.12em] text-muted">
+            <span class="flex flex-col items-center gap-0 text-center leading-none">
+              <span class="text-lg leading-none font-semibold text-highlighted">{{ t('common.appName') }}</span>
+              <span class="text-[11px] leading-none font-medium uppercase tracking-[0.12em] text-muted">
                 {{ t('common.brandFullName') }}
               </span>
             </span>

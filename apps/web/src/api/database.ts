@@ -24,6 +24,7 @@ export interface DropEntry {
   chance: number
   source: string | null
   relicEra: string | null
+  codexEntryId: string | null
 }
 
 export interface ItemSummary {

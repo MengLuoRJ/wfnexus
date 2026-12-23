@@ -948,7 +948,7 @@ export default {
       sourceNotes: {
         incarnon: '可在游戏内商店购买获得。',
       },
-      dropsHint: '按掉落概率从高到低排列；遗物掉落会显示对应纪元图标。',
+      dropsHint: '按掉落概率从高到低排列；点击敌人名称可跳转图鉴，遗物掉落会显示对应纪元图标。',
       sourceLabel: '来源',
       statsTitle: '基础属性',
       damageTitle: '伤害类型',

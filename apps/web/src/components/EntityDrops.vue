@@ -73,7 +73,15 @@ const visibleDrops = computed(() => {
                 :era="drop.relicEra"
                 class="mt-0.5 size-5"
               />
-              <span class="min-w-0 break-words font-medium leading-5 text-highlighted">
+              <RouterLink
+                v-if="drop.codexEntryId"
+                :to="{ name: 'codex-enemies', query: { entry: drop.codexEntryId } }"
+                class="min-w-0 break-words font-medium leading-5 text-highlighted underline-offset-2 hover:text-primary hover:underline"
+                data-testid="entity-drop-codex-link"
+              >
+                {{ drop.place }}
+              </RouterLink>
+              <span v-else class="min-w-0 break-words font-medium leading-5 text-highlighted">
                 {{ drop.place }}
               </span>
             </div>

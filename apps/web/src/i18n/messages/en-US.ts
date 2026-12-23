@@ -962,7 +962,7 @@ export default {
         incarnon: 'Available for purchase in the in-game store.',
       },
       dropsHint:
-        'Sorted by drop chance from highest to lowest; relic drops show their era icon.',
+        'Sorted by drop chance from highest to lowest; click an enemy name to open its codex entry, and relic drops show their era icon.',
       sourceLabel: 'Source',
       statsTitle: 'Base stats',
       damageTitle: 'Damage types',

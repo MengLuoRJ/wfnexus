@@ -30,14 +30,6 @@ const tabs = computed(() =>
     data-testid="codex-section-tabs"
   >
     <RouterLink
-      :to="{ name: 'codex-home' }"
-      class="me-2 inline-flex items-center gap-1.5 px-1 py-2 text-xs font-medium text-muted transition-colors hover:text-highlighted"
-      data-testid="codex-section-home"
-    >
-      <UIcon name="i-lucide-library-big" class="size-3.5" />
-      {{ t('codexHub.home') }}
-    </RouterLink>
-    <RouterLink
       v-for="tab in tabs"
       :key="tab.key"
       :to="{ name: tab.route }"

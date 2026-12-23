@@ -95,6 +95,7 @@ const detail = computed(() => {
       categoryName: itemDetail.value.categoryName,
       isPrime: itemDetail.value.isPrime,
       masteryReq: itemDetail.value.masteryReq,
+      masteryXp: itemDetail.value.masteryXp,
       releaseDate: itemDetail.value.releaseDate,
       drops: itemDetail.value.drops,
     }
@@ -111,6 +112,7 @@ const detail = computed(() => {
       categoryName: resourceDetail.value.typeName,
       isPrime: false,
       masteryReq: null,
+      masteryXp: null,
       releaseDate: null,
       drops: resourceDetail.value.drops,
     }
@@ -320,6 +322,15 @@ function formatBuildTime(totalSeconds: number): string {
             <div class="flex flex-wrap items-center gap-1.5">
               <UBadge v-if="detail.masteryReq && detail.masteryReq > 0" color="info" variant="soft" size="sm">
                 {{ t('database.entity.mastery', { value: detail.masteryReq }) }}
+              </UBadge>
+              <UBadge
+                v-if="detail.masteryXp"
+                color="primary"
+                variant="soft"
+                size="sm"
+                data-testid="codex-entity-mastery-xp"
+              >
+                {{ t('database.entity.masteryXp', { value: formatNumber(detail.masteryXp) }) }}
               </UBadge>
               <UBadge v-if="detail.releaseDate" color="neutral" variant="soft" size="sm">
                 {{ t('database.entity.releaseDate') }}{{ colon }}{{ detail.releaseDate }}

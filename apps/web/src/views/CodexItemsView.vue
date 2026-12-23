@@ -22,7 +22,7 @@ const props = defineProps<{
   group: ItemsResourcesGroup
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const preferences = usePreferencesStore()
@@ -47,6 +47,14 @@ const selectedKind = computed<CatalogEntityKind | null>(() => {
   return null
 })
 const selectedCategory = computed(() => normalizeOptionalQuery(route.query.category))
+const selectedSubtype = computed(() => normalizeOptionalQuery(route.query.subtype))
+const selectedVariant = computed(() => normalizeOptionalQuery(route.query.variant))
+const selectedMaxMastery = computed<number | null>(() => {
+  const raw = normalizeOptionalQuery(route.query.maxMastery)
+  if (!raw || !/^\d+$/.test(raw)) return null
+  const value = Number(raw)
+  return Number.isSafeInteger(value) && value >= 0 && value <= 99 ? value : null
+})
 const page = computed(() => parsePageQuery(route.query.page, 1))
 
 const KIND_ROUTES: Record<CatalogEntityKind, string> = {
@@ -78,21 +86,49 @@ function setKind(kind: CatalogEntityKind | null) {
   updateQuery({
     kind: kind ?? undefined,
     category: nextCategory,
+    subtype: undefined,
+    variant: undefined,
     page: undefined,
   })
 }
 
 function setCategory(category: string | null) {
   if (!category) {
-    updateQuery({ category: undefined, page: undefined })
+    updateQuery({
+      category: undefined,
+      subtype: undefined,
+      variant: undefined,
+      page: undefined,
+    })
     return
   }
   if (isArsenal.value) {
-    updateQuery({ category, page: undefined })
+    updateQuery({
+      category,
+      subtype: undefined,
+      variant: undefined,
+      page: undefined,
+    })
     return
   }
   const kind = category.startsWith('item:') ? 'item' : 'resource'
-  updateQuery({ category, kind, page: undefined })
+  updateQuery({ category, kind, subtype: undefined, variant: undefined, page: undefined })
+}
+
+function setSubtype(subtype: string | null) {
+  updateQuery({ subtype: subtype ?? undefined, page: undefined })
+}
+
+function setVariant(variant: string | null) {
+  updateQuery({ variant: variant ?? undefined, page: undefined })
+}
+
+function onMasterySelect(value: unknown) {
+  if (typeof value !== 'string') return
+  updateQuery({
+    maxMastery: value === 'all' ? undefined : value,
+    page: undefined,
+  })
 }
 
 function setPage(next: number) {
@@ -130,6 +166,9 @@ const { data, isPending, isError, refetch } = useQuery({
     queryText.value,
     isArsenal.value ? null : selectedKind.value,
     selectedCategory.value,
+    isArsenal.value ? selectedSubtype.value : null,
+    isArsenal.value ? selectedVariant.value : null,
+    isArsenal.value ? selectedMaxMastery.value : null,
     page.value,
   ]),
   queryFn: () =>
@@ -138,6 +177,12 @@ const { data, isPending, isError, refetch } = useQuery({
       kind: isArsenal.value ? undefined : (selectedKind.value ?? undefined),
       category: selectedCategory.value ?? undefined,
       group: props.group,
+      subtype: isArsenal.value ? (selectedSubtype.value ?? undefined) : undefined,
+      variant: isArsenal.value ? (selectedVariant.value ?? undefined) : undefined,
+      maxMastery:
+        isArsenal.value && selectedMaxMastery.value !== null
+          ? selectedMaxMastery.value
+          : undefined,
       page: page.value,
     }),
   staleTime: 5 * 60_000,
@@ -189,6 +234,67 @@ const categoryPillOptions = computed(() => {
 
 function onKindPillChange(value: string | null) {
   setKind(value === 'item' || value === 'resource' ? value : null)
+}
+
+const selectedArsenalCategory = computed(() => {
+  if (!isArsenal.value) return null
+  const category = selectedCategory.value
+  return category?.startsWith('item:') ? category.slice('item:'.length) : null
+})
+
+const subtypePillOptions = computed(() =>
+  (data.value?.facets.subtypes ?? []).map((option) => ({
+    key: option.key,
+    label: option.name,
+    count: option.count,
+  })),
+)
+
+const variantPillOptions = computed(() =>
+  (data.value?.facets.variants ?? []).map((option) => ({
+    key: option.key,
+    label: option.name,
+    count: option.count,
+  })),
+)
+
+const subtypeFilterLabel = computed(() => {
+  switch (selectedArsenalCategory.value) {
+    case 'warframes':
+      return t('database.arsenalFilters.warframes')
+    case 'companions':
+      return t('database.arsenalFilters.companions')
+    default:
+      return t('database.arsenalFilters.weapons')
+  }
+})
+
+const masteryFilterItems = computed(() => [
+  { value: 'all', label: t('database.arsenalFilters.masteryAny') },
+  { value: '0', label: t('database.arsenalFilters.masteryNone') },
+  ...Array.from({ length: 17 }, (_, index) => {
+    const rank = index + 1
+    return {
+      value: String(rank),
+      label: t('database.arsenalFilters.masteryAtMost', { rank }),
+    }
+  }),
+])
+
+function entryKindLabel(entry: { kind: CatalogEntityKind; categoryKey: string }): string {
+  if (isArsenal.value && entry.kind === 'item') {
+    const key = entry.categoryKey.replace(/^item:/, '')
+    if (key === 'warframes') return t('database.arsenalKinds.warframe')
+    if (key === 'primary' || key === 'secondary' || key === 'melee') {
+      return t('database.arsenalKinds.weapon')
+    }
+    if (key === 'companions') return t('database.arsenalKinds.companion')
+  }
+  return t(`database.entityKinds.${entry.kind}`)
+}
+
+function formatMastery(value: number): string {
+  return new Intl.NumberFormat(locale.value).format(value)
 }
 
 function entryRoute(entry: { kind: CatalogEntityKind; id: string }) {
@@ -294,22 +400,82 @@ function entryIcon(kind: CatalogEntityKind): string {
             />
           </div>
 
-          <div class="w-full border-t border-default/60 pt-3 sm:max-w-md">
-            <label for="catalog-search" class="mb-1 block text-xs font-medium text-muted">
-              {{ t('database.items.searchLabel') }}
-            </label>
-            <UInput
-              id="catalog-search"
-              v-model="searchInput"
-              type="search"
-              size="md"
-              class="w-full"
-              maxlength="100"
-              :placeholder="t(`codexHub.${pageKey}.searchPlaceholder`)"
-              :aria-label="t('database.items.searchLabel')"
-              data-testid="catalog-search"
+          <div
+            v-if="isArsenal && subtypePillOptions.length > 0"
+            class="flex flex-col gap-1.5 sm:flex-row sm:items-start"
+          >
+            <span class="w-20 shrink-0 pt-1 text-xs font-medium text-muted">
+              {{ subtypeFilterLabel }}
+            </span>
+            <CodexPillFilter
+              :model-value="selectedSubtype"
+              :options="subtypePillOptions"
+              :all-label="t('codexHub.itemsPage.allKinds')"
+              :label="subtypeFilterLabel"
+              test-id-prefix="arsenal-subtype"
+              @update:model-value="setSubtype"
             />
-            <p class="mt-1 text-xs text-muted">{{ t('database.items.searchHint') }}</p>
+          </div>
+
+          <div
+            v-if="isArsenal && variantPillOptions.length > 0"
+            class="flex flex-col gap-1.5 sm:flex-row sm:items-start"
+          >
+            <span class="w-20 shrink-0 pt-1 text-xs font-medium text-muted">
+              {{ t('database.arsenalFilters.variant') }}
+            </span>
+            <CodexPillFilter
+              :model-value="selectedVariant"
+              :options="variantPillOptions"
+              :all-label="t('codexHub.itemsPage.allKinds')"
+              :label="t('database.arsenalFilters.variant')"
+              test-id-prefix="arsenal-variant"
+              @update:model-value="setVariant"
+            />
+          </div>
+
+          <div class="space-y-2 border-t border-default/60 pt-3">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
+              <div class="w-full sm:max-w-md sm:flex-1">
+                <label for="catalog-search" class="mb-1 block text-xs font-medium text-muted">
+                  {{ t('database.items.searchLabel') }}
+                </label>
+                <UInput
+                  id="catalog-search"
+                  v-model="searchInput"
+                  type="search"
+                  size="md"
+                  class="w-full"
+                  maxlength="100"
+                  :placeholder="t(`codexHub.${pageKey}.searchPlaceholder`)"
+                  :aria-label="t('database.items.searchLabel')"
+                  data-testid="catalog-search"
+                />
+              </div>
+              <div v-if="isArsenal" class="w-full sm:w-48">
+                <label
+                  for="arsenal-mastery-filter"
+                  class="mb-1 block text-xs font-medium text-muted"
+                >
+                  {{ t('database.arsenalFilters.mastery') }}
+                </label>
+                <USelect
+                  id="arsenal-mastery-filter"
+                  :model-value="
+                    selectedMaxMastery === null ? 'all' : String(selectedMaxMastery)
+                  "
+                  :items="masteryFilterItems"
+                  value-key="value"
+                  label-key="label"
+                  size="md"
+                  :aria-label="t('database.arsenalFilters.mastery')"
+                  class="w-full"
+                  data-testid="arsenal-mastery-filter"
+                  @update:model-value="onMasterySelect"
+                />
+              </div>
+            </div>
+            <p class="text-xs text-muted">{{ t('database.items.searchHint') }}</p>
           </div>
         </div>
       </UCard>
@@ -376,7 +542,7 @@ function entryIcon(kind: CatalogEntityKind): string {
                     {{ entry.name }}
                   </span>
                   <UBadge color="neutral" variant="soft" size="sm">
-                    {{ t(`database.entityKinds.${entry.kind}`) }}
+                    {{ entryKindLabel(entry) }}
                   </UBadge>
                   <UBadge v-if="entry.isPrime" color="warning" variant="soft" size="sm">
                     {{ t('database.entity.prime') }}
@@ -395,6 +561,9 @@ function entryIcon(kind: CatalogEntityKind): string {
                   </span>
                   <span v-if="entry.masteryReq && entry.masteryReq > 0">
                     · {{ t('database.entity.mastery', { value: entry.masteryReq }) }}
+                  </span>
+                  <span v-if="entry.masteryXp" data-testid="catalog-card-mastery-xp">
+                    · {{ t('database.entity.masteryXp', { value: formatMastery(entry.masteryXp) }) }}
                   </span>
                   <span v-if="entry.hasRecipe">· {{ t('database.items.cardRecipe') }}</span>
                   <span v-if="entry.dropCount > 0">

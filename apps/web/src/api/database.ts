@@ -34,6 +34,7 @@ export interface ItemSummary {
   type: string
   typeName: string
   masteryReq: number | null
+  masteryXp: number | null
   isPrime: boolean
   imageUrl: string | null
   dropCount: number
@@ -235,6 +236,7 @@ export interface CatalogEntitySummary {
   type: string
   typeName: string
   masteryReq: number | null
+  masteryXp: number | null
   isPrime: boolean
   imageUrl: string | null
   dropCount: number
@@ -248,11 +250,16 @@ export interface ItemsResourcesListDto {
     kind: CatalogEntityKind | null
     category: string | null
     group: ItemsResourcesGroup | null
+    subtype: string | null
+    variant: string | null
+    maxMastery: number | null
   }
   facets: {
     kinds: FacetOption[]
     items: FacetOption[]
     resources: FacetOption[]
+    subtypes: FacetOption[]
+    variants: FacetOption[]
   }
   total: number
   page: number
@@ -265,6 +272,9 @@ export interface ItemsResourcesListParams {
   kind?: CatalogEntityKind
   category?: string
   group?: ItemsResourcesGroup
+  subtype?: string
+  variant?: string
+  maxMastery?: number
   page?: number
 }
 
@@ -391,6 +401,9 @@ export async function fetchItemsResources(
   if (filters.kind) params.kind = filters.kind
   if (filters.category) params.category = filters.category
   if (filters.group) params.group = filters.group
+  if (filters.subtype) params.subtype = filters.subtype
+  if (filters.variant) params.variant = filters.variant
+  if (filters.maxMastery !== undefined) params.maxMastery = String(filters.maxMastery)
   appendPage(params, filters.page)
   const response = await http.get<ItemsResourcesListDto>('/api/v1/items-resources', { params })
   return response.data

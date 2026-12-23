@@ -27,6 +27,9 @@ const route = useRoute()
 const router = useRouter()
 const preferences = usePreferencesStore()
 const apiLang = computed(() => toWorldStateLang(preferences.locale))
+const realmLabel = computed(() =>
+  preferences.realm === 'cn' ? t('nav.realmCn') : t('nav.realmGlobal'),
+)
 
 const isArsenal = computed(() => props.group === 'arsenal')
 const boardKey = computed(() => (isArsenal.value ? 'arsenal' : 'items'))
@@ -317,7 +320,7 @@ function entryIcon(kind: CatalogEntityKind): string {
           {{ t(`codexHub.cards.${boardKey}.title`) }}
         </h1>
         <UBadge color="primary" variant="soft" size="sm">
-          {{ t('database.badgeRealm') }}
+          {{ realmLabel }}
         </UBadge>
       </div>
       <p class="mt-1 text-sm text-muted">{{ t(`codexHub.${pageKey}.subtitle`) }}</p>

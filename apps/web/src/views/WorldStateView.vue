@@ -115,6 +115,9 @@ interface NavGroup {
 const { t, te, locale } = useI18n()
 const preferences = usePreferencesStore()
 const apiLang = computed(() => toWorldStateLang(preferences.locale))
+const realmLabel = computed(() =>
+  preferences.realm === 'cn' ? t('nav.realmCn') : t('nav.realmGlobal'),
+)
 const colon = computed(() => (locale.value.startsWith('zh') ? '：' : ':'))
 
 useHead({ title: computed(() => t('meta.worldStateTitle')) })
@@ -989,7 +992,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
             {{ t('worldstate.title') }}
           </h1>
           <UBadge color="primary" variant="soft" size="sm">
-            {{ t('worldstate.badgeRealm') }}
+            {{ realmLabel + ' · PC' }}
           </UBadge>
           <UBadge
             v-if="SHOW_STALE_NOTICE && data?.meta.stale"
@@ -1077,7 +1080,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
           <p class="mt-2 font-mono text-base font-semibold tabular-nums text-highlighted sm:text-lg">
             {{ utcNowLabel }}
           </p>
-          <p class="mt-1 text-xs text-muted">{{ t('worldstate.badgeRealm') }}</p>
+          <p class="mt-1 text-xs text-muted">{{ realmLabel + ' · PC' }}</p>
         </article>
 
         <article

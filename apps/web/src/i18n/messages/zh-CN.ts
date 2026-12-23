@@ -446,7 +446,7 @@ export default {
   },
   worldstate: {
     title: '世界状态',
-    subtitle: '国际服实时世界状态、周期轮换、每日与每周任务及赏金。',
+    subtitle: '实时世界状态、周期轮换、每日与每周任务及赏金。',
     badgeRealm: '国际服 · PC',
     refresh: '刷新',
     refreshing: '刷新中…',

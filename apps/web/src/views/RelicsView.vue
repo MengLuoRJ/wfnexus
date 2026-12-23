@@ -36,6 +36,9 @@ const route = useRoute()
 const router = useRouter()
 const preferences = usePreferencesStore()
 const apiLang = computed(() => toWorldStateLang(preferences.locale))
+const realmLabel = computed(() =>
+  preferences.realm === 'cn' ? t('nav.realmCn') : t('nav.realmGlobal'),
+)
 
 useHead({ title: computed(() => t('meta.relicsTitle')) })
 
@@ -200,7 +203,7 @@ function moreRewardCount(relic: RelicSummary) {
             {{ t('relics.title') }}
           </h1>
           <UBadge color="primary" variant="soft" size="sm">
-            {{ t('relics.badgeRealm') }}
+            {{ realmLabel + ' · PC' }}
           </UBadge>
         </div>
         <p class="mt-1 text-sm text-muted">

@@ -21,6 +21,9 @@ const route = useRoute()
 const router = useRouter()
 const preferences = usePreferencesStore()
 const apiLang = computed(() => toWorldStateLang(preferences.locale))
+const realmLabel = computed(() =>
+  preferences.realm === 'cn' ? t('nav.realmCn') : t('nav.realmGlobal'),
+)
 
 useHead({ title: computed(() => t('meta.codexModsTitle')) })
 
@@ -151,7 +154,7 @@ const rarityPillOptions = computed(() =>
           {{ t('codexHub.cards.mods.title') }}
         </h1>
         <UBadge color="primary" variant="soft" size="sm">
-          {{ t('database.badgeRealm') }}
+          {{ realmLabel }}
         </UBadge>
       </div>
       <p class="mt-1 text-sm text-muted">{{ t('codexHub.modsPage.subtitle') }}</p>

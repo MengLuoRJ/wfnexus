@@ -26,6 +26,9 @@ const route = useRoute()
 const router = useRouter()
 const preferences = usePreferencesStore()
 const apiLang = computed(() => toWorldStateLang(preferences.locale))
+const realmLabel = computed(() =>
+  preferences.realm === 'cn' ? t('nav.realmCn') : t('nav.realmGlobal'),
+)
 
 useHead({ title: computed(() => t('meta.fissuresTitle')) })
 
@@ -172,7 +175,7 @@ const updatedLabel = computed(() =>
             {{ t('fissures.title') }}
           </h1>
           <UBadge color="primary" variant="soft" size="sm">
-            {{ t('fissures.badgeRealm') }}
+            {{ realmLabel + ' · PC' }}
           </UBadge>
           <UBadge
             v-if="data?.meta.stale"

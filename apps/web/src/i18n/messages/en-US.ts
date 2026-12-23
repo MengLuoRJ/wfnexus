@@ -457,7 +457,7 @@ export default {
   },
   worldstate: {
     title: 'World state',
-    subtitle: 'Live Global realm world state, cycles, daily and weekly missions, and bounties.',
+    subtitle: 'Live world state, cycles, daily and weekly missions, and bounties.',
     badgeRealm: 'Global · PC',
     refresh: 'Refresh',
     refreshing: 'Refreshing…',

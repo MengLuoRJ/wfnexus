@@ -42,6 +42,9 @@ const route = useRoute()
 const router = useRouter()
 const preferences = usePreferencesStore()
 const apiLang = computed(() => toWorldStateLang(preferences.locale))
+const realmLabel = computed(() =>
+  preferences.realm === 'cn' ? t('nav.realmCn') : t('nav.realmGlobal'),
+)
 
 useHead({
   title: computed(() => t(`meta.codexTitles.${props.category}`)),
@@ -259,7 +262,7 @@ function progressLabel(progress: CodexProgress, scansRequired: number | null): s
           {{ t(`codex.categoryPages.${category}.title`) }}
         </h1>
         <UBadge color="primary" variant="soft" size="sm">
-          {{ t('codex.badgeRealm') }}
+          {{ realmLabel }}
         </UBadge>
       </div>
       <p class="mt-1 text-sm text-muted">

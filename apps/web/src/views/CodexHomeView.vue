@@ -17,6 +17,9 @@ import { usePreferencesStore } from '@/stores/preferences'
 const { t } = useI18n()
 const preferences = usePreferencesStore()
 const apiLang = computed(() => toWorldStateLang(preferences.locale))
+const realmLabel = computed(() =>
+  preferences.realm === 'cn' ? t('nav.realmCn') : t('nav.realmGlobal'),
+)
 
 useHead({ title: computed(() => t('meta.codexHomeTitle')) })
 
@@ -197,7 +200,7 @@ const sections = computed(() => {
           {{ t('codexHub.title') }}
         </h1>
         <UBadge color="primary" variant="soft" size="sm">
-          {{ t('codex.badgeRealm') }}
+          {{ realmLabel }}
         </UBadge>
       </div>
       <p class="mt-1 max-w-3xl text-sm leading-6 text-muted">

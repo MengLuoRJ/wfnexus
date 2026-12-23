@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import {
   createCheckin,
+  fetchCheckinHeatmap,
   fetchCheckins,
   fetchExperience,
   type CheckinItemDto,
@@ -33,8 +34,42 @@ const checkinsQuery = useQuery({
   queryFn: () => fetchCheckins(checkinPage.value),
 })
 
+const heatmapQuery = useQuery({
+  queryKey: ['checkins', 'heatmap'],
+  queryFn: () => fetchCheckinHeatmap(365),
+})
+
 const experience = computed(() => experienceQuery.data.value ?? null)
 const checkins = computed(() => checkinsQuery.data.value ?? null)
+const heatmap = computed(() => heatmapQuery.data.value ?? null)
+
+interface HeatmapCell {
+  date: string | null
+  checked: boolean
+}
+
+const heatmapWeeks = computed<HeatmapCell[][]>(() => {
+  const value = heatmap.value
+  if (!value) return []
+  const checked = new Set(value.checkedDates)
+  const startMs = Date.parse(`${value.startDate}T00:00:00.000Z`)
+  const endMs = Date.parse(`${value.endDate}T00:00:00.000Z`)
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs) return []
+  const cells: HeatmapCell[] = []
+  const startDay = new Date(startMs).getUTCDay()
+  const leading = (startDay + 6) % 7
+  for (let i = 0; i < leading; i += 1) cells.push({ date: null, checked: false })
+  for (let ms = startMs; ms <= endMs; ms += 86_400_000) {
+    const date = new Date(ms).toISOString().slice(0, 10)
+    cells.push({ date, checked: checked.has(date) })
+  }
+  while (cells.length % 7 !== 0) cells.push({ date: null, checked: false })
+  const weeks: HeatmapCell[][] = []
+  for (let i = 0; i < cells.length; i += 7) {
+    weeks.push(cells.slice(i, i + 7))
+  }
+  return weeks
+})
 
 const totalXpLabel = computed(() =>
   new Intl.NumberFormat(locale.value).format(experience.value?.totalXp ?? 0),
@@ -53,6 +88,7 @@ const checkinMutation = useMutation({
       queryClient.invalidateQueries({ queryKey: ['experience'] }),
       queryClient.invalidateQueries({ queryKey: ['checkins'] }),
     ])
+    await queryClient.invalidateQueries({ queryKey: ['checkins', 'heatmap'] })
   },
   onError: async (error) => {
     if (isAlreadyCheckedInError(error)) {
@@ -61,6 +97,7 @@ const checkinMutation = useMutation({
         queryClient.invalidateQueries({ queryKey: ['experience'] }),
         queryClient.invalidateQueries({ queryKey: ['checkins'] }),
       ])
+      await queryClient.invalidateQueries({ queryKey: ['checkins', 'heatmap'] })
       return
     }
     feedback.value = 'failed'
@@ -83,6 +120,7 @@ function sourceLabel(source: string) {
 function retryAll() {
   void experienceQuery.refetch()
   void checkinsQuery.refetch()
+  void heatmapQuery.refetch()
 }
 
 function setCheckinPage(page: number) {
@@ -173,6 +211,61 @@ function experienceKey(item: ExperienceItemDto) {
           ·
           {{ t('settings.experience.resetNote') }}
         </p>
+
+        <div class="mt-4 border-t border-default pt-4" data-testid="checkin-heatmap">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold text-highlighted">
+              {{ t('settings.experience.heatmapTitle') }}
+            </h3>
+            <span v-if="heatmap" class="text-xs text-muted">
+              {{ t('settings.experience.heatmapSummary', { days: heatmap.days, total: heatmap.total }) }}
+            </span>
+          </div>
+          <p v-if="heatmapQuery.isPending.value" class="mt-3 text-xs text-muted">
+            {{ t('settings.experience.heatmapLoading') }}
+          </p>
+          <p v-else-if="heatmapQuery.isError.value" class="mt-3 text-xs text-error">
+            {{ t('settings.experience.heatmapFailed') }}
+          </p>
+          <div v-else-if="heatmap" class="mt-3 space-y-2">
+            <div class="overflow-x-auto pb-1">
+              <div class="flex w-max gap-[3px]">
+                <div
+                  v-for="(week, weekIndex) in heatmapWeeks"
+                  :key="weekIndex"
+                  class="grid gap-[3px]"
+                  style="grid-template-rows: repeat(7, 10px)"
+                >
+                  <template v-for="(cell, dayIndex) in week" :key="`${weekIndex}-${dayIndex}`">
+                    <span v-if="!cell.date" class="size-[10px]" aria-hidden="true" />
+                    <span
+                      v-else
+                      class="size-[10px] rounded-[2px]"
+                      :class="cell.checked ? 'bg-primary' : 'bg-elevated'"
+                      :title="
+                        cell.checked
+                          ? t('settings.experience.heatmapDayChecked', { date: cell.date })
+                          : t('settings.experience.heatmapDayUnchecked', { date: cell.date })
+                      "
+                      :data-date="cell.date"
+                      data-testid="heatmap-day"
+                    />
+                  </template>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-4 text-xs text-muted">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="size-[10px] rounded-[2px] bg-primary" />
+                {{ t('settings.experience.heatmapChecked') }}
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="size-[10px] rounded-[2px] bg-elevated" />
+                {{ t('settings.experience.heatmapUnchecked') }}
+              </span>
+            </div>
+          </div>
+        </div>
 
         <p
           v-if="feedback"

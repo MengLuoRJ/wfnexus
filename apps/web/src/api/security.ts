@@ -6,6 +6,49 @@ export interface PasswordCodeRequestResponse {
   cooldownSeconds: number
 }
 
+export interface AccountSession {
+  id: string
+  current: boolean
+  ipAddress: string | null
+  userAgent: string | null
+  createdAt: string
+  lastActiveAt: string
+  expiresAt: string
+}
+
+export interface AccountSessionsResponse {
+  items: AccountSession[]
+  serverTime: string
+}
+
+export interface LoginRecord {
+  id: string
+  ipAddress: string | null
+  userAgent: string | null
+  createdAt: string
+}
+
+export interface LoginHistoryResponse {
+  items: LoginRecord[]
+  total: number
+  page: number
+  pageSize: number
+  totalPages: number
+  serverTime: string
+}
+
+export async function fetchAccountSessions(): Promise<AccountSessionsResponse> {
+  const { data } = await http.get<AccountSessionsResponse>('/api/v1/account/sessions')
+  return data
+}
+
+export async function fetchLoginHistory(page = 1): Promise<LoginHistoryResponse> {
+  const { data } = await http.get<LoginHistoryResponse>('/api/v1/account/login-history', {
+    params: { page },
+  })
+  return data
+}
+
 export async function requestPasswordChangeCode(): Promise<PasswordCodeRequestResponse> {
   const { data } = await http.post<PasswordCodeRequestResponse>(
     '/api/v1/account/password/request-code',

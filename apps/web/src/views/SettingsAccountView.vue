@@ -10,7 +10,7 @@ import AccountMessagesPanel from '@/components/AccountMessagesPanel.vue'
 import AccountSecurityPanel from '@/components/AccountSecurityPanel.vue'
 import SettingsExperienceCard from '@/components/SettingsExperienceCard.vue'
 
-type AccountTab = 'profile' | 'security' | 'messages'
+type AccountTab = 'profile' | 'spaces' | 'security' | 'messages'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -31,12 +31,13 @@ const spaces = computed(() => me.value?.spaces ?? [])
 
 const activeTab = computed<AccountTab>(() => {
   const value = route.query.tab
-  if (value === 'security' || value === 'messages') return value
+  if (value === 'spaces' || value === 'security' || value === 'messages') return value
   return 'profile'
 })
 
 const tabs = computed<Array<{ key: AccountTab; label: string; icon: string }>>(() => [
   { key: 'profile', label: t('settings.tabProfile'), icon: 'i-lucide-circle-user-round' },
+  { key: 'spaces', label: t('settings.tabSpaces'), icon: 'i-lucide-database' },
   { key: 'security', label: t('settings.tabSecurity'), icon: 'i-lucide-shield-check' },
   { key: 'messages', label: t('settings.tabMessages'), icon: 'i-lucide-mail' },
 ])
@@ -166,7 +167,9 @@ function realmDescription(space: PlayerSpace) {
             </UCard>
 
             <SettingsExperienceCard />
+          </template>
 
+          <template v-else-if="activeTab === 'spaces'">
             <UCard>
               <template #header>
                 <h2 class="font-semibold text-highlighted">{{ t('settings.spacesTitle') }}</h2>

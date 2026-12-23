@@ -37,6 +37,15 @@ export interface CheckinsDto {
   serverTime: string
 }
 
+export interface CheckinHeatmapDto {
+  startDate: string
+  endDate: string
+  days: number
+  checkedDates: string[]
+  total: number
+  serverTime: string
+}
+
 export interface CheckinResultDto {
   checkin: CheckinItemDto
   totalXp: number
@@ -56,6 +65,13 @@ export async function fetchExperience(page = 1): Promise<ExperienceListDto> {
 export async function fetchCheckins(page = 1): Promise<CheckinsDto> {
   const response = await http.get<CheckinsDto>('/api/v1/checkins', {
     params: { page },
+  })
+  return response.data
+}
+
+export async function fetchCheckinHeatmap(days = 365): Promise<CheckinHeatmapDto> {
+  const response = await http.get<CheckinHeatmapDto>('/api/v1/checkins/heatmap', {
+    params: { days },
   })
   return response.data
 }

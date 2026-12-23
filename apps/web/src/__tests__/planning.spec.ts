@@ -3,13 +3,17 @@ import {
   GUEST_MATERIALS_STORAGE_KEY,
   addGuestMaterialGoal,
   clearGuestMaterials,
+  consumeGuestInventory,
   deleteGuestMaterialGoal,
   emptyGuestMaterials,
+  guestCollected,
+  guestInventoryMergeItems,
   guestMaterialGoalName,
   guestMaterialGoalType,
   hasGuestMaterials,
   loadGuestMaterials,
   saveGuestMaterials,
+  setGuestCollected,
   sortMaterialGoals,
   toGuestMaterialMergePayload,
   updateGuestMaterialGoal,
@@ -49,15 +53,15 @@ function materialInput(overrides: Partial<GuestMaterialGoalInput> = {}): GuestMa
 
 describe('guest material goal storage helpers', () => {
   it('loads empty state for missing or malformed storage', () => {
-    expect(loadGuestMaterials(memoryStorage())).toEqual({ materials: [] })
+    expect(loadGuestMaterials(memoryStorage())).toEqual({ materials: [], inventory: {} })
     expect(
       loadGuestMaterials(memoryStorage({ [GUEST_MATERIALS_STORAGE_KEY]: 'not-json' })),
-    ).toEqual({ materials: [] })
+    ).toEqual({ materials: [], inventory: {} })
     expect(
       loadGuestMaterials(
         memoryStorage({ [GUEST_MATERIALS_STORAGE_KEY]: JSON.stringify({ materials: 'bad' }) }),
       ),
-    ).toEqual({ materials: [] })
+    ).toEqual({ materials: [], inventory: {} })
   })
 
   it('saves, reloads, deduplicates by resource and clears guest materials', () => {
@@ -75,6 +79,7 @@ describe('guest material goal storage helpers', () => {
       completed: false,
       createdAt: NOW,
     })
+    expect(addGuestMaterialGoal(emptyGuestMaterials(), materialInput({ quantity: 60 }), NOW).materials[0]?.quantity).toBe(60)
     expect(first.materials[0]!.id).toMatch(/^[0-9a-f-]{36}$/i)
 
     const duplicate = addGuestMaterialGoal(first, materialInput(), NOW)
@@ -99,11 +104,49 @@ describe('guest material goal storage helpers', () => {
     ).toHaveLength(1)
 
     clearGuestMaterials(storage)
-    expect(loadGuestMaterials(storage)).toEqual({ materials: [] })
+    expect(loadGuestMaterials(storage)).toEqual({ materials: [], inventory: {} })
+  })
+
+  it('stores collected inventory, consumes shared materials and merges inventory items', () => {
+    let state = emptyGuestMaterials()
+    expect(hasGuestMaterials(state)).toBe(false)
+    state = setGuestCollected(state, '/Misc/Ferrite', 500)
+    expect(hasGuestMaterials(state)).toBe(true)
+    expect(guestCollected(state, '/Misc/Ferrite')).toBe(500)
+    expect(guestCollected(state, '/Misc/Unknown')).toBe(0)
+    expect(guestInventoryMergeItems(state)).toEqual([{ uniqueName: '/Misc/Ferrite', quantity: 500 }])
+
+    const consumed = consumeGuestInventory(state, [
+      { uniqueName: '/Misc/Ferrite', count: 100 },
+      { uniqueName: '/Misc/Ferrite', count: 50 },
+    ])
+    expect(consumed && guestCollected(consumed, '/Misc/Ferrite')).toBe(350)
+    expect(consumeGuestInventory(state, [{ uniqueName: '/Misc/Ferrite', count: 501 }])).toBeNull()
+    expect(consumeGuestInventory(state, [{ uniqueName: '/Misc/Rubedo', count: 1 }])).toBeNull()
+    expect(guestCollected(setGuestCollected(state, '/Misc/Ferrite', 0), '/Misc/Ferrite')).toBe(0)
+
+    const storage = memoryStorage()
+    saveGuestMaterials(state, storage)
+    expect(loadGuestMaterials(storage).inventory).toEqual({ '/Misc/Ferrite': 500 })
+    expect(
+      loadGuestMaterials(
+        memoryStorage({
+          [GUEST_MATERIALS_STORAGE_KEY]: JSON.stringify({
+            materials: [],
+            inventory: { '/Misc/Ferrite': 12, '/Misc/Bad': -1, '/Misc/Zero': 0 },
+          }),
+        }),
+      ).inventory,
+    ).toEqual({ '/Misc/Ferrite': 12 })
   })
 
   it('updates quantities and completion, deletes, localizes and merges', () => {
-    const base = addGuestMaterialGoal(emptyGuestMaterials(), materialInput(), NOW)
+    const base = addGuestMaterialGoal(
+      emptyGuestMaterials(),
+      materialInput({ quantity: 25 }),
+      NOW,
+    )
+    expect(base.materials[0]?.quantity).toBe(25)
     const goal = base.materials[0]!
     const second = addGuestMaterialGoal(
       base,

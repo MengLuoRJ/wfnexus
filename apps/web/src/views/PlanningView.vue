@@ -34,12 +34,17 @@ import {
   type CraftingPlan,
 } from '@/api/crafting'
 import {
+  consumeMaterialInventory,
   deleteMaterialGoal,
+  fetchMaterialInventory,
   materialGoalsQueryKey,
+  materialInventoryQueryKey,
   mergeMaterialGoals,
   updateMaterialGoal,
+  updateMaterialInventory,
   type MaterialGoalPatch,
   type MaterialGoalsDto,
+  type MaterialInventoryDto,
   type MaterialSource,
 } from '@/api/planning'
 import { fetchWorldState, toWorldStateLang } from '@/api/worldstate'
@@ -67,10 +72,13 @@ import {
 } from '@/lib/crafting'
 import { normalizeOptionalQuery } from '@/lib/database'
 import {
+  consumeGuestInventory,
   deleteGuestMaterialGoal,
+  guestInventoryMergeItems,
   guestMaterialGoalName,
   guestMaterialGoalType,
   hasGuestMaterials,
+  setGuestCollected,
   sortMaterialGoals,
   toGuestMaterialMergePayload,
   updateGuestMaterialGoal,
@@ -165,6 +173,18 @@ const {
   isFetching: materialsFetching,
   refetch: refetchServerMaterials,
 } = useServerMaterials(userId, apiLang)
+
+const serverInventoryKey = computed(() =>
+  materialInventoryQueryKey('global', userId.value || 'anonymous'),
+)
+
+const { data: serverInventory } = useQuery({
+  queryKey: serverInventoryKey,
+  queryFn: () => fetchMaterialInventory('global'),
+  enabled: computed(() => Boolean(userId.value)),
+  staleTime: 10_000,
+  retry: 1,
+})
 
 const {
   data: worldData,
@@ -850,7 +870,7 @@ const guestGoalMaterialIds = computed(() =>
   Array.from(new Set(guestCrafting.state.value.goals.map((goal) => goal.targetId))).sort(),
 )
 
-const { data: guestGoalMaterialsData } = useQuery({
+const { data: guestGoalMaterialsData, isPending: guestGoalMaterialsPending } = useQuery({
   queryKey: computed(() => [
     'crafting',
     'guest-goal-materials',
@@ -936,7 +956,24 @@ const {
 const summaryPlan = computed<CraftingPlan | null>(() => {
   if (user.value) return serverGoals.value?.plan ?? null
   if (guestPlanTargets.value.length === 0) return null
-  return guestPlanData.value?.plan ?? null
+  const plan = guestPlanData.value?.plan ?? null
+  if (!plan) return null
+  const goalMaterials = guestGoalMaterialsData.value
+  if (!goalMaterials) return plan
+  const aggregated = new Map<string, CraftingMaterial>()
+  for (const goal of guestCrafting.state.value.goals) {
+    if (goal.status === 'done' || goal.status === 'crafting') continue
+    for (const material of goalMaterials[goal.targetId] ?? []) {
+      const count = material.count * goal.quantity
+      const existing = aggregated.get(material.uniqueName)
+      if (existing) {
+        existing.count += count
+      } else {
+        aggregated.set(material.uniqueName, { ...material, count })
+      }
+    }
+  }
+  return { ...plan, materials: [...aggregated.values()] }
 })
 
 const summaryPending = computed(() => {
@@ -1022,13 +1059,103 @@ function onQuantityChange(goal: GoalView, event: Event) {
 }
 
 function onStatusChange(goal: GoalView, event: Event) {
-  const value = (event.target as HTMLSelectElement).value
+  const select = event.target as HTMLSelectElement
+  const value = select.value
   if (!isCraftingGoalStatus(value) || value === goal.status) return
+  if (value === 'crafting') {
+    select.value = goal.status
+    void handleStartCrafting(goal)
+    return
+  }
   void handleUpdateGoal(goal, { status: value })
 }
 
-function handleStartCrafting(goal: GoalView) {
-  void handleUpdateGoal(goal, { status: 'crafting' })
+async function handleStartCrafting(goal: GoalView) {
+  if (isGoalPending(goal.id)) return
+  if (!goalMaterialsReady(goal)) {
+    toast.add({
+      title: t('crafting.plan.materialsNotEnough'),
+      color: 'warning',
+      icon: 'i-lucide-triangle-alert',
+    })
+    return
+  }
+  const items = goal.materials
+    .filter((material) => material.count > 0)
+    .map((material) => ({ uniqueName: material.uniqueName, count: material.count }))
+  if (!user.value) {
+    if (items.length) {
+      const next = consumeGuestInventory(guestMaterials.state.value, items)
+      if (!next) {
+        toast.add({
+          title: t('crafting.plan.materialsNotEnough'),
+          color: 'warning',
+          icon: 'i-lucide-triangle-alert',
+        })
+        return
+      }
+      guestMaterials.replace(next)
+    }
+    guestCrafting.replace(
+      updateGuestCraftingGoal(guestCrafting.state.value, goal.id, { status: 'crafting' }),
+    )
+    toast.add({
+      title: t('crafting.plan.craftStarted'),
+      color: 'success',
+      icon: 'i-lucide-circle-check',
+    })
+    return
+  }
+
+  const previousCollected = new Map<string, number>()
+  for (const item of items) previousCollected.set(item.uniqueName, collectedOf(item.uniqueName))
+  setGoalPending(goal.id, true)
+  let consumed = false
+  try {
+    if (items.length) {
+      const inventory = await consumeMaterialInventory(items)
+      consumed = true
+      queryClient.setQueryData<MaterialInventoryDto>(serverInventoryKey.value, inventory)
+    }
+    const result = await updateCraftingGoal(apiLang.value, goal.id, { status: 'crafting' })
+    queryClient.setQueryData<CraftingGoalsDto>(serverGoalsKey.value, (old) => {
+      if (!old) return old
+      return {
+        ...old,
+        goals: old.goals.map((item) => (item.id === result.goal.id ? result.goal : item)),
+      }
+    })
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['crafting', 'goals'] }),
+      queryClient.invalidateQueries({ queryKey: ['planning'] }),
+    ])
+    toast.add({
+      title: t('crafting.plan.craftStarted'),
+      color: 'success',
+      icon: 'i-lucide-circle-check',
+    })
+  } catch {
+    if (consumed && items.length) {
+      try {
+        const restored = await updateMaterialInventory(
+          items.map((item) => ({
+            uniqueName: item.uniqueName,
+            quantity: previousCollected.get(item.uniqueName) ?? 0,
+          })),
+        )
+        queryClient.setQueryData<MaterialInventoryDto>(serverInventoryKey.value, restored)
+      } catch {
+        // Best effort rollback; inventory can still be corrected in the summary.
+      }
+    }
+    toast.add({
+      title: t('crafting.plan.startFailed'),
+      color: 'error',
+      icon: 'i-lucide-circle-alert',
+    })
+  } finally {
+    setGoalPending(goal.id, false)
+  }
 }
 
 function handleFinishCrafting(goal: GoalView) {
@@ -1095,44 +1222,84 @@ function goalFinishLabel(goal: GoalView): string {
   return t('crafting.plan.finishAt', { time: formatDateTime(goal.finishAt) })
 }
 
+function goalMaterialsReady(goal: GoalView): boolean {
+  if (!user.value && guestGoalMaterialsPending.value) return false
+  if (goal.materials.length === 0) return true
+  const required = new Map<string, number>()
+  for (const material of goal.materials) {
+    if (material.count <= 0) continue
+    required.set(material.uniqueName, (required.get(material.uniqueName) ?? 0) + material.count)
+  }
+  for (const [uniqueName, count] of required) {
+    if (collectedOf(uniqueName) < count) return false
+  }
+  return true
+}
+
 const serverMaterialsKey = computed(() =>
   materialGoalsQueryKey('global', userId.value || 'anonymous', apiLang.value),
 )
 
+const collectedMap = computed<Map<string, number>>(() => {
+  const map = new Map<string, number>()
+  if (user.value) {
+    for (const item of serverInventory.value?.items ?? []) {
+      if (item.quantity > 0) map.set(item.uniqueName, item.quantity)
+    }
+    return map
+  }
+  for (const [uniqueName, quantity] of Object.entries(guestMaterials.state.value.inventory)) {
+    if (quantity > 0) map.set(uniqueName, quantity)
+  }
+  return map
+})
+
+function collectedOf(uniqueName: string): number {
+  return collectedMap.value.get(uniqueName) ?? 0
+}
+
 const displayMaterials = computed<MaterialGoalView[]>(() => {
   if (user.value) {
     return sortMaterialGoals(
-      (serverMaterials.value?.materials ?? []).map((item) => ({
-        id: item.id,
-        resourceId: item.resourceId,
-        uniqueName: item.uniqueName,
-        name: item.resource.name,
-        typeName: item.resource.typeName,
-        imageUrl: item.resource.imageUrl,
-        dropCount: item.resource.dropCount,
-        source: item.resource.source,
-        quantity: item.quantity,
-        progress: item.progress,
-        completed: item.completed,
-        createdAt: item.createdAt,
-      })),
+      (serverMaterials.value?.materials ?? []).map((item) => {
+        const collected = collectedOf(item.uniqueName)
+        const progress = Math.min(collected, item.quantity)
+        return {
+          id: item.id,
+          resourceId: item.resourceId,
+          uniqueName: item.uniqueName,
+          name: item.resource.name,
+          typeName: item.resource.typeName,
+          imageUrl: item.resource.imageUrl,
+          dropCount: item.resource.dropCount,
+          source: item.resource.source,
+          quantity: item.quantity,
+          progress,
+          completed: progress >= item.quantity,
+          createdAt: item.createdAt,
+        }
+      }),
     )
   }
   return sortMaterialGoals(
-    guestMaterials.state.value.materials.map((item) => ({
-      id: item.id,
-      resourceId: item.resourceId,
-      uniqueName: item.uniqueName,
-      name: guestMaterialGoalName(item, apiLang.value),
-      typeName: guestMaterialGoalType(item, apiLang.value),
-      imageUrl: item.imageUrl,
-      dropCount: item.dropCount,
-      source: item.source,
-      quantity: item.quantity,
-      progress: item.progress,
-      completed: item.completed,
-      createdAt: item.createdAt,
-    })),
+    guestMaterials.state.value.materials.map((item) => {
+      const collected = collectedOf(item.uniqueName)
+      const progress = Math.min(collected, item.quantity)
+      return {
+        id: item.id,
+        resourceId: item.resourceId,
+        uniqueName: item.uniqueName,
+        name: guestMaterialGoalName(item, apiLang.value),
+        typeName: guestMaterialGoalType(item, apiLang.value),
+        imageUrl: item.imageUrl,
+        dropCount: item.dropCount,
+        source: item.source,
+        quantity: item.quantity,
+        progress,
+        completed: progress >= item.quantity,
+        createdAt: item.createdAt,
+      }
+    }),
   )
 })
 
@@ -1144,15 +1311,28 @@ interface SummaryMaterialRow {
   kind: CraftingMaterial['kind'] | null
   required: number | null
   targetQuantity: number | null
-  progress: number | null
   goalId: string | null
+  collected: number
+  complete: boolean
+  threshold: number | null
+  remaining: number | null
 }
 
 const summaryMaterialRows = computed<SummaryMaterialRow[]>(() => {
   const rows: SummaryMaterialRow[] = []
   const byUnique = new Map<string, SummaryMaterialRow>()
+  const createRow = (init: Omit<SummaryMaterialRow, 'collected' | 'complete' | 'threshold' | 'remaining'>) => {
+    const threshold = init.required ?? init.targetQuantity
+    return {
+      ...init,
+      collected: 0,
+      complete: false,
+      threshold,
+      remaining: threshold,
+    }
+  }
   for (const material of summaryPlan.value?.materials ?? []) {
-    const row: SummaryMaterialRow = {
+    const row = createRow({
       key: material.uniqueName,
       uniqueName: material.uniqueName,
       name: material.name,
@@ -1160,9 +1340,8 @@ const summaryMaterialRows = computed<SummaryMaterialRow[]>(() => {
       kind: material.kind,
       required: material.count,
       targetQuantity: null,
-      progress: null,
       goalId: null,
-    }
+    })
     rows.push(row)
     byUnique.set(material.uniqueName, row)
   }
@@ -1170,12 +1349,11 @@ const summaryMaterialRows = computed<SummaryMaterialRow[]>(() => {
     const existing = byUnique.get(goal.uniqueName)
     if (existing) {
       existing.targetQuantity = goal.quantity
-      existing.progress = goal.progress
       existing.goalId = goal.id
       if (!existing.imageUrl) existing.imageUrl = goal.imageUrl
       continue
     }
-    const row: SummaryMaterialRow = {
+    const row = createRow({
       key: `goal-${goal.uniqueName || goal.resourceId}`,
       uniqueName: goal.uniqueName,
       name: goal.name,
@@ -1183,11 +1361,17 @@ const summaryMaterialRows = computed<SummaryMaterialRow[]>(() => {
       kind: null,
       required: null,
       targetQuantity: goal.quantity,
-      progress: goal.progress,
       goalId: goal.id,
-    }
+    })
     rows.push(row)
     byUnique.set(goal.uniqueName, row)
+  }
+  for (const row of rows) {
+    row.collected = collectedOf(row.uniqueName)
+    row.complete =
+      row.threshold !== null && row.threshold > 0 && row.collected >= row.threshold
+    row.remaining =
+      row.threshold !== null ? Math.max(0, row.threshold - row.collected) : null
   }
   return rows
 })
@@ -1266,14 +1450,69 @@ function onMaterialQuantityChange(goal: MaterialGoalView, event: Event) {
   if (next !== goal.quantity) void handleMaterialQuantity(goal, next)
 }
 
-function handleToggleMaterial(goal: MaterialGoalView, completed: boolean) {
-  const next = completed ? Math.min(goal.quantity, goal.progress + 1) : 0
-  void handleUpdateMaterial(goal, { progress: next })
+const pendingCollected = ref<Set<string>>(new Set())
+
+function isCollectedPending(uniqueName: string): boolean {
+  return pendingCollected.value.has(uniqueName)
 }
 
-function handleDecrementMaterial(goal: MaterialGoalView) {
-  if (goal.progress <= 0) return
-  void handleUpdateMaterial(goal, { progress: goal.progress - 1 })
+function setCollectedPending(uniqueName: string, pending: boolean) {
+  const next = new Set(pendingCollected.value)
+  if (pending) next.add(uniqueName)
+  else next.delete(uniqueName)
+  pendingCollected.value = next
+}
+
+async function handleSetCollected(uniqueName: string, quantity: number): Promise<boolean> {
+  if (!Number.isInteger(quantity) || quantity < 0 || quantity > 9_999_999) {
+    toast.add({
+      title: t('planning.materials.collectedInvalid'),
+      color: 'error',
+      icon: 'i-lucide-circle-alert',
+    })
+    return false
+  }
+  if (isCollectedPending(uniqueName)) return false
+  if (!user.value) {
+    guestMaterials.replace(setGuestCollected(guestMaterials.state.value, uniqueName, quantity))
+    return true
+  }
+  const previous = collectedOf(uniqueName)
+  if (quantity === previous) return true
+  setCollectedPending(uniqueName, true)
+  try {
+    const result = await updateMaterialInventory([{ uniqueName, quantity }])
+    queryClient.setQueryData<MaterialInventoryDto>(serverInventoryKey.value, result)
+    await queryClient.invalidateQueries({ queryKey: ['planning', 'materials'] })
+    return true
+  } catch {
+    toast.add({
+      title: t('planning.materials.collectedUpdateFailed'),
+      color: 'error',
+      icon: 'i-lucide-circle-alert',
+    })
+    return false
+  } finally {
+    setCollectedPending(uniqueName, false)
+  }
+}
+
+function onCollectedChange(row: SummaryMaterialRow, event: Event) {
+  const input = event.target as HTMLInputElement
+  const raw = input.value.trim()
+  const next = raw === '' ? 0 : Number(raw)
+  if (!Number.isInteger(next) || next < 0 || next > 9_999_999) {
+    input.value = String(row.collected)
+    toast.add({
+      title: t('planning.materials.collectedInvalid'),
+      color: 'error',
+      icon: 'i-lucide-circle-alert',
+    })
+    return
+  }
+  void handleSetCollected(row.uniqueName, next).then((ok) => {
+    if (!ok) input.value = String(row.collected)
+  })
 }
 
 async function handleDeleteMaterial(goal: MaterialGoalView) {
@@ -1361,6 +1600,7 @@ async function handleMerge() {
       const result = await mergeMaterialGoals(apiLang.value, {
         realm: 'global',
         materials: toGuestMaterialMergePayload(guestMaterials.state.value),
+        inventory: guestInventoryMergeItems(guestMaterials.state.value),
       })
       queryClient.setQueryData<MaterialGoalsDto>(serverMaterialsKey.value, {
         realm: result.realm,
@@ -1378,6 +1618,7 @@ async function handleMerge() {
       queryClient.invalidateQueries({ queryKey: ['todos'] }),
       queryClient.invalidateQueries({ queryKey: ['crafting', 'goals'] }),
       queryClient.invalidateQueries({ queryKey: ['planning', 'materials'] }),
+      queryClient.invalidateQueries({ queryKey: ['planning', 'inventory'] }),
     ])
     if (failedCount > 0) {
       mergeError.value =
@@ -2140,34 +2381,6 @@ async function refreshAll() {
                           {{ t('crafting.plan.openTarget') }}
                         </button>
                         <div
-                          v-if="goal.materials.length"
-                          class="mt-2 space-y-1"
-                          :data-testid="`crafting-goal-materials-${goal.id}`"
-                        >
-                          <p class="text-[11px] font-medium text-muted">
-                            {{
-                              t('crafting.calculator.materialsTitle', {
-                                count: goal.materials.length,
-                              })
-                            }}
-                          </p>
-                          <div class="flex flex-wrap gap-1.5">
-                            <span
-                              v-for="material in goal.materials"
-                              :key="material.uniqueName"
-                              class="inline-flex items-center gap-1 rounded-md border border-default px-1.5 py-0.5 text-[11px] text-toned"
-                            >
-                              <CatalogImage
-                                :src="material.imageUrl"
-                                :alt="material.name"
-                                class="size-5 shrink-0"
-                                icon="i-lucide-box"
-                              />
-                              {{ material.name }} ×{{ formatNumber(material.count) }}
-                            </span>
-                          </div>
-                        </div>
-                        <div
                           v-if="goal.status === 'crafting'"
                           class="mt-2 flex flex-wrap items-center gap-2"
                           data-testid="crafting-goal-timer"
@@ -2235,12 +2448,24 @@ async function refreshAll() {
                       <UButton
                         v-if="goal.status !== 'crafting' && goal.status !== 'done'"
                         size="xs"
+                        :color="goalMaterialsReady(goal) ? 'success' : 'primary'"
+                        :variant="goalMaterialsReady(goal) ? 'solid' : 'outline'"
                         icon="i-lucide-hammer"
                         :loading="isGoalPending(goal.id)"
+                        :disabled="!goalMaterialsReady(goal)"
+                        :title="
+                          goalMaterialsReady(goal)
+                            ? undefined
+                            : t('crafting.plan.materialsNotEnough')
+                        "
                         :data-testid="`crafting-goal-start-${goal.id}`"
                         @click="handleStartCrafting(goal)"
                       >
-                        {{ t('crafting.plan.startCrafting') }}
+                        {{
+                          goalMaterialsReady(goal)
+                            ? t('crafting.plan.canStartCrafting')
+                            : t('crafting.plan.startCrafting')
+                        }}
                       </UButton>
                       <template v-if="goal.status === 'crafting'">
                         <UButton
@@ -2275,6 +2500,37 @@ async function refreshAll() {
                         :data-testid="`crafting-goal-delete-${goal.id}`"
                         @click="handleDeleteGoal(goal)"
                       />
+                    </div>
+                  </div>
+                  <div
+                    v-if="goal.materials.length"
+                    class="mt-3 w-full space-y-1.5 border-t border-default pt-3"
+                    :data-testid="`crafting-goal-materials-${goal.id}`"
+                  >
+                    <p class="text-[11px] font-medium text-muted">
+                      {{
+                        t('crafting.calculator.materialsTitle', {
+                          count: goal.materials.length,
+                        })
+                      }}
+                    </p>
+                    <div class="flex w-full flex-wrap gap-1.5">
+                      <span
+                        v-for="material in goal.materials"
+                        :key="material.uniqueName"
+                        class="flex min-w-0 flex-1 basis-[160px] items-center gap-1.5 rounded-md border border-default px-2 py-1 text-[11px] text-toned"
+                      >
+                        <CatalogImage
+                          :src="material.imageUrl"
+                          :alt="material.name"
+                          class="size-5 shrink-0"
+                          icon="i-lucide-box"
+                        />
+                        <span class="min-w-0 flex-1 break-words">{{ material.name }}</span>
+                        <span class="shrink-0 font-mono tabular-nums">
+                          ×{{ formatNumber(material.count) }}
+                        </span>
+                      </span>
                     </div>
                   </div>
                 </UCard>
@@ -2346,13 +2602,10 @@ async function refreshAll() {
                 <UCard :class="material.completed ? 'opacity-70' : ''">
                   <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
                     <div class="flex min-w-0 flex-1 items-start gap-3">
-                      <UCheckbox
-                        class="mt-1"
-                        :model-value="material.completed"
-                        :disabled="isMaterialPending(material.id)"
-                        :aria-label="t('planning.materials.completedLabel')"
-                        :data-testid="`planning-material-check-${material.id}`"
-                        @update:model-value="(value) => handleToggleMaterial(material, Boolean(value))"
+                      <UIcon
+                        :name="material.completed ? 'i-lucide-circle-check' : 'i-lucide-circle'"
+                        class="mt-1 size-5 shrink-0"
+                        :class="material.completed ? 'text-success' : 'text-muted'"
                       />
                       <CatalogImage
                         :src="material.imageUrl"
@@ -2393,8 +2646,11 @@ async function refreshAll() {
                             {{ t('crafting.calculator.openDrops') }}
                           </RouterLink>
                         </div>
-                        <div class="flex flex-wrap items-center gap-2 text-xs text-muted">
-                          <span :data-testid="`planning-material-progress-${material.id}`">
+                        <div class="flex flex-wrap items-center gap-2 text-xs">
+                          <span
+                            :class="material.completed ? 'text-success' : 'text-muted'"
+                            :data-testid="`planning-material-progress-${material.id}`"
+                          >
                             {{
                               t('planning.materials.progressLabel', {
                                 progress: formatNumber(material.progress),
@@ -2402,17 +2658,7 @@ async function refreshAll() {
                               })
                             }}
                           </span>
-                          <UButton
-                            v-if="material.progress > 0"
-                            variant="ghost"
-                            color="neutral"
-                            size="xs"
-                            icon="i-lucide-minus"
-                            :aria-label="t('planning.todo.decreaseProgress')"
-                            :disabled="isMaterialPending(material.id)"
-                            :data-testid="`planning-material-progress-dec-${material.id}`"
-                            @click="handleDecrementMaterial(material)"
-                          />
+                          <span class="text-muted">{{ t('planning.materials.collectedInSummary') }}</span>
                         </div>
                       </div>
                     </div>
@@ -2540,7 +2786,9 @@ async function refreshAll() {
                 <div
                   v-for="row in summaryMaterialRows"
                   :key="row.key"
-                  class="flex items-center justify-between gap-3 rounded-lg border border-default px-3 py-2 text-sm"
+                  class="flex flex-col gap-2 rounded-lg border px-3 py-2 text-sm transition-colors sm:flex-row sm:items-center sm:justify-between"
+                  :class="row.complete ? 'border-success/60 bg-success/10' : 'border-default'"
+                  :data-testid="`planning-summary-row-${row.uniqueName}`"
                 >
                   <div class="flex min-w-0 flex-1 items-center gap-2">
                     <CatalogImage
@@ -2551,7 +2799,12 @@ async function refreshAll() {
                     />
                     <div class="min-w-0">
                       <div class="flex flex-wrap items-center gap-1.5">
-                        <span class="min-w-0 break-words text-toned">{{ row.name }}</span>
+                        <span
+                          class="min-w-0 break-words"
+                          :class="row.complete ? 'font-medium text-success' : 'text-toned'"
+                        >
+                          {{ row.name }}
+                        </span>
                         <UBadge v-if="row.kind" color="neutral" variant="soft" size="sm">
                           {{ t(`crafting.kinds.${row.kind}`) }}
                         </UBadge>
@@ -2559,34 +2812,55 @@ async function refreshAll() {
                           {{ t('planning.materials.goalBadge') }}
                         </UBadge>
                       </div>
-                      <div
-                        v-if="row.required !== null || row.goalId"
-                        class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted"
-                      >
-                        <span v-if="row.required !== null">
+                      <div class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted">
+                        <span v-if="row.required !== null" class="font-medium text-toned">
                           {{ t('planning.materials.requiredCount', { count: formatNumber(row.required) }) }}
                         </span>
-                        <span
-                          v-if="row.goalId"
-                          :data-testid="`planning-summary-progress-${row.uniqueName}`"
-                        >
-                          {{
-                            t('planning.materials.progressLabel', {
-                              progress: formatNumber(row.progress ?? 0),
-                              quantity: formatNumber(row.targetQuantity ?? 0),
-                            })
-                          }}
+                        <span v-if="row.targetQuantity !== null">
+                          {{ t('planning.materials.targetCount', { count: formatNumber(row.targetQuantity) }) }}
+                        </span>
+                        <span v-if="row.complete" class="text-success">
+                          {{ t('planning.materials.collectedEnough') }}
+                        </span>
+                        <span v-else-if="row.remaining !== null && row.remaining > 0" class="text-warning">
+                          {{ t('planning.materials.shortfall', { count: formatNumber(row.remaining) }) }}
                         </span>
                       </div>
                     </div>
                   </div>
-                  <span class="shrink-0 font-mono text-xs tabular-nums text-highlighted">
-                    ×{{
-                      formatNumber(
-                        row.required !== null ? row.required : (row.targetQuantity ?? 0),
-                      )
-                    }}
-                  </span>
+                  <div
+                    class="flex shrink-0 items-center justify-end gap-2"
+                    :data-testid="`planning-summary-progress-${row.uniqueName}`"
+                  >
+                    <UIcon
+                      v-if="row.complete"
+                      name="i-lucide-circle-check"
+                      class="size-4 shrink-0 text-success"
+                    />
+                    <label
+                      :for="`planning-collected-${row.uniqueName}`"
+                      class="text-xs text-muted"
+                    >
+                      {{ t('planning.materials.collectedLabel') }}
+                    </label>
+                    <input
+                      :id="`planning-collected-${row.uniqueName}`"
+                      type="number"
+                      min="0"
+                      max="9999999"
+                      :value="row.collected"
+                      :disabled="isCollectedPending(row.uniqueName)"
+                      :aria-label="t('planning.materials.collectedLabel')"
+                      class="h-8 w-24 rounded-md border bg-default px-2 text-right text-sm tabular-nums text-highlighted focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      :class="
+                        row.complete
+                          ? 'border-success/70 text-success focus:border-success'
+                          : 'border-default focus:border-primary'
+                      "
+                      :data-testid="`planning-summary-collected-${row.uniqueName}`"
+                      @change="onCollectedChange(row, $event)"
+                    />
+                  </div>
                 </div>
               </div>
             </div>

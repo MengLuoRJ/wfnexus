@@ -17,6 +17,24 @@ export interface MaterialOption {
   imageUrl: string | null
   dropCount: number
   source: MaterialSource
+  craftingTargetId: string | null
+}
+
+export interface MaterialInventoryItem {
+  uniqueName: string
+  quantity: number
+  updatedAt: string
+}
+
+export interface MaterialInventoryDto {
+  realm: PlanningRealm
+  items: MaterialInventoryItem[]
+  serverTime: string
+}
+
+export interface InventoryConsumeItem {
+  uniqueName: string
+  count: number
 }
 
 export interface MaterialOptionsDto {
@@ -81,9 +99,15 @@ export interface GuestMaterialMergeItem {
   completed: boolean
 }
 
+export interface GuestInventoryMergeItem {
+  uniqueName: string
+  quantity: number
+}
+
 export interface MergeMaterialGoalsInput {
   realm?: PlanningRealm
   materials: GuestMaterialMergeItem[]
+  inventory?: GuestInventoryMergeItem[]
 }
 
 export interface MergeMaterialGoalsResponse extends MaterialGoalsDto {
@@ -99,6 +123,13 @@ export function materialGoalsQueryKey(
   lang: WorldStateLang,
 ) {
   return ['planning', 'materials', realm, userId, lang] as const
+}
+
+export function materialInventoryQueryKey(
+  realm: PlanningRealm,
+  userId: string,
+) {
+  return ['planning', 'inventory', realm, userId] as const
 }
 
 export function materialOptionsQueryKey(
@@ -137,6 +168,37 @@ export async function fetchMaterialGoals(
   const response = await http.get<MaterialGoalsDto>('/api/v1/planning/materials', {
     params: { realm, lang },
   })
+  return response.data
+}
+
+export async function fetchMaterialInventory(
+  realm: PlanningRealm = 'global',
+): Promise<MaterialInventoryDto> {
+  const response = await http.get<MaterialInventoryDto>('/api/v1/planning/inventory', {
+    params: { realm },
+  })
+  return response.data
+}
+
+export async function updateMaterialInventory(
+  items: Array<{ uniqueName: string; quantity: number }>,
+  realm: PlanningRealm = 'global',
+): Promise<MaterialInventoryDto> {
+  const response = await http.patch<MaterialInventoryDto>(
+    '/api/v1/planning/inventory',
+    { realm, items },
+  )
+  return response.data
+}
+
+export async function consumeMaterialInventory(
+  items: InventoryConsumeItem[],
+  realm: PlanningRealm = 'global',
+): Promise<MaterialInventoryDto> {
+  const response = await http.post<MaterialInventoryDto>(
+    '/api/v1/planning/inventory/consume',
+    { realm, items },
+  )
   return response.data
 }
 

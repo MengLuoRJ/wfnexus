@@ -417,9 +417,122 @@ const resourceTypeOptions = computed(() => {
 })
 
 const addingResourceId = ref<string | null>(null)
+const materialQuantities = ref<Record<string, number>>({})
+
+function materialQuantity(resource: MaterialOption): number {
+  const value = materialQuantities.value[resource.id]
+  return Number.isInteger(value) && (value ?? 0) >= 1 && (value ?? 0) <= 999 ? value! : 1
+}
+
+function setMaterialQuantity(resource: MaterialOption, next: number) {
+  if (!Number.isInteger(next) || next < 1 || next > 999) return
+  materialQuantities.value = { ...materialQuantities.value, [resource.id]: next }
+}
+
+function onMaterialQuantityChange(resource: MaterialOption, event: Event) {
+  const input = event.target as HTMLInputElement
+  const next = Number(input.value)
+  if (!Number.isInteger(next) || next < 1 || next > 999) {
+    input.value = String(materialQuantity(resource))
+    toast.add({
+      title: t('crafting.plan.quantityInvalid'),
+      color: 'error',
+      icon: 'i-lucide-circle-alert',
+    })
+    return
+  }
+  setMaterialQuantity(resource, next)
+}
+
+function isCraftingResourceInPlan(resource: MaterialOption): boolean {
+  if (!resource.craftingTargetId) return false
+  return planGoals.value.some((goal) => goal.targetId === resource.craftingTargetId)
+}
+
+function isResourceInPlan(resource: MaterialOption): boolean {
+  if (resource.craftingTargetId) return isCraftingResourceInPlan(resource)
+  return resourceIdsInPlan.value.has(resource.id)
+}
+
+async function handleAddCraftingResource(resource: MaterialOption, quantity: number) {
+  const targetId = resource.craftingTargetId
+  if (!targetId || addingResourceId.value) return
+  if (isCraftingResourceInPlan(resource)) {
+    toast.add({
+      title: t('crafting.calculator.addExisting'),
+      color: 'info',
+      icon: 'i-lucide-info',
+    })
+    return
+  }
+  if (!canAddCraftingGoal(planGoals.value, targetId)) {
+    toast.add({
+      title: t('crafting.calculator.addLimit', { max: MAX_ACTIVE_CRAFTING_GOALS }),
+      color: 'warning',
+      icon: 'i-lucide-triangle-alert',
+    })
+    return
+  }
+  if (user.value) {
+    addingResourceId.value = resource.id
+    try {
+      const result = await createCraftingGoal(apiLang.value, { targetId, quantity })
+      queryClient.setQueryData<CraftingGoalsDto>(serverGoalsKey.value, (old) => {
+        if (!old) return old
+        return {
+          ...old,
+          goals: [...old.goals.filter((goal) => goal.id !== result.goal.id), result.goal],
+        }
+      })
+      await queryClient.invalidateQueries({ queryKey: ['crafting', 'goals'] })
+      toast.add({
+        title: t('planning.addDialog.addCraftingSuccess'),
+        color: 'success',
+        icon: 'i-lucide-circle-check',
+      })
+    } catch {
+      toast.add({
+        title: t('planning.addDialog.addCraftingFailed'),
+        color: 'error',
+        icon: 'i-lucide-circle-alert',
+      })
+    } finally {
+      addingResourceId.value = null
+    }
+    return
+  }
+  addingResourceId.value = resource.id
+  try {
+    const detailData = await fetchCraftingTarget(apiLang.value, targetId)
+    guestCrafting.replace(
+      addGuestCraftingGoal(guestCrafting.state.value, {
+        ...guestGoalInputFromTarget(detailData.target),
+        quantity,
+      }),
+    )
+    toast.add({
+      title: t('planning.addDialog.addCraftingSuccess'),
+      color: 'success',
+      icon: 'i-lucide-circle-check',
+    })
+  } catch {
+    toast.add({
+      title: t('planning.addDialog.addCraftingFailed'),
+      color: 'error',
+      icon: 'i-lucide-circle-alert',
+    })
+  } finally {
+    addingResourceId.value = null
+  }
+}
 
 async function handleAddMaterial(resource: MaterialOption) {
   if (addingResourceId.value) return
+  const quantity = materialQuantity(resource)
+  if (resource.craftingTargetId) {
+    await handleAddCraftingResource(resource, quantity)
+    return
+  }
   if (resourceIdsInPlan.value.has(resource.id)) {
     toast.add({
       title: t('planning.materials.addExisting'),
@@ -433,7 +546,7 @@ async function handleAddMaterial(resource: MaterialOption) {
     try {
       const result = await createMaterialGoal(apiLang.value, {
         resourceId: resource.id,
-        quantity: 1,
+        quantity,
       })
       queryClient.setQueryData<MaterialGoalsDto>(serverMaterialsKey.value, (old) => {
         if (!old) return old
@@ -473,6 +586,7 @@ async function handleAddMaterial(resource: MaterialOption) {
       imageUrl: resource.imageUrl,
       dropCount: resource.dropCount,
       source: resource.source,
+      quantity,
     }),
   )
   toast.add({
@@ -1087,50 +1201,111 @@ function warningLabel(warning: CraftingNotice): string {
                 <li
                   v-for="resource in resourcesData.items"
                   :key="resource.id"
-                  class="flex items-center gap-3 rounded-xl border border-default p-3"
+                  class="flex flex-col gap-3 rounded-xl border border-default p-3 sm:flex-row sm:items-center"
                   :data-testid="`planning-material-card-${resource.id}`"
                 >
-                  <CatalogImage
-                    :src="resource.imageUrl"
-                    :alt="resource.name"
-                    class="size-12 shrink-0"
-                    icon="i-lucide-boxes"
-                  />
-                  <div class="min-w-0 flex-1 space-y-1">
-                    <div class="flex flex-wrap items-center gap-1.5">
-                      <span class="break-words text-sm font-medium leading-5 text-highlighted">
-                        {{ resource.name }}
-                      </span>
-                      <UBadge color="neutral" variant="soft" size="sm">
-                        {{ resource.typeName }}
-                      </UBadge>
+                  <div class="flex min-w-0 flex-1 items-start gap-3">
+                    <CatalogImage
+                      :src="resource.imageUrl"
+                      :alt="resource.name"
+                      class="size-12 shrink-0"
+                      icon="i-lucide-boxes"
+                    />
+                    <div class="min-w-0 flex-1 space-y-1">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="break-words text-sm font-medium leading-5 text-highlighted">
+                          {{ resource.name }}
+                        </span>
+                        <UBadge color="neutral" variant="soft" size="sm">
+                          {{ resource.typeName }}
+                        </UBadge>
+                        <UBadge
+                          v-if="resource.craftingTargetId"
+                          color="warning"
+                          variant="soft"
+                          size="sm"
+                          :data-testid="`planning-material-craftable-${resource.id}`"
+                        >
+                          {{ t('planning.addDialog.craftableBadge') }}
+                        </UBadge>
+                      </div>
+                      <p v-if="resource.craftingTargetId" class="text-xs text-warning">
+                        {{ t('planning.addDialog.craftableHint') }}
+                      </p>
+                      <p class="text-xs text-muted">
+                        {{
+                          resource.dropCount > 0
+                            ? t('planning.materials.dropCount', { count: resource.dropCount })
+                            : t('crafting.calculator.materialNoDrops')
+                        }}
+                      </p>
                     </div>
-                    <p class="text-xs text-muted">
-                      {{
-                        resource.dropCount > 0
-                          ? t('planning.materials.dropCount', { count: resource.dropCount })
-                          : t('crafting.calculator.materialNoDrops')
-                      }}
-                    </p>
                   </div>
-                  <UButton
-                    size="xs"
-                    :variant="resourceIdsInPlan.has(resource.id) ? 'outline' : 'solid'"
-                    :color="resourceIdsInPlan.has(resource.id) ? 'neutral' : 'primary'"
-                    :icon="resourceIdsInPlan.has(resource.id) ? 'i-lucide-check' : 'i-lucide-list-plus'"
-                    :loading="addingResourceId === resource.id"
-                    :disabled="resourceIdsInPlan.has(resource.id) || addingResourceId !== null"
-                    :data-testid="`planning-add-material-${resource.id}`"
-                    @click="handleAddMaterial(resource)"
-                  >
-                    {{
-                      resourceIdsInPlan.has(resource.id)
-                        ? t('planning.addDialog.addedMaterial')
-                        : addingResourceId === resource.id
-                          ? t('planning.addDialog.addingMaterial')
-                          : t('planning.addDialog.addMaterial')
-                    }}
-                  </UButton>
+                  <div class="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                    <div class="flex items-center gap-1">
+                      <UButton
+                        variant="outline"
+                        color="neutral"
+                        size="xs"
+                        icon="i-lucide-minus"
+                        :aria-label="t('crafting.plan.quantityDecrease')"
+                        :disabled="materialQuantity(resource) <= 1 || addingResourceId !== null"
+                        :data-testid="`planning-material-qty-dec-${resource.id}`"
+                        @click="setMaterialQuantity(resource, materialQuantity(resource) - 1)"
+                      />
+                      <input
+                        type="number"
+                        min="1"
+                        max="999"
+                        :value="materialQuantity(resource)"
+                        :aria-label="t('crafting.plan.quantityLabel')"
+                        :disabled="addingResourceId !== null"
+                        class="h-8 w-16 rounded-md border border-default bg-default px-2 text-center text-sm tabular-nums text-highlighted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        :data-testid="`planning-material-qty-${resource.id}`"
+                        @change="onMaterialQuantityChange(resource, $event)"
+                      />
+                      <UButton
+                        variant="outline"
+                        color="neutral"
+                        size="xs"
+                        icon="i-lucide-plus"
+                        :aria-label="t('crafting.plan.quantityIncrease')"
+                        :disabled="materialQuantity(resource) >= 999 || addingResourceId !== null"
+                        :data-testid="`planning-material-qty-inc-${resource.id}`"
+                        @click="setMaterialQuantity(resource, materialQuantity(resource) + 1)"
+                      />
+                    </div>
+                    <UButton
+                      size="xs"
+                      :variant="isResourceInPlan(resource) ? 'outline' : 'solid'"
+                      :color="isResourceInPlan(resource) ? 'neutral' : 'primary'"
+                      :icon="
+                        isResourceInPlan(resource)
+                          ? 'i-lucide-check'
+                          : resource.craftingTargetId
+                            ? 'i-lucide-hammer'
+                            : 'i-lucide-list-plus'
+                      "
+                      :loading="addingResourceId === resource.id"
+                      :disabled="isResourceInPlan(resource) || addingResourceId !== null"
+                      :data-testid="`planning-add-material-${resource.id}`"
+                      @click="handleAddMaterial(resource)"
+                    >
+                      {{
+                        isResourceInPlan(resource)
+                          ? resource.craftingTargetId
+                            ? t('planning.addDialog.addedCraftingPlan')
+                            : t('planning.addDialog.addedMaterial')
+                          : addingResourceId === resource.id
+                            ? resource.craftingTargetId
+                              ? t('planning.addDialog.addingCraftingPlan')
+                              : t('planning.addDialog.addingMaterial')
+                            : resource.craftingTargetId
+                              ? t('planning.addDialog.addCraftingPlan')
+                              : t('planning.addDialog.addMaterial')
+                      }}
+                    </UButton>
+                  </div>
                 </li>
               </ul>
 

@@ -50,6 +50,7 @@ export interface GuestCraftingGoalInput {
   imageUrl: string | null
   isPrime: boolean
   buildTime: number
+  quantity?: number
 }
 
 export interface GuestCraftingPatch {
@@ -270,7 +271,7 @@ export function addGuestCraftingGoal(
     imageUrl: input.imageUrl,
     isPrime: input.isPrime,
     buildTime: input.buildTime,
-    quantity: 1,
+    quantity: clampQuantity(input.quantity) ?? 1,
     status: 'planned',
     startedAt: null,
     finishAt: null,

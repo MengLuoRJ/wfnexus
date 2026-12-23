@@ -1,4 +1,8 @@
-import type { GuestMaterialMergeItem, MaterialSource } from '@/api/planning'
+import type {
+  GuestInventoryMergeItem,
+  GuestMaterialMergeItem,
+  MaterialSource,
+} from '@/api/planning'
 import type { WorldStateLang } from '@/api/worldstate'
 
 export const GUEST_MATERIALS_STORAGE_KEY = 'wfnexus.guestMaterials.v1'
@@ -23,6 +27,7 @@ export interface GuestMaterialGoal {
 
 export interface GuestMaterialState {
   materials: GuestMaterialGoal[]
+  inventory: Record<string, number>
 }
 
 export interface GuestMaterialGoalInput {
@@ -35,6 +40,7 @@ export interface GuestMaterialGoalInput {
   imageUrl: string | null
   dropCount?: number
   source?: MaterialSource
+  quantity?: number
 }
 
 export interface GuestMaterialPatch {
@@ -48,7 +54,7 @@ type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export function emptyGuestMaterials(): GuestMaterialState {
-  return { materials: [] }
+  return { materials: [], inventory: {} }
 }
 
 function defaultStorage(): StorageLike | null {
@@ -64,6 +70,24 @@ function clampQuantity(value: unknown): number | null {
   if (typeof value !== 'number' || !Number.isInteger(value)) return null
   if (value < 1 || value > 999) return null
   return value
+}
+
+function clampCollected(value: unknown): number | null {
+  if (typeof value !== 'number' || !Number.isInteger(value)) return null
+  if (value < 0 || value > 9_999_999) return null
+  return value
+}
+
+function parseInventory(value: unknown): Record<string, number> {
+  const inventory: Record<string, number> = {}
+  if (!isRecord(value)) return inventory
+  for (const [uniqueName, raw] of Object.entries(value)) {
+    if (!uniqueName.trim()) continue
+    const quantity = clampCollected(raw)
+    if (quantity === null || quantity <= 0) continue
+    inventory[uniqueName] = quantity
+  }
+  return inventory
 }
 
 function parseGuestMaterial(value: unknown): GuestMaterialGoal | null {
@@ -153,7 +177,7 @@ export function loadGuestMaterials(
       seenResources.add(material.resourceId)
       materials.push(material)
     }
-    return { materials }
+    return { materials, inventory: parseInventory(parsed.inventory) }
   } catch {
     return emptyGuestMaterials()
   }
@@ -181,7 +205,52 @@ export function clearGuestMaterials(storage: StorageLike | null = defaultStorage
 }
 
 export function hasGuestMaterials(state: GuestMaterialState): boolean {
-  return state.materials.length > 0
+  return state.materials.length > 0 || Object.keys(state.inventory).length > 0
+}
+
+export function guestCollected(
+  state: GuestMaterialState,
+  uniqueName: string,
+): number {
+  return state.inventory[uniqueName] ?? 0
+}
+
+export function setGuestCollected(
+  state: GuestMaterialState,
+  uniqueName: string,
+  quantity: number,
+): GuestMaterialState {
+  const next = clampCollected(quantity) ?? 0
+  const inventory = { ...state.inventory }
+  if (next <= 0) delete inventory[uniqueName]
+  else inventory[uniqueName] = next
+  return { ...state, inventory }
+}
+
+export function consumeGuestInventory(
+  state: GuestMaterialState,
+  items: Array<{ uniqueName: string; count: number }>,
+): GuestMaterialState | null {
+  const required = new Map<string, number>()
+  for (const item of items) {
+    required.set(item.uniqueName, (required.get(item.uniqueName) ?? 0) + item.count)
+  }
+  for (const [uniqueName, count] of required) {
+    if ((state.inventory[uniqueName] ?? 0) < count) return null
+  }
+  const inventory = { ...state.inventory }
+  for (const [uniqueName, count] of required) {
+    const next = (inventory[uniqueName] ?? 0) - count
+    if (next <= 0) delete inventory[uniqueName]
+    else inventory[uniqueName] = next
+  }
+  return { ...state, inventory }
+}
+
+export function guestInventoryMergeItems(state: GuestMaterialState): GuestInventoryMergeItem[] {
+  return Object.entries(state.inventory)
+    .filter(([, quantity]) => quantity > 0)
+    .map(([uniqueName, quantity]) => ({ uniqueName, quantity }))
 }
 
 function createClientId(): string {
@@ -209,7 +278,7 @@ export function addGuestMaterialGoal(
     imageUrl: input.imageUrl,
     dropCount: input.dropCount ?? 0,
     source: input.source ?? 'resource',
-    quantity: 1,
+    quantity: clampQuantity(input.quantity) ?? 1,
     progress: 0,
     completed: false,
     createdAt: now,
@@ -224,20 +293,29 @@ export function updateGuestMaterialGoal(
   patch: GuestMaterialPatch,
   now: string = new Date().toISOString(),
 ): GuestMaterialState {
-  if (!state.materials.some((item) => item.id === id)) return state
+  const target = state.materials.find((item) => item.id === id)
+  if (!target) return state
+  let nextState = state
+  const currentCollected = guestCollected(state, target.uniqueName)
+  if (patch.progress !== undefined) {
+    nextState = setGuestCollected(state, target.uniqueName, patch.progress)
+  } else if (patch.completed !== undefined) {
+    const nextQuantity =
+      patch.quantity !== undefined ? (clampQuantity(patch.quantity) ?? target.quantity) : target.quantity
+    nextState = setGuestCollected(
+      state,
+      target.uniqueName,
+      patch.completed ? Math.max(currentCollected, nextQuantity) : 0,
+    )
+  }
   return {
-    ...state,
-    materials: state.materials.map((item) => {
+    ...nextState,
+    materials: nextState.materials.map((item) => {
       if (item.id !== id) return item
       const quantity = patch.quantity !== undefined ? clampQuantity(patch.quantity) : null
       const nextQuantity = quantity ?? item.quantity
-      const rawProgress =
-        patch.progress !== undefined
-          ? Math.floor(patch.progress)
-          : patch.completed !== undefined
-            ? (patch.completed ? nextQuantity : 0)
-            : item.progress
-      const progress = Math.max(0, Math.min(rawProgress, nextQuantity))
+      const collected = guestCollected(nextState, item.uniqueName)
+      const progress = Math.min(collected, nextQuantity)
       return {
         ...item,
         quantity: nextQuantity,

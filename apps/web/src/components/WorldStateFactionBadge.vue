@@ -20,12 +20,12 @@ const COLORS: Record<string, string> = {
   sentient: '#b48cf2',
   crossfire: '#8892a0',
   unknown: '#94a3b8',
-  arbiters: '#d4af37',
-  suda: '#38bdf8',
-  loka: '#4ade80',
-  perrin: '#22c55e',
-  veil: '#ef4444',
-  meridian: '#60a5fa',
+  arbiters: '#5b9bd5',
+  suda: '#d9c66e',
+  loka: '#8fd49a',
+  perrin: '#6fc3ee',
+  veil: '#e56b6b',
+  meridian: '#e8a06a',
   neutral: '#94a3b8',
 }
 

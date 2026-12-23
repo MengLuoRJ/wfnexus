@@ -192,6 +192,7 @@ function makeWorldState(overrides: Partial<WorldStateDto> = {}): WorldStateDto {
             risks: [],
           },
         ],
+        rewards: [],
       },
     ],
     descendia: null,

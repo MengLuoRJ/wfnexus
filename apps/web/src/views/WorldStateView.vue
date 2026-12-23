@@ -777,17 +777,6 @@ function weaponCategoryLabel(category: string): string {
   return te(key) ? t(key) : category
 }
 
-function formatWeaponChance(value: number | null): string {
-  if (value === null || !Number.isFinite(value)) return '—'
-  const percent = Math.round(value * 1000) / 10
-  return `${percent}%`
-}
-
-function formatWeaponNumber(value: number | null): string {
-  if (value === null || !Number.isFinite(value)) return '—'
-  return Number.isInteger(value) ? String(value) : String(Math.round(value * 100) / 100)
-}
-
 const activeBountyHubId = computed<BountyHubId | null>(() =>
   activeView.value.startsWith('bounty:')
     ? (activeView.value.slice('bounty:'.length) as BountyHubId)
@@ -2684,6 +2673,45 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                           </div>
                         </div>
                       </div>
+                      <div
+                        v-if="entry.rewards.length"
+                        class="mt-4 border-t border-default pt-3"
+                        data-testid="archimedea-rewards"
+                      >
+                        <div class="flex flex-wrap items-center gap-2">
+                          <h5 class="text-sm font-semibold text-highlighted">
+                            {{ t('worldstate.archimedea.weeklyRewards') }}
+                          </h5>
+                          <span class="text-xs text-muted">
+                            {{ t('worldstate.archimedea.weeklyResetNote') }}
+                          </span>
+                        </div>
+                        <div class="mt-2 grid gap-2 sm:grid-cols-2">
+                          <div
+                            v-for="step in entry.rewards"
+                            :key="`${step.threshold}-${step.tier}`"
+                            class="rounded-lg border border-default/70 bg-elevated/20 p-2.5 text-xs"
+                          >
+                            <div class="flex flex-wrap items-center gap-1.5">
+                              <UBadge color="primary" variant="soft" size="sm">
+                                {{ step.threshold }}
+                              </UBadge>
+                              <span class="font-medium text-toned">{{ step.tier }}</span>
+                            </div>
+                            <div class="mt-1.5 flex flex-wrap gap-1">
+                              <UBadge
+                                v-for="item in step.items"
+                                :key="item"
+                                color="neutral"
+                                variant="soft"
+                                size="sm"
+                              >
+                                {{ item }}
+                              </UBadge>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
                     </article>
                   </template>
                   <p
@@ -2756,6 +2784,63 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                     </div>
                   </li>
                 </ol>
+                <div
+                  v-if="data.descendia.rewards"
+                  class="border-t border-default pt-4"
+                  data-testid="descendia-rewards"
+                >
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h4 class="text-sm font-semibold text-highlighted">
+                      {{ t('worldstate.descendia.rewardsTitle') }}
+                    </h4>
+                    <span class="text-xs text-muted">{{ t('worldstate.descendia.rewardsNote') }}</span>
+                  </div>
+                  <div class="mt-3 grid gap-3 lg:grid-cols-2">
+                    <div
+                      v-for="path in [
+                        {
+                          key: 'normal',
+                          label: t('worldstate.descendia.normalPath'),
+                          groups: data.descendia.rewards.normal,
+                        },
+                        {
+                          key: 'steelPath',
+                          label: t('worldstate.descendia.steelPath'),
+                          groups: data.descendia.rewards.steelPath,
+                        },
+                      ]"
+                      :key="path.key"
+                      class="rounded-xl border border-default p-3"
+                    >
+                      <h5 class="text-sm font-semibold text-highlighted">{{ path.label }}</h5>
+                      <div class="mt-2 space-y-2">
+                        <div
+                          v-for="group in path.groups"
+                          :key="`${group.infernums}-${group.tier}`"
+                          class="rounded-lg border border-default/70 bg-elevated/20 p-2.5 text-xs"
+                        >
+                          <div class="flex flex-wrap items-center gap-1.5">
+                            <UBadge color="primary" variant="soft" size="sm">
+                              {{ t('worldstate.descendia.infernums', { list: group.infernums }) }}
+                            </UBadge>
+                            <span class="font-medium text-toned">{{ group.tier }}</span>
+                          </div>
+                          <div class="mt-1.5 flex flex-wrap gap-1">
+                            <UBadge
+                              v-for="item in group.items"
+                              :key="item"
+                              color="neutral"
+                              variant="soft"
+                              size="sm"
+                            >
+                              {{ item }}
+                            </UBadge>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
               <p v-else class="text-sm text-muted">{{ t('worldstate.descendia.empty') }}</p>
             </UCard>
@@ -3036,68 +3121,41 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
                   <span>{{ t('worldstate.shops.rotationStarted') }}{{ colon }} {{ formatDateTime(activeWeaponShop.activation) }}</span>
                   <span>{{ t('worldstate.shops.rotationResets') }}{{ colon }} {{ formatDateTime(activeWeaponShop.expiry) }}</span>
+                  <span>{{ t('worldstate.shops.rotationDays', { days: activeWeaponShop.rotationDays }) }}</span>
+                  <UBadge v-if="activeWeaponShop.batch" color="primary" variant="soft" size="sm">
+                    {{ t('worldstate.shops.batch', { batch: activeWeaponShop.batch }) }}
+                  </UBadge>
                   <span>{{ t('worldstate.shops.weaponPoolCount', { count: activeWeaponShop.weapons.length }) }}</span>
                 </div>
-                <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                <UAlert
+                  color="info"
+                  variant="subtle"
+                  icon="i-lucide-info"
+                  :description="t('worldstate.shops.bonusUnavailable')"
+                  data-testid="shop-bonus-note"
+                />
+                <ul class="grid gap-2 sm:grid-cols-2">
                   <li
                     v-for="weapon in activeWeaponShop.weapons"
                     :key="weapon.uniqueName"
-                    class="space-y-2 rounded-xl border border-default p-3"
+                    class="flex items-center gap-2.5 rounded-xl border border-default p-3"
                     :data-testid="`shop-weapon-${weapon.uniqueName}`"
                   >
-                    <div class="flex items-start gap-2.5">
-                      <WorldStateItemIcon :src="weapon.iconUrl" :alt="weapon.name" size="md" />
-                      <div class="min-w-0 flex-1">
-                        <div class="truncate text-sm font-medium text-highlighted" :title="weapon.name">
-                          {{ weapon.name }}
-                        </div>
-                        <div
-                          v-if="weapon.nameEn && weapon.nameEn !== weapon.name"
-                          class="truncate text-xs text-muted"
-                        >
-                          {{ weapon.nameEn }}
-                        </div>
+                    <WorldStateItemIcon :src="weapon.iconUrl" :alt="weapon.name" size="md" />
+                    <div class="min-w-0 flex-1">
+                      <div class="truncate text-sm font-medium text-highlighted" :title="weapon.name">
+                        {{ weapon.name }}
                       </div>
-                      <UBadge color="neutral" variant="soft" size="sm">
-                        {{ weaponCategoryLabel(weapon.category) }}
-                      </UBadge>
-                    </div>
-                    <div v-if="weapon.damage.length" class="flex flex-wrap gap-1">
-                      <UBadge
-                        v-for="entry in weapon.damage"
-                        :key="entry.key"
-                        color="neutral"
-                        variant="soft"
-                        size="sm"
+                      <div
+                        v-if="weapon.nameEn && weapon.nameEn !== weapon.name"
+                        class="truncate text-xs text-muted"
                       >
-                        {{ entry.label }} {{ formatWeaponNumber(entry.value) }}
-                      </UBadge>
+                        {{ weapon.nameEn }}
+                      </div>
                     </div>
-                    <div class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted">
-                      <span v-if="weapon.statusChance !== null">
-                        {{ t('worldstate.shops.statusChance') }}{{ colon }}
-                        {{ formatWeaponChance(weapon.statusChance) }}
-                      </span>
-                      <span v-if="weapon.criticalChance !== null">
-                        {{ t('worldstate.shops.critical') }}{{ colon }}
-                        {{ formatWeaponChance(weapon.criticalChance) }}
-                        <template v-if="weapon.criticalMultiplier !== null">
-                          × {{ formatWeaponNumber(weapon.criticalMultiplier) }}
-                        </template>
-                      </span>
-                      <span v-if="weapon.fireRate !== null">
-                        {{ t('worldstate.shops.fireRate') }}{{ colon }}
-                        {{ formatWeaponNumber(weapon.fireRate) }}/s
-                      </span>
-                      <span v-if="weapon.magazineSize !== null">
-                        {{ t('worldstate.shops.magazine') }}{{ colon }}
-                        {{ formatWeaponNumber(weapon.magazineSize) }}
-                      </span>
-                      <span v-if="weapon.reloadTime !== null">
-                        {{ t('worldstate.shops.reload') }}{{ colon }}
-                        {{ formatWeaponNumber(weapon.reloadTime) }}s
-                      </span>
-                    </div>
+                    <UBadge color="neutral" variant="soft" size="sm">
+                      {{ weaponCategoryLabel(weapon.category) }}
+                    </UBadge>
                   </li>
                 </ul>
                 <p class="text-xs text-muted">{{ t('worldstate.shops.weaponRotationNote') }}</p>

@@ -174,31 +174,20 @@ export interface FlashSale {
   expiry: string
 }
 
-export interface ShopWeaponDamage {
-  key: string
-  label: string
-  value: number
-}
-
 export interface ShopWeapon {
   uniqueName: string
   name: string
   nameEn: string
   category: string
   iconUrl: string | null
-  damage: ShopWeaponDamage[]
-  statusChance: number | null
-  criticalChance: number | null
-  criticalMultiplier: number | null
-  fireRate: number | null
-  magazineSize: number | null
-  reloadTime: number | null
 }
 
 export interface RotatingShop {
   id: 'ergoGlast' | 'eleanor'
   activation: string
   expiry: string
+  rotationDays: number
+  batch: 'A' | 'B' | null
   weapons: ShopWeapon[]
 }
 
@@ -285,6 +274,12 @@ export interface ArchimedeaMission {
   risks: ArchimedeaRisk[]
 }
 
+export interface ArchimedeaRewardStep {
+  threshold: string
+  tier: string
+  items: string[]
+}
+
 export interface Archimedea {
   id: string
   typeId: 'deep' | 'temporal' | 'other'
@@ -292,6 +287,7 @@ export interface Archimedea {
   activation: string
   expiry: string
   missions: ArchimedeaMission[]
+  rewards: ArchimedeaRewardStep[]
 }
 
 export interface SyndicateMissionNode {
@@ -325,12 +321,24 @@ export interface DescendiaChallenge {
   auras: DescendiaKeyedItem[]
 }
 
+export interface DescendiaRewardGroup {
+  infernums: string
+  tier: string
+  items: string[]
+}
+
+export interface DescendiaRewards {
+  normal: DescendiaRewardGroup[]
+  steelPath: DescendiaRewardGroup[]
+}
+
 export interface Descendia {
   id: string
   seed: number
   activation: string | null
   expiry: string | null
   challenges: DescendiaChallenge[]
+  rewards: DescendiaRewards
 }
 
 export interface RewardItem {

@@ -80,7 +80,7 @@ async function handleSignOut() {
     <div class="mx-auto flex w-full max-w-[1440px] items-center gap-2 px-4 py-2.5 sm:h-16 sm:gap-3 sm:px-6 sm:py-0">
       <RouterLink
         :to="{ name: 'home' }"
-        class="flex shrink-0 items-center gap-1.5 font-semibold text-highlighted"
+        class="flex shrink-0 items-center gap-[7px] font-semibold text-highlighted"
       >
         <img
           src="/wfnexus-mark.svg"
@@ -90,7 +90,7 @@ async function handleSignOut() {
           class="size-9 shrink-0 drop-shadow-sm"
           data-testid="brand-logo"
         />
-        <span class="flex flex-col items-center gap-0 text-center leading-none">
+        <span class="flex flex-col items-center gap-px text-center leading-none">
           <span class="text-base leading-none font-semibold text-highlighted">{{ t('common.appName') }}</span>
           <span class="text-[10px] leading-none font-medium uppercase tracking-[0.12em] text-muted sm:text-[11px]">
             {{ t('common.brandFullName') }}

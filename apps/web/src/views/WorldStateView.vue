@@ -227,7 +227,7 @@ function cycleStateLabel(state: string): string {
 }
 
 function cycleImage(key: CycleKey): string {
-  return `/worldstate/cycles/${key}.jpg`
+  return `/worldstate/cycles/${key}.webp`
 }
 
 const CYCLE_ACCENTS: Record<string, { color: string; icon?: string; image?: string }> = {
@@ -235,10 +235,10 @@ const CYCLE_ACCENTS: Record<string, { color: string; icon?: string; image?: stri
   night: { color: '#8da9ff', icon: 'i-lucide-moon' },
   warm: { color: '#ff9b54', icon: 'i-lucide-flame' },
   cold: { color: '#6fd3f2', icon: 'i-lucide-snowflake' },
-  fass: { color: '#c39bff', image: '/worldstate/cycles/fass.png' },
-  vome: { color: '#6ddc9c', image: '/worldstate/cycles/vome.png' },
-  corpus: { color: '#5fa8ff', image: '/worldstate/cycles/corpus.png' },
-  grineer: { color: '#e26d6d', image: '/worldstate/cycles/grineer.png' },
+  fass: { color: '#c39bff', image: '/worldstate/cycles/fass.webp' },
+  vome: { color: '#6ddc9c', image: '/worldstate/cycles/vome.webp' },
+  corpus: { color: '#5fa8ff', image: '/worldstate/cycles/corpus.webp' },
+  grineer: { color: '#e26d6d', image: '/worldstate/cycles/grineer.webp' },
   sorrow: { color: '#a6b0d0' },
   fear: { color: '#b28cff' },
   joy: { color: '#f6c85f' },
@@ -296,7 +296,7 @@ function syndicateIcon(...values: (string | null | undefined)[]): string {
     if (/steel meridian|meridian|钢铁防线/.test(text)) return 'meridian'
     return 'neutral'
   })()
-  return `/worldstate/syndicates/${match}.png`
+  return `/worldstate/syndicates/${match}.webp`
 }
 
 function archimedeaFactions(missions: { faction: string; factionKey: string }[]) {
@@ -310,7 +310,7 @@ function archimedeaFactions(missions: { faction: string; factionKey: string }[])
 
 function descendiaFactionIcon(challenge: DescendiaChallenge): string | null {
   const match = matchFaction(challenge.challengeKey, challenge.challenge)
-  return match ? `/worldstate/factions/${match}.png` : null
+  return match ? `/worldstate/factions/${match}.webp` : null
 }
 
 function descendiaFactionLabel(challenge: DescendiaChallenge): string {
@@ -764,8 +764,8 @@ function flashSalePrice(sale: FlashSale, value: number | null | undefined): stri
 
 function flashSaleCurrencyIcon(sale: FlashSale): string {
   return sale.premiumPrice !== null
-    ? '/worldstate/rewards/platinum.png'
-    : '/worldstate/rewards/credits.png'
+    ? '/worldstate/rewards/platinum.webp'
+    : '/worldstate/rewards/credits.webp'
 }
 
 watch(activeView, () => {
@@ -788,8 +788,8 @@ function shopCurrencyLabel(shop: RotatingShop): string {
 function shopCurrencyIcon(shop: RotatingShop): string {
   if (shop.currencyIconUrl) return shop.currencyIconUrl
   return shop.id === 'eleanor'
-    ? '/worldstate/rewards/live-heartcell.png'
-    : '/worldstate/rewards/corrupted-holokey.png'
+    ? '/worldstate/rewards/live-heartcell.webp'
+    : '/worldstate/rewards/corrupted-holokey.webp'
 }
 
 const activeBountyHubId = computed<BountyHubId | null>(() =>
@@ -1762,13 +1762,13 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                     <div class="flex flex-wrap items-baseline gap-3">
                       <span class="font-semibold text-highlighted">{{ data.darvo.item }}</span>
                       <span class="inline-flex items-center gap-1 text-muted">
-                        <img src="/worldstate/rewards/platinum.png" alt="" class="size-4 object-contain" />
+                        <img src="/worldstate/rewards/platinum.webp" alt="" class="size-4 object-contain" />
                         <span class="line-through">
                           {{ t('worldstate.darvo.originalPrice', { price: data.darvo.originalPrice }) }}
                         </span>
                       </span>
                       <span class="inline-flex items-center gap-1 font-medium text-success">
-                        <img src="/worldstate/rewards/platinum.png" alt="" class="size-4 object-contain" />
+                        <img src="/worldstate/rewards/platinum.webp" alt="" class="size-4 object-contain" />
                         <span>
                           {{ t('worldstate.darvo.salePrice', { price: data.darvo.salePrice }) }}
                         </span>
@@ -3407,13 +3407,13 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                 <div class="flex flex-wrap items-baseline gap-3">
                   <span class="text-lg font-semibold text-highlighted">{{ data.darvo.item }}</span>
                   <span class="inline-flex items-center gap-1 text-muted">
-                    <img src="/worldstate/rewards/platinum.png" alt="" class="size-4 object-contain" />
+                    <img src="/worldstate/rewards/platinum.webp" alt="" class="size-4 object-contain" />
                     <span class="line-through">
                       {{ t('worldstate.darvo.originalPrice', { price: data.darvo.originalPrice }) }}
                     </span>
                   </span>
                   <span class="inline-flex items-center gap-1 font-medium text-success">
-                    <img src="/worldstate/rewards/platinum.png" alt="" class="size-4 object-contain" />
+                    <img src="/worldstate/rewards/platinum.webp" alt="" class="size-4 object-contain" />
                     <span>
                       {{ t('worldstate.darvo.salePrice', { price: data.darvo.salePrice }) }}
                     </span>
@@ -3653,7 +3653,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                     data-testid="arbitration-exchange"
                   >
                     <img
-                      src="/worldstate/rewards/vitus-essence.png"
+                      src="/worldstate/rewards/vitus-essence.webp"
                       alt=""
                       class="size-5 object-contain"
                     />
@@ -3691,7 +3691,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                         </div>
                         <div class="mt-1.5 inline-flex items-center gap-1 rounded-full bg-elevated/70 px-2 py-0.5 text-xs tabular-nums text-toned">
                           <img
-                            src="/worldstate/rewards/vitus-essence.png"
+                            src="/worldstate/rewards/vitus-essence.webp"
                             alt=""
                             class="size-4 object-contain"
                           />

@@ -8,10 +8,10 @@ defineProps<{
 }>()
 
 const { t } = useI18n()
-const DUCAT_ICON = '/worldstate/rewards/ducat.png'
-const CREDITS_ICON = '/worldstate/rewards/credits.png'
-const REGAL_AYA_ICON = '/worldstate/rewards/regal-aya.png'
-const AYA_ICON = '/worldstate/rewards/aya.png'
+const DUCAT_ICON = '/worldstate/rewards/ducat.webp'
+const CREDITS_ICON = '/worldstate/rewards/credits.webp'
+const REGAL_AYA_ICON = '/worldstate/rewards/regal-aya.webp'
+const AYA_ICON = '/worldstate/rewards/aya.webp'
 
 function formatNumber(value: number): string {
   return value.toLocaleString()

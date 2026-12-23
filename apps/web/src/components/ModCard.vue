@@ -117,17 +117,17 @@ const THEMES: Record<string, CardTheme> = {
 }
 
 const POLARITY_ICONS: Record<string, string> = {
-  madurai: '/worldstate/polarity/madurai.png',
-  vazarin: '/worldstate/polarity/vazarin.png',
-  naramon: '/worldstate/polarity/naramon.png',
-  zenurik: '/worldstate/polarity/zenurik.png',
-  unairu: '/worldstate/polarity/unairu.png',
-  penjaga: '/worldstate/polarity/penjaga.png',
-  umbra: '/worldstate/polarity/umbra.png',
-  aura: '/worldstate/polarity/aura.png',
-  stance: '/worldstate/polarity/stance.png',
-  universal: '/worldstate/polarity/universal.png',
-  any: '/worldstate/polarity/universal.png',
+  madurai: '/worldstate/polarity/madurai.webp',
+  vazarin: '/worldstate/polarity/vazarin.webp',
+  naramon: '/worldstate/polarity/naramon.webp',
+  zenurik: '/worldstate/polarity/zenurik.webp',
+  unairu: '/worldstate/polarity/unairu.webp',
+  penjaga: '/worldstate/polarity/penjaga.webp',
+  umbra: '/worldstate/polarity/umbra.webp',
+  aura: '/worldstate/polarity/aura.webp',
+  stance: '/worldstate/polarity/stance.webp',
+  universal: '/worldstate/polarity/universal.webp',
+  any: '/worldstate/polarity/universal.webp',
 }
 
 const POLARITY_GLYPHS: Record<string, string> = {
@@ -294,7 +294,7 @@ const showEffect = computed(() => props.size !== 'xs' && props.size !== 'sm' && 
             <span
               aria-hidden="true"
               :class="size === 'xs' ? 'size-[7px]' : 'size-[11px]'"
-              :style="polarityMaskStyle('/worldstate/polarity/aura.png', theme.accent)"
+              :style="polarityMaskStyle('/worldstate/polarity/aura.webp', theme.accent)"
             />
           </span>
         </template>

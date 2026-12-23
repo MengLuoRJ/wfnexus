@@ -29,7 +29,7 @@ const relic: RelicSummary = {
       name: 'Boltor Prime Stock',
       rarityKey: 'Rare',
       rarity: 'Rare',
-      iconUrl: '/worldstate/relics/rewards/prime-stock.png',
+      iconUrl: '/worldstate/relics/rewards/prime-stock.webp',
       ducats: 100,
     },
     {
@@ -37,7 +37,7 @@ const relic: RelicSummary = {
       name: 'Voruna Prime Chassis',
       rarityKey: 'Uncommon',
       rarity: 'Uncommon',
-      iconUrl: '/worldstate/relics/rewards/prime-chassis.png',
+      iconUrl: '/worldstate/relics/rewards/prime-chassis.webp',
       ducats: 45,
     },
     {
@@ -45,7 +45,7 @@ const relic: RelicSummary = {
       name: 'Forma Blueprint',
       rarityKey: 'Uncommon',
       rarity: 'Uncommon',
-      iconUrl: '/worldstate/rewards/forma.png',
+      iconUrl: '/worldstate/rewards/forma.webp',
       ducats: null,
     },
     {
@@ -53,7 +53,7 @@ const relic: RelicSummary = {
       name: 'Cedo Prime Barrel',
       rarityKey: 'Rare',
       rarity: 'Rare',
-      iconUrl: '/worldstate/relics/rewards/prime-barrel.png',
+      iconUrl: '/worldstate/relics/rewards/prime-barrel.webp',
       ducats: 45,
     },
   ],
@@ -110,10 +110,10 @@ describe('relic helpers', () => {
   })
 
   it('maps relic eras to era icons and era classes', () => {
-    expect(relicEraIconUrl('lith')).toBe('/worldstate/relics/era-lith.png')
-    expect(relicEraIconUrl('requiem')).toBe('/worldstate/relics/era-requiem.png')
-    expect(relicEraIconUrl('vanguard')).toBe('/worldstate/relics/era-vanguard.png')
-    expect(relicEraIconUrl(null)).toBe('/worldstate/relics/era-generic.png')
+    expect(relicEraIconUrl('lith')).toBe('/worldstate/relics/era-lith.webp')
+    expect(relicEraIconUrl('requiem')).toBe('/worldstate/relics/era-requiem.webp')
+    expect(relicEraIconUrl('vanguard')).toBe('/worldstate/relics/era-vanguard.webp')
+    expect(relicEraIconUrl(null)).toBe('/worldstate/relics/era-generic.webp')
     expect(relicEraClassName('lith')).toBe('era-lith')
     expect(relicEraClassName('requiem')).toBe('era-requiem')
     expect(relicEraClassName('omnia')).toBe('era-omnia')
@@ -122,10 +122,10 @@ describe('relic helpers', () => {
   })
 
   it('maps rarity keys to official rarity icons and classes', () => {
-    expect(rarityIconUrl('Common')).toBe('/worldstate/relics/rarity-common.png')
-    expect(rarityIconUrl('Uncommon')).toBe('/worldstate/relics/rarity-uncommon.png')
-    expect(rarityIconUrl('Rare')).toBe('/worldstate/relics/rarity-rare.png')
-    expect(rarityIconUrl('Legendary')).toBe('/worldstate/relics/rarity-legendary.png')
+    expect(rarityIconUrl('Common')).toBe('/worldstate/relics/rarity-common.webp')
+    expect(rarityIconUrl('Uncommon')).toBe('/worldstate/relics/rarity-uncommon.webp')
+    expect(rarityIconUrl('Rare')).toBe('/worldstate/relics/rarity-rare.webp')
+    expect(rarityIconUrl('Legendary')).toBe('/worldstate/relics/rarity-legendary.webp')
     expect(rarityIconUrl('Unknown')).toBeNull()
     expect(rarityClassName('Common')).toBe('rarity-common')
     expect(rarityClassName('Uncommon')).toBe('rarity-uncommon')

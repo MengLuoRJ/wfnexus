@@ -419,7 +419,7 @@ function moreRewardCount(relic: RelicSummary) {
                       <span class="inline-flex items-center justify-end gap-1.5" data-testid="relic-ducats">
                         <img
                           v-if="reward.ducats !== null"
-                          src="/worldstate/rewards/ducat.png"
+                          src="/worldstate/rewards/ducat.webp"
                           alt=""
                           class="size-4 shrink-0"
                         />

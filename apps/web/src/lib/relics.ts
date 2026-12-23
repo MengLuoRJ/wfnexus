@@ -81,12 +81,12 @@ export function rarityClassName(rarityKey: string): string {
 }
 
 const RELIC_ERA_ICONS: Record<string, string> = {
-  lith: '/worldstate/relics/era-lith.png',
-  meso: '/worldstate/relics/era-meso.png',
-  neo: '/worldstate/relics/era-neo.png',
-  axi: '/worldstate/relics/era-axi.png',
-  requiem: '/worldstate/relics/era-requiem.png',
-  vanguard: '/worldstate/relics/era-vanguard.png',
+  lith: '/worldstate/relics/era-lith.webp',
+  meso: '/worldstate/relics/era-meso.webp',
+  neo: '/worldstate/relics/era-neo.webp',
+  axi: '/worldstate/relics/era-axi.webp',
+  requiem: '/worldstate/relics/era-requiem.webp',
+  vanguard: '/worldstate/relics/era-vanguard.webp',
 }
 
 const RELIC_ERA_CLASSES = new Set([
@@ -100,7 +100,7 @@ const RELIC_ERA_CLASSES = new Set([
 ])
 
 export function relicEraIconUrl(era: string | null | undefined): string {
-  return (era && RELIC_ERA_ICONS[era]) || '/worldstate/relics/era-generic.png'
+  return (era && RELIC_ERA_ICONS[era]) || '/worldstate/relics/era-generic.webp'
 }
 
 export function relicEraClassName(era: string | null | undefined): string {
@@ -108,10 +108,10 @@ export function relicEraClassName(era: string | null | undefined): string {
 }
 
 const RARITY_ICONS: Record<string, string> = {
-  Common: '/worldstate/relics/rarity-common.png',
-  Uncommon: '/worldstate/relics/rarity-uncommon.png',
-  Rare: '/worldstate/relics/rarity-rare.png',
-  Legendary: '/worldstate/relics/rarity-legendary.png',
+  Common: '/worldstate/relics/rarity-common.webp',
+  Uncommon: '/worldstate/relics/rarity-uncommon.webp',
+  Rare: '/worldstate/relics/rarity-rare.webp',
+  Legendary: '/worldstate/relics/rarity-legendary.webp',
 }
 
 export function rarityIconUrl(rarityKey: string): string | null {

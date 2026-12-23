@@ -8,7 +8,7 @@ defineProps<{
 }>()
 
 const { t } = useI18n()
-const STEEL_ESSENCE_ICON = '/worldstate/rewards/steel-essence.png'
+const STEEL_ESSENCE_ICON = '/worldstate/rewards/steel-essence.webp'
 </script>
 
 <template>

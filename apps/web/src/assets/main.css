@@ -18,3 +18,141 @@ body {
 .page-leave-to {
   opacity: 0;
 }
+
+/* Official relic era and rarity palettes (tones sampled from in-game relic art and rarity icons). */
+.era-lith {
+  --era-color: #9a5a2a;
+  --era-color: light-dark(#9a5a2a, #e0a06a);
+  --era-soft: #f6e7d8;
+  --era-soft: light-dark(#f6e7d8, #3a2718);
+  --era-border: #9a5a2a59;
+  --era-border: light-dark(#9a5a2a59, #e0a06a66);
+}
+
+.era-meso {
+  --era-color: #2f7d50;
+  --era-color: light-dark(#2f7d50, #7fc99b);
+  --era-soft: #e2f2e8;
+  --era-soft: light-dark(#e2f2e8, #17301f);
+  --era-border: #2f7d5059;
+  --era-border: light-dark(#2f7d5059, #7fc99b66);
+}
+
+.era-neo {
+  --era-color: #5d6a7a;
+  --era-color: light-dark(#5d6a7a, #c7d1dd);
+  --era-soft: #ebeff4;
+  --era-soft: light-dark(#ebeff4, #222932);
+  --era-border: #5d6a7a59;
+  --era-border: light-dark(#5d6a7a59, #c7d1dd66);
+}
+
+.era-axi {
+  --era-color: #94650e;
+  --era-color: light-dark(#94650e, #e9c46a);
+  --era-soft: #f8edd4;
+  --era-soft: light-dark(#f8edd4, #362c16);
+  --era-border: #94650e59;
+  --era-border: light-dark(#94650e59, #e9c46a66);
+}
+
+.era-requiem {
+  --era-color: #a93434;
+  --era-color: light-dark(#a93434, #f08a8a);
+  --era-soft: #f8e3e3;
+  --era-soft: light-dark(#f8e3e3, #3a1c1c);
+  --era-border: #a9343459;
+  --era-border: light-dark(#a9343459, #f08a8a66);
+}
+
+.era-omnia,
+.era-vanguard,
+.era-generic {
+  --era-color: #6b7280;
+  --era-color: light-dark(#6b7280, #cbd5e1);
+  --era-soft: #eef0f3;
+  --era-soft: light-dark(#eef0f3, #262b33);
+  --era-border: #6b728059;
+  --era-border: light-dark(#6b728059, #cbd5e166);
+}
+
+.era-color {
+  color: var(--era-color);
+}
+
+.era-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.0625rem 0.5rem;
+  border: 1px solid var(--era-border);
+  border-radius: 9999px;
+  background-color: var(--era-soft);
+  color: var(--era-color);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  white-space: nowrap;
+}
+
+.era-card {
+  border: 1px solid var(--era-border);
+  background-color: color-mix(in srgb, var(--era-color) 4%, transparent);
+}
+
+.rarity-common {
+  --rarity-color: #9c5a2f;
+  --rarity-color: light-dark(#9c5a2f, #d99a6c);
+  --rarity-soft: #f7eadf;
+  --rarity-soft: light-dark(#f7eadf, #38251a);
+  --rarity-border: #9c5a2f59;
+  --rarity-border: light-dark(#9c5a2f59, #d99a6c66);
+}
+
+.rarity-uncommon {
+  --rarity-color: #606c7a;
+  --rarity-color: light-dark(#606c7a, #c6cfd9);
+  --rarity-soft: #eceff3;
+  --rarity-soft: light-dark(#eceff3, #252b32);
+  --rarity-border: #606c7a59;
+  --rarity-border: light-dark(#606c7a59, #c6cfd966);
+}
+
+.rarity-rare {
+  --rarity-color: #9a6b10;
+  --rarity-color: light-dark(#9a6b10, #e8c468);
+  --rarity-soft: #f9efd6;
+  --rarity-soft: light-dark(#f9efd6, #352b14);
+  --rarity-border: #9a6b1059;
+  --rarity-border: light-dark(#9a6b1059, #e8c46866);
+}
+
+.rarity-legendary {
+  --rarity-color: #7b4bb5;
+  --rarity-color: light-dark(#7b4bb5, #c59cf0);
+  --rarity-soft: #efe8f8;
+  --rarity-soft: light-dark(#efe8f8, #2d2140);
+  --rarity-border: #7b4bb559;
+  --rarity-border: light-dark(#7b4bb559, #c59cf066);
+}
+
+.rarity-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.0625rem 0.5rem;
+  border: 1px solid var(--rarity-border);
+  border-radius: 9999px;
+  background-color: var(--rarity-soft);
+  color: var(--rarity-color);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  white-space: nowrap;
+}
+
+.rarity-tag--solid {
+  border-color: var(--rarity-color);
+  background-color: var(--rarity-color);
+  color: light-dark(#ffffff, #161616);
+}

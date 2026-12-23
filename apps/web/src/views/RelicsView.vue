@@ -25,9 +25,9 @@ import {
   hiddenRewardCount,
   isMatchedReward,
   isRelicEra,
-  rarityColor,
+  rarityClassName,
   rarityIconUrl,
-  relicEraTextClass,
+  relicEraClassName,
 } from '@/lib/relics'
 import { usePreferencesStore } from '@/stores/preferences'
 
@@ -292,12 +292,11 @@ function moreRewardCount(relic: RelicSummary) {
                   <RelicEraIcon
                     :era="detail.era"
                     class="size-7"
-                    :class="relicEraTextClass(detail.era)"
                     data-testid="relic-detail-era-icon"
                   />
                   {{ detail.name }}
                 </h2>
-                <UBadge color="primary" variant="soft" size="sm">{{ detail.eraName }}</UBadge>
+                <span class="era-tag" :class="relicEraClassName(detail.era)">{{ detail.eraName }}</span>
                 <UBadge
                   :color="detail.vaulted ? 'neutral' : 'success'"
                   variant="soft"
@@ -402,7 +401,7 @@ function moreRewardCount(relic: RelicSummary) {
                       </span>
                     </td>
                     <td class="whitespace-nowrap px-3 py-2">
-                      <UBadge :color="rarityColor(reward.rarityKey)" variant="soft" size="sm" class="gap-1">
+                      <span class="rarity-tag" :class="rarityClassName(reward.rarityKey)">
                         <img
                           v-if="rarityIconUrl(reward.rarityKey)"
                           :src="rarityIconUrl(reward.rarityKey) ?? undefined"
@@ -411,7 +410,7 @@ function moreRewardCount(relic: RelicSummary) {
                           data-testid="relic-rarity-icon"
                         />
                         {{ reward.rarity }}
-                      </UBadge>
+                      </span>
                     </td>
                     <td
                       v-for="refinement in detail.refinements"
@@ -532,24 +531,18 @@ function moreRewardCount(relic: RelicSummary) {
             v-for="relic in data.items"
             :key="relic.id"
             type="button"
-            class="flex flex-col rounded-xl border p-4 text-left transition-colors"
-            :class="
-              selectedId === relic.id
-                ? 'border-primary bg-primary/5'
-                : 'border-default hover:border-primary/50'
-            "
+            class="relic-card flex flex-col rounded-xl p-4 text-left transition-colors"
+            :class="[
+              relicEraClassName(relic.era),
+              selectedId === relic.id ? 'relic-card--selected' : '',
+            ]"
             :aria-pressed="selectedId === relic.id"
             :data-testid="`relic-card-${relic.id}`"
             @click="openRelic(relic.id)"
           >
             <span class="flex items-start justify-between gap-2">
               <span class="flex min-w-0 items-center gap-2">
-                <RelicEraIcon
-                  :era="relic.era"
-                  class="size-5"
-                  :class="relicEraTextClass(relic.era)"
-                  data-testid="relic-era-icon"
-                />
+                <RelicEraIcon :era="relic.era" class="size-5" data-testid="relic-era-icon" />
                 <span class="font-semibold text-highlighted">{{ relic.name }}</span>
               </span>
               <UBadge
@@ -561,7 +554,7 @@ function moreRewardCount(relic: RelicSummary) {
               </UBadge>
             </span>
             <span class="mt-1 block text-xs text-muted">
-              {{ relic.eraName }} ·
+              <span class="era-color" :class="relicEraClassName(relic.era)">{{ relic.eraName }}</span> ·
               {{
                 relic.vaulted
                   ? t('relics.noLocations')
@@ -569,15 +562,17 @@ function moreRewardCount(relic: RelicSummary) {
               }}
             </span>
             <span class="mt-3 flex flex-wrap items-center gap-1.5">
-              <UBadge
+              <span
                 v-for="(reward, rewardIndex) in visibleRewards(relic)"
                 :key="`${reward.itemId}-${rewardIndex}`"
-                :color="rarityColor(reward.rarityKey)"
-                :variant="isMatchedReward(reward, queryText) ? 'solid' : 'soft'"
-                size="sm"
+                class="rarity-tag"
+                :class="[
+                  rarityClassName(reward.rarityKey),
+                  isMatchedReward(reward, queryText) ? 'rarity-tag--solid' : '',
+                ]"
               >
                 {{ reward.name }}
-              </UBadge>
+              </span>
               <span v-if="moreRewardCount(relic) > 0" class="text-xs text-muted">
                 {{ t('relics.moreRewards', { count: moreRewardCount(relic) }) }}
               </span>
@@ -588,3 +583,18 @@ function moreRewardCount(relic: RelicSummary) {
     </template>
   </div>
 </template>
+
+<style scoped>
+.relic-card {
+  border: 1px solid color-mix(in srgb, var(--era-color) 32%, transparent);
+}
+
+.relic-card:hover {
+  border-color: color-mix(in srgb, var(--era-color) 62%, transparent);
+}
+
+.relic-card--selected {
+  border-color: var(--era-color);
+  background-color: color-mix(in srgb, var(--era-color) 7%, transparent);
+}
+</style>

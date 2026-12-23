@@ -4,10 +4,11 @@ import { useHead } from '@unhead/vue'
 import { useQuery } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import type { RouteLocationRaw } from 'vue-router'
-import { fetchFissures, type Fissure, type FissureEra, type FissureKind } from '@/api/fissures'
+import { fetchFissures, type Fissure, type FissureKind } from '@/api/fissures'
 import { fetchWorldState, toWorldStateLang, type Cycle } from '@/api/worldstate'
 import RelicEraIcon from '@/components/RelicEraIcon.vue'
 import { FISSURE_KINDS, selectActiveFissures } from '@/lib/fissures'
+import { relicEraClassName } from '@/lib/relics'
 import { computeClockOffset, formatDuration, remainingMs } from '@/lib/worldstate'
 import { usePreferencesStore } from '@/stores/preferences'
 
@@ -122,27 +123,6 @@ function formatUpdated(iso: string | null | undefined): string {
     second: '2-digit',
     hour12: false,
   }).format(date)
-}
-
-type BadgeColor = 'primary' | 'secondary' | 'success' | 'info' | 'warning' | 'error' | 'neutral'
-
-function eraColor(era: FissureEra | null): BadgeColor {
-  switch (era) {
-    case 'lith':
-      return 'info'
-    case 'meso':
-      return 'primary'
-    case 'neo':
-      return 'success'
-    case 'axi':
-      return 'warning'
-    case 'requiem':
-      return 'error'
-    case 'omnia':
-      return 'secondary'
-    default:
-      return 'neutral'
-  }
 }
 
 const liveUpdatedLabel = computed(() =>
@@ -476,10 +456,10 @@ const modules = computed(() => [
                           >
                             <div class="min-w-0">
                               <div class="flex flex-wrap items-center gap-1.5">
-                                <UBadge :color="eraColor(fissure.era)" variant="soft" size="sm" class="gap-1">
-                                  <RelicEraIcon :era="fissure.era" class="size-3.5" />
+                                <span class="era-tag" :class="relicEraClassName(fissure.era)">
+                                  <RelicEraIcon :era="fissure.era" class="size-4" />
                                   {{ fissure.tier }}
-                                </UBadge>
+                                </span>
                                 <span class="text-sm font-medium leading-5 text-highlighted">
                                   {{ fissure.missionType }} · {{ fissure.node }}
                                 </span>

@@ -10,9 +10,10 @@ import {
   isRelicVaultedFilter,
   matchedRewards,
   rarityColor,
+  rarityClassName,
   rarityIconUrl,
+  relicEraClassName,
   relicEraIconUrl,
-  relicEraTextClass,
 } from '@/lib/relics'
 
 const relic: RelicSummary = {
@@ -104,24 +105,28 @@ describe('relic helpers', () => {
     expect(rarityColor('Unknown')).toBe('neutral')
   })
 
-  it('maps relic eras to era icons and text colors', () => {
+  it('maps relic eras to era icons and era classes', () => {
     expect(relicEraIconUrl('lith')).toBe('/worldstate/relics/era-lith.png')
     expect(relicEraIconUrl('requiem')).toBe('/worldstate/relics/era-requiem.png')
     expect(relicEraIconUrl('vanguard')).toBe('/worldstate/relics/era-generic.png')
     expect(relicEraIconUrl(null)).toBe('/worldstate/relics/era-generic.png')
-    expect(relicEraTextClass('lith')).toBe('text-info')
-    expect(relicEraTextClass('meso')).toBe('text-primary')
-    expect(relicEraTextClass('neo')).toBe('text-success')
-    expect(relicEraTextClass('axi')).toBe('text-warning')
-    expect(relicEraTextClass('requiem')).toBe('text-error')
-    expect(relicEraTextClass('vanguard')).toBe('text-muted')
+    expect(relicEraClassName('lith')).toBe('era-lith')
+    expect(relicEraClassName('requiem')).toBe('era-requiem')
+    expect(relicEraClassName('omnia')).toBe('era-omnia')
+    expect(relicEraClassName('vanguard')).toBe('era-vanguard')
+    expect(relicEraClassName(null)).toBe('era-generic')
   })
 
-  it('maps rarity keys to official rarity icons', () => {
+  it('maps rarity keys to official rarity icons and classes', () => {
     expect(rarityIconUrl('Common')).toBe('/worldstate/relics/rarity-common.png')
     expect(rarityIconUrl('Uncommon')).toBe('/worldstate/relics/rarity-uncommon.png')
     expect(rarityIconUrl('Rare')).toBe('/worldstate/relics/rarity-rare.png')
     expect(rarityIconUrl('Legendary')).toBe('/worldstate/relics/rarity-legendary.png')
     expect(rarityIconUrl('Unknown')).toBeNull()
+    expect(rarityClassName('Common')).toBe('rarity-common')
+    expect(rarityClassName('Uncommon')).toBe('rarity-uncommon')
+    expect(rarityClassName('Rare')).toBe('rarity-rare')
+    expect(rarityClassName('Legendary')).toBe('rarity-legendary')
+    expect(rarityClassName('Unknown')).toBe('rarity-common')
   })
 })

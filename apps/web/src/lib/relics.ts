@@ -67,6 +67,19 @@ export function rarityColor(rarityKey: string): RarityColor {
   }
 }
 
+export function rarityClassName(rarityKey: string): string {
+  switch (rarityKey) {
+    case 'Uncommon':
+      return 'rarity-uncommon'
+    case 'Rare':
+      return 'rarity-rare'
+    case 'Legendary':
+      return 'rarity-legendary'
+    default:
+      return 'rarity-common'
+  }
+}
+
 const RELIC_ERA_ICONS: Record<string, string> = {
   lith: '/worldstate/relics/era-lith.png',
   meso: '/worldstate/relics/era-meso.png',
@@ -75,25 +88,22 @@ const RELIC_ERA_ICONS: Record<string, string> = {
   requiem: '/worldstate/relics/era-requiem.png',
 }
 
+const RELIC_ERA_CLASSES = new Set([
+  'lith',
+  'meso',
+  'neo',
+  'axi',
+  'requiem',
+  'omnia',
+  'vanguard',
+])
+
 export function relicEraIconUrl(era: string | null | undefined): string {
   return (era && RELIC_ERA_ICONS[era]) || '/worldstate/relics/era-generic.png'
 }
 
-export function relicEraTextClass(era: string | null | undefined): string {
-  switch (era) {
-    case 'lith':
-      return 'text-info'
-    case 'meso':
-      return 'text-primary'
-    case 'neo':
-      return 'text-success'
-    case 'axi':
-      return 'text-warning'
-    case 'requiem':
-      return 'text-error'
-    default:
-      return 'text-muted'
-  }
+export function relicEraClassName(era: string | null | undefined): string {
+  return `era-${era && RELIC_ERA_CLASSES.has(era) ? era : 'generic'}`
 }
 
 const RARITY_ICONS: Record<string, string> = {

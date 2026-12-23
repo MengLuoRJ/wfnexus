@@ -18,6 +18,7 @@ import {
   type FissureUrgency,
 } from '@/lib/fissures'
 import { computeClockOffset, formatDuration, remainingMs } from '@/lib/worldstate'
+import { relicEraClassName } from '@/lib/relics'
 import { usePreferencesStore } from '@/stores/preferences'
 
 const { t, locale } = useI18n()
@@ -118,25 +119,6 @@ function formatFullDateTime(iso: string | null | undefined): string {
 }
 
 type BadgeColor = 'primary' | 'secondary' | 'success' | 'info' | 'warning' | 'error' | 'neutral'
-
-function eraColor(era: FissureEra | null): BadgeColor {
-  switch (era) {
-    case 'lith':
-      return 'info'
-    case 'meso':
-      return 'primary'
-    case 'neo':
-      return 'success'
-    case 'axi':
-      return 'warning'
-    case 'requiem':
-      return 'error'
-    case 'omnia':
-      return 'secondary'
-    default:
-      return 'neutral'
-  }
-}
 
 function kindColor(kind: FissureKind): BadgeColor {
   switch (kind) {
@@ -311,14 +293,8 @@ const updatedLabel = computed(() =>
               <article
                 v-for="fissure in group.items"
                 :key="fissure.id"
-                class="rounded-xl border p-4"
-                :class="
-                  urgencyOf(fissure) === 'critical'
-                    ? 'border-error/60'
-                    : urgencyOf(fissure) === 'soon'
-                      ? 'border-warning/60'
-                      : 'border-default'
-                "
+                class="era-card rounded-xl p-4"
+                :class="relicEraClassName(fissure.era)"
                 :data-testid="`fissure-card-${fissure.id}`"
                 :data-era="fissure.era ?? undefined"
               >
@@ -330,15 +306,23 @@ const updatedLabel = computed(() =>
                       :title="t('fissures.eraLinkLabel', { era: fissure.tier })"
                       class="transition-opacity hover:opacity-80"
                     >
-                      <UBadge :color="eraColor(fissure.era)" variant="soft" size="sm" class="gap-1">
-                        <RelicEraIcon :era="fissure.era" class="size-3.5" data-testid="fissure-era-icon" />
+                      <span class="era-tag" :class="relicEraClassName(fissure.era)">
+                        <RelicEraIcon
+                          :era="fissure.era"
+                          class="size-4"
+                          data-testid="fissure-era-icon"
+                        />
                         {{ fissure.tier }}
-                      </UBadge>
+                      </span>
                     </RouterLink>
-                    <UBadge v-else :color="eraColor(fissure.era)" variant="soft" size="sm" class="gap-1">
-                      <RelicEraIcon :era="fissure.era" class="size-3.5" data-testid="fissure-era-icon" />
+                    <span v-else class="era-tag" :class="relicEraClassName(fissure.era)">
+                      <RelicEraIcon
+                        :era="fissure.era"
+                        class="size-4"
+                        data-testid="fissure-era-icon"
+                      />
                       {{ fissure.tier }}
-                    </UBadge>
+                    </span>
                     <span class="font-semibold text-highlighted">{{ fissure.missionType }}</span>
                   </div>
                   <div class="flex flex-wrap items-center gap-1.5">

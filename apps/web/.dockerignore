@@ -1,0 +1,13 @@
+node_modules
+dist
+dist-ssr
+.git
+.vscode
+.zed
+coverage
+*.log
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+.eslintcache

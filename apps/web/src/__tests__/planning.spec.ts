@@ -80,6 +80,10 @@ describe('guest material goal storage helpers', () => {
       createdAt: NOW,
     })
     expect(addGuestMaterialGoal(emptyGuestMaterials(), materialInput({ quantity: 60 }), NOW).materials[0]?.quantity).toBe(60)
+    expect(
+      addGuestMaterialGoal(emptyGuestMaterials(), materialInput({ quantity: 2_000_000 }), NOW)
+        .materials[0]?.quantity,
+    ).toBe(2_000_000)
     expect(first.materials[0]!.id).toMatch(/^[0-9a-f-]{36}$/i)
 
     const duplicate = addGuestMaterialGoal(first, materialInput(), NOW)

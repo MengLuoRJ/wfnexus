@@ -21,6 +21,7 @@ import {
 import {
   craftingGoalsQueryKey,
   craftingPlanQueryKey,
+  createCraftingGoal,
   deleteCraftingGoal,
   fetchCraftingPlan,
   fetchCraftingTarget,
@@ -59,11 +60,13 @@ import { useServerMaterials } from '@/composables/useServerMaterials'
 import { useServerTodos } from '@/composables/useServerTodos'
 import {
   activeCraftingGoals,
+  addGuestCraftingGoal,
   CRAFTING_GOAL_STATUSES,
   deleteGuestCraftingGoal,
   formatBuildSeconds,
   guestCraftingGoalName,
   guestCraftingGoalType,
+  guestGoalInputFromTarget,
   hasGuestCrafting,
   isCraftingGoalStatus,
   toGuestCraftingMergePayload,
@@ -78,6 +81,7 @@ import {
   guestMaterialGoalName,
   guestMaterialGoalType,
   hasGuestMaterials,
+  MAX_MATERIAL_AMOUNT,
   setGuestCollected,
   sortMaterialGoals,
   toGuestMaterialMergePayload,
@@ -102,7 +106,7 @@ import {
   type TranslateFn,
 } from '@/lib/todos'
 import { computeClockOffset, formatDuration, remainingMs } from '@/lib/worldstate'
-import { usePreferencesStore } from '@/stores/preferences'
+import { usePreferencesStore, type PlanningDisplayMode } from '@/stores/preferences'
 
 interface GoalView {
   id: string
@@ -127,6 +131,7 @@ interface MaterialGoalView {
   imageUrl: string | null
   dropCount: number
   source: MaterialSource
+  craftingTargetId: string | null
   quantity: number
   progress: number
   completed: boolean
@@ -201,6 +206,31 @@ const {
 })
 
 const activeTab = ref<'todos' | 'plan'>(route.query.tab === 'plan' ? 'plan' : 'todos')
+const displayMode = computed(() => preferences.planningDisplayMode)
+const showTodosSection = computed(
+  () =>
+    displayMode.value === 'both' ||
+    displayMode.value === 'todos' ||
+    (displayMode.value === 'tabs' && activeTab.value === 'todos'),
+)
+const showPlanSection = computed(
+  () =>
+    displayMode.value === 'both' ||
+    displayMode.value === 'plan' ||
+    (displayMode.value === 'tabs' && activeTab.value === 'plan'),
+)
+
+const DISPLAY_MODE_OPTIONS: PlanningDisplayMode[] = ['both', 'tabs', 'todos', 'plan']
+
+function onDisplayModeChange(event: Event) {
+  const value = (event.target as HTMLSelectElement).value as PlanningDisplayMode
+  preferences.setPlanningDisplayMode(value)
+}
+
+function ensurePlanVisible() {
+  if (displayMode.value === 'todos') preferences.setPlanningDisplayMode('tabs')
+  if (activeTab.value !== 'plan') setTab('plan')
+}
 
 function updateQuery(patch: Record<string, string | undefined>) {
   const next: Record<string, string> = {}
@@ -231,14 +261,14 @@ const addInitialTab = ref<'crafting' | 'material'>('crafting')
 
 function openAddDialog(tab: 'crafting' | 'material') {
   addInitialTab.value = tab
-  if (activeTab.value !== 'plan') setTab('plan')
+  ensurePlanVisible()
   addOpen.value = true
 }
 
 function openGoalTarget(goal: GoalView) {
   addInitialTab.value = 'crafting'
   updateQuery({ target: goal.targetId })
-  if (activeTab.value !== 'plan') setTab('plan')
+  ensurePlanVisible()
   addOpen.value = true
 }
 
@@ -247,7 +277,7 @@ watch(
   (target) => {
     if (target && !addOpen.value) {
       addInitialTab.value = 'crafting'
-      if (activeTab.value !== 'plan') setTab('plan')
+      ensurePlanVisible()
       addOpen.value = true
     }
   },
@@ -1306,6 +1336,7 @@ const displayMaterials = computed<MaterialGoalView[]>(() => {
           imageUrl: item.resource.imageUrl,
           dropCount: item.resource.dropCount,
           source: item.resource.source,
+          craftingTargetId: item.resource.craftingTargetId ?? null,
           quantity: item.quantity,
           progress,
           completed: progress >= item.quantity,
@@ -1327,6 +1358,7 @@ const displayMaterials = computed<MaterialGoalView[]>(() => {
         imageUrl: item.imageUrl,
         dropCount: item.dropCount,
         source: item.source,
+        craftingTargetId: item.craftingTargetId ?? null,
         quantity: item.quantity,
         progress,
         completed: progress >= item.quantity,
@@ -1463,7 +1495,7 @@ async function handleUpdateMaterial(goal: MaterialGoalView, patch: MaterialGoalP
 }
 
 function handleMaterialQuantity(goal: MaterialGoalView, next: number) {
-  if (!Number.isInteger(next) || next < 1 || next > 999) return
+  if (!Number.isInteger(next) || next < 1 || next > MAX_MATERIAL_AMOUNT) return
   if (next === goal.quantity) return
   void handleUpdateMaterial(goal, { quantity: next })
 }
@@ -1471,10 +1503,10 @@ function handleMaterialQuantity(goal: MaterialGoalView, next: number) {
 function onMaterialQuantityChange(goal: MaterialGoalView, event: Event) {
   const input = event.target as HTMLInputElement
   const next = Number(input.value)
-  if (!Number.isInteger(next) || next < 1 || next > 999) {
+  if (!Number.isInteger(next) || next < 1 || next > MAX_MATERIAL_AMOUNT) {
     input.value = String(goal.quantity)
     toast.add({
-      title: t('crafting.plan.quantityInvalid'),
+      title: t('planning.materials.quantityInvalid'),
       color: 'error',
       icon: 'i-lucide-circle-alert',
     })
@@ -1497,7 +1529,7 @@ function setCollectedPending(uniqueName: string, pending: boolean) {
 }
 
 async function handleSetCollected(uniqueName: string, quantity: number): Promise<boolean> {
-  if (!Number.isInteger(quantity) || quantity < 0 || quantity > 9_999_999) {
+  if (!Number.isInteger(quantity) || quantity < 0 || quantity > MAX_MATERIAL_AMOUNT) {
     toast.add({
       title: t('planning.materials.collectedInvalid'),
       color: 'error',
@@ -1534,7 +1566,7 @@ function onCollectedChange(row: SummaryMaterialRow, event: Event) {
   const input = event.target as HTMLInputElement
   const raw = input.value.trim()
   const next = raw === '' ? 0 : Number(raw)
-  if (!Number.isInteger(next) || next < 0 || next > 9_999_999) {
+  if (!Number.isInteger(next) || next < 0 || next > MAX_MATERIAL_AMOUNT) {
     input.value = String(row.collected)
     toast.add({
       title: t('planning.materials.collectedInvalid'),
@@ -1577,7 +1609,7 @@ function closeCollectedAdjust() {
 async function confirmCollectedAdjust() {
   if (adjustSubmitting.value) return
   const amount = Number(adjustAmount.value)
-  if (!Number.isInteger(amount) || amount < 1 || amount > 9_999_999) {
+  if (!Number.isInteger(amount) || amount < 1 || amount > MAX_MATERIAL_AMOUNT) {
     adjustError.value = t('planning.materials.adjustInvalid')
     return
   }
@@ -1586,7 +1618,7 @@ async function confirmCollectedAdjust() {
     adjustDirection.value === 'add'
       ? current + amount
       : Math.max(0, current - amount)
-  if (next > 9_999_999) {
+  if (next > MAX_MATERIAL_AMOUNT) {
     adjustError.value = t('planning.materials.adjustInvalid')
     return
   }
@@ -1598,6 +1630,70 @@ async function confirmCollectedAdjust() {
     adjustModalOpen.value = false
   } else {
     adjustError.value = t('planning.materials.collectedUpdateFailed')
+  }
+}
+
+async function handleConvertMaterialToCrafting(goal: MaterialGoalView) {
+  if (!goal.craftingTargetId || isMaterialPending(goal.id)) return
+  if (!user.value) {
+    try {
+      const detail = await fetchCraftingTarget(apiLang.value, goal.craftingTargetId)
+      guestCrafting.replace(
+        addGuestCraftingGoal(guestCrafting.state.value, {
+          ...guestGoalInputFromTarget(detail.target),
+          quantity: goal.quantity,
+        }),
+      )
+      guestMaterials.replace(deleteGuestMaterialGoal(guestMaterials.state.value, goal.id))
+      toast.add({
+        title: t('planning.materials.convertSuccess'),
+        color: 'success',
+        icon: 'i-lucide-circle-check',
+      })
+    } catch {
+      toast.add({
+        title: t('planning.materials.convertFailed'),
+        color: 'error',
+        icon: 'i-lucide-circle-alert',
+      })
+    }
+    return
+  }
+  setMaterialPending(goal.id, true)
+  try {
+    const result = await createCraftingGoal(apiLang.value, {
+      targetId: goal.craftingTargetId,
+      quantity: goal.quantity,
+    })
+    queryClient.setQueryData<CraftingGoalsDto>(serverGoalsKey.value, (old) => {
+      if (!old) return old
+      return {
+        ...old,
+        goals: [...old.goals.filter((item) => item.id !== result.goal.id), result.goal],
+      }
+    })
+    await deleteMaterialGoal(apiLang.value, goal.id)
+    queryClient.setQueryData<MaterialGoalsDto>(serverMaterialsKey.value, (old) => {
+      if (!old) return old
+      return { ...old, materials: old.materials.filter((item) => item.id !== goal.id) }
+    })
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['crafting', 'goals'] }),
+      queryClient.invalidateQueries({ queryKey: ['planning', 'materials'] }),
+    ])
+    toast.add({
+      title: t('planning.materials.convertSuccess'),
+      color: 'success',
+      icon: 'i-lucide-circle-check',
+    })
+  } catch {
+    toast.add({
+      title: t('planning.materials.convertFailed'),
+      color: 'error',
+      icon: 'i-lucide-circle-alert',
+    })
+  } finally {
+    setMaterialPending(goal.id, false)
   }
 }
 
@@ -1823,6 +1919,21 @@ async function refreshAll() {
         <p class="mt-1 text-sm text-muted">{{ t('planning.subtitle') }}</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
+        <label class="flex items-center gap-1.5 text-xs text-muted">
+          <UIcon name="i-lucide-layout-template" class="size-4" />
+          <span class="sr-only">{{ t('planning.displayMode.label') }}</span>
+          <select
+            :value="preferences.planningDisplayMode"
+            :aria-label="t('planning.displayMode.label')"
+            class="h-8 rounded-md border border-default bg-default px-2 text-sm text-highlighted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            data-testid="planning-display-mode"
+            @change="onDisplayModeChange"
+          >
+            <option v-for="mode in DISPLAY_MODE_OPTIONS" :key="mode" :value="mode">
+              {{ t(`planning.displayMode.${mode}`) }}
+            </option>
+          </select>
+        </label>
         <UButton
           :to="{ name: 'world-state' }"
           variant="outline"
@@ -1923,7 +2034,8 @@ async function refreshAll() {
     </div>
 
     <div
-      class="flex rounded-xl border border-default bg-elevated/40 p-1 lg:hidden"
+      v-if="displayMode === 'tabs'"
+      class="flex rounded-xl border border-default bg-elevated/40 p-1"
       role="tablist"
       data-testid="planning-tabs"
     >
@@ -1961,10 +2073,16 @@ async function refreshAll() {
       </button>
     </div>
 
-    <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
+    <div
+      :class="
+        displayMode === 'both'
+          ? 'grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start'
+          : 'space-y-6'
+      "
+    >
       <section
+        v-if="showTodosSection"
         class="min-w-0 space-y-4"
-        :class="activeTab === 'todos' ? '' : 'hidden lg:block'"
         data-testid="planning-todos-section"
       >
         <div class="flex flex-wrap items-start justify-between gap-3">
@@ -2365,8 +2483,8 @@ async function refreshAll() {
       </section>
 
       <section
+        v-if="showPlanSection"
         class="min-w-0 space-y-4"
-        :class="activeTab === 'plan' ? '' : 'hidden lg:block'"
         data-testid="planning-plan-section"
       >
         <div class="flex flex-wrap items-end justify-between gap-3">
@@ -2577,6 +2695,17 @@ async function refreshAll() {
                         </UButton>
                       </template>
                       <UButton
+                        v-if="goal.status === 'done'"
+                        color="success"
+                        size="xs"
+                        icon="i-lucide-circle-check"
+                        :aria-label="t('crafting.plan.completeGoal')"
+                        :disabled="isGoalPending(goal.id)"
+                        :data-testid="`crafting-goal-complete-${goal.id}`"
+                        @click="handleDeleteGoal(goal)"
+                      />
+                      <UButton
+                        v-else
                         variant="ghost"
                         color="error"
                         size="xs"
@@ -2774,13 +2903,6 @@ async function refreshAll() {
                   class="relative"
                   :class="material.completed ? 'border-success/60 bg-success/5' : ''"
                 >
-                  <UIcon
-                    v-if="material.completed"
-                    name="i-lucide-circle-check"
-                    class="absolute right-3 top-3 size-5 text-success"
-                    :aria-label="t('planning.materials.collectedEnough')"
-                    :data-testid="`planning-material-check-${material.id}`"
-                  />
                   <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
                     <div class="flex min-w-0 flex-1 items-start gap-3">
                       <CatalogImage
@@ -2804,6 +2926,14 @@ async function refreshAll() {
                           <UBadge v-if="material.typeName" color="neutral" variant="soft" size="sm">
                             {{ material.typeName }}
                           </UBadge>
+                          <UBadge
+                            v-if="material.craftingTargetId"
+                            color="warning"
+                            variant="soft"
+                            size="sm"
+                          >
+                            {{ t('planning.addDialog.craftableBadge') }}
+                          </UBadge>
                         </div>
                         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                           <RouterLink
@@ -2821,6 +2951,18 @@ async function refreshAll() {
                             <UIcon name="i-lucide-search" class="size-3.5" />
                             {{ t('crafting.calculator.openDrops') }}
                           </RouterLink>
+                          <UButton
+                            v-if="material.craftingTargetId"
+                            variant="ghost"
+                            color="primary"
+                            size="xs"
+                            icon="i-lucide-hammer"
+                            :disabled="isMaterialPending(material.id)"
+                            :data-testid="`planning-material-convert-${material.id}`"
+                            @click="handleConvertMaterialToCrafting(material)"
+                          >
+                            {{ t('planning.materials.convertToCrafting') }}
+                          </UButton>
                         </div>
                         <div class="flex flex-wrap items-center gap-2 text-xs">
                           <span
@@ -2853,11 +2995,11 @@ async function refreshAll() {
                         <input
                           type="number"
                           min="1"
-                          max="999"
+                          :max="MAX_MATERIAL_AMOUNT"
                           :value="material.quantity"
                           :aria-label="t('crafting.plan.quantityLabel')"
                           :disabled="isMaterialPending(material.id)"
-                          class="h-8 w-16 rounded-md border border-default bg-default px-2 text-center text-sm tabular-nums text-highlighted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                          class="h-8 w-24 rounded-md border border-default bg-default px-2 text-center text-sm tabular-nums text-highlighted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                           :data-testid="`planning-material-qty-${material.id}`"
                           @change="onMaterialQuantityChange(material, $event)"
                         />
@@ -2867,12 +3009,26 @@ async function refreshAll() {
                           size="xs"
                           icon="i-lucide-plus"
                           :aria-label="t('crafting.plan.quantityIncrease')"
-                          :disabled="material.quantity >= 999 || isMaterialPending(material.id)"
+                          :disabled="
+                            material.quantity >= MAX_MATERIAL_AMOUNT ||
+                            isMaterialPending(material.id)
+                          "
                           :data-testid="`planning-material-inc-${material.id}`"
                           @click="handleMaterialQuantity(material, material.quantity + 1)"
                         />
                       </div>
                       <UButton
+                        v-if="material.completed"
+                        color="success"
+                        size="xs"
+                        icon="i-lucide-circle-check"
+                        :aria-label="t('planning.materials.completePlan')"
+                        :disabled="isMaterialPending(material.id)"
+                        :data-testid="`planning-material-complete-${material.id}`"
+                        @click="handleDeleteMaterial(material)"
+                      />
+                      <UButton
+                        v-else
                         variant="ghost"
                         color="error"
                         size="xs"
@@ -3028,7 +3184,7 @@ async function refreshAll() {
                       :id="`planning-collected-${row.uniqueName}`"
                       type="number"
                       min="0"
-                      max="9999999"
+                      :max="MAX_MATERIAL_AMOUNT"
                       :value="row.collected"
                       :disabled="isCollectedPending(row.uniqueName)"
                       :aria-label="t('planning.materials.collectedLabel')"
@@ -3117,7 +3273,7 @@ async function refreshAll() {
               v-model="adjustAmount"
               type="number"
               min="1"
-              max="9999999"
+              :max="MAX_MATERIAL_AMOUNT"
               class="w-full"
               size="lg"
               autocomplete="off"

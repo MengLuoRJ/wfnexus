@@ -6,6 +6,7 @@ import type {
 import type { WorldStateLang } from '@/api/worldstate'
 
 export const GUEST_MATERIALS_STORAGE_KEY = 'wfnexus.guestMaterials.v1'
+export const MAX_MATERIAL_AMOUNT = 2_147_483_647
 
 export interface GuestMaterialGoal {
   id: string
@@ -18,6 +19,7 @@ export interface GuestMaterialGoal {
   imageUrl: string | null
   dropCount: number
   source: MaterialSource
+  craftingTargetId: string | null
   quantity: number
   progress: number
   completed: boolean
@@ -40,6 +42,7 @@ export interface GuestMaterialGoalInput {
   imageUrl: string | null
   dropCount?: number
   source?: MaterialSource
+  craftingTargetId?: string | null
   quantity?: number
 }
 
@@ -68,13 +71,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function clampQuantity(value: unknown): number | null {
   if (typeof value !== 'number' || !Number.isInteger(value)) return null
-  if (value < 1 || value > 999) return null
+  if (value < 1 || value > MAX_MATERIAL_AMOUNT) return null
   return value
 }
 
 function clampCollected(value: unknown): number | null {
   if (typeof value !== 'number' || !Number.isInteger(value)) return null
-  if (value < 0 || value > 9_999_999) return null
+  if (value < 0 || value > MAX_MATERIAL_AMOUNT) return null
   return value
 }
 
@@ -147,6 +150,10 @@ function parseGuestMaterial(value: unknown): GuestMaterialGoal | null {
         ? Math.floor(value.dropCount)
         : 0,
     source: value.source === 'crafting' ? 'crafting' : 'resource',
+    craftingTargetId:
+      typeof value.craftingTargetId === 'string' && value.craftingTargetId.trim()
+        ? value.craftingTargetId.trim()
+        : null,
     quantity,
     progress,
     completed: progress >= quantity,
@@ -278,6 +285,7 @@ export function addGuestMaterialGoal(
     imageUrl: input.imageUrl,
     dropCount: input.dropCount ?? 0,
     source: input.source ?? 'resource',
+    craftingTargetId: input.craftingTargetId?.trim() || null,
     quantity: clampQuantity(input.quantity) ?? 1,
     progress: 0,
     completed: false,

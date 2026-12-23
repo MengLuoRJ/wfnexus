@@ -47,7 +47,7 @@ import {
   normalizeOptionalQuery,
   parsePageQuery,
 } from '@/lib/database'
-import { addGuestMaterialGoal } from '@/lib/planning'
+import { addGuestMaterialGoal, MAX_MATERIAL_AMOUNT } from '@/lib/planning'
 import { usePreferencesStore } from '@/stores/preferences'
 
 const props = withDefaults(
@@ -419,23 +419,32 @@ const resourceTypeOptions = computed(() => {
 const addingResourceId = ref<string | null>(null)
 const materialQuantities = ref<Record<string, number>>({})
 
+function maxQuantityForResource(resource: MaterialOption): number {
+  return resource.craftingTargetId ? 999 : MAX_MATERIAL_AMOUNT
+}
+
 function materialQuantity(resource: MaterialOption): number {
   const value = materialQuantities.value[resource.id]
-  return Number.isInteger(value) && (value ?? 0) >= 1 && (value ?? 0) <= 999 ? value! : 1
+  const max = maxQuantityForResource(resource)
+  return Number.isInteger(value) && (value ?? 0) >= 1 && (value ?? 0) <= max ? value! : 1
 }
 
 function setMaterialQuantity(resource: MaterialOption, next: number) {
-  if (!Number.isInteger(next) || next < 1 || next > 999) return
+  const max = maxQuantityForResource(resource)
+  if (!Number.isInteger(next) || next < 1 || next > max) return
   materialQuantities.value = { ...materialQuantities.value, [resource.id]: next }
 }
 
 function onMaterialQuantityChange(resource: MaterialOption, event: Event) {
   const input = event.target as HTMLInputElement
   const next = Number(input.value)
-  if (!Number.isInteger(next) || next < 1 || next > 999) {
+  const max = maxQuantityForResource(resource)
+  if (!Number.isInteger(next) || next < 1 || next > max) {
     input.value = String(materialQuantity(resource))
     toast.add({
-      title: t('crafting.plan.quantityInvalid'),
+      title: resource.craftingTargetId
+        ? t('crafting.plan.quantityInvalid')
+        : t('planning.materials.quantityInvalid'),
       color: 'error',
       icon: 'i-lucide-circle-alert',
     })
@@ -586,6 +595,7 @@ async function handleAddMaterial(resource: MaterialOption) {
       imageUrl: resource.imageUrl,
       dropCount: resource.dropCount,
       source: resource.source,
+      craftingTargetId: resource.craftingTargetId,
       quantity,
     }),
   )
@@ -1256,11 +1266,11 @@ function warningLabel(warning: CraftingNotice): string {
                       <input
                         type="number"
                         min="1"
-                        max="999"
+                        :max="maxQuantityForResource(resource)"
                         :value="materialQuantity(resource)"
                         :aria-label="t('crafting.plan.quantityLabel')"
                         :disabled="addingResourceId !== null"
-                        class="h-8 w-16 rounded-md border border-default bg-default px-2 text-center text-sm tabular-nums text-highlighted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        class="h-8 w-20 rounded-md border border-default bg-default px-2 text-center text-sm tabular-nums text-highlighted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                         :data-testid="`planning-material-qty-${resource.id}`"
                         @change="onMaterialQuantityChange(resource, $event)"
                       />
@@ -1270,7 +1280,10 @@ function warningLabel(warning: CraftingNotice): string {
                         size="xs"
                         icon="i-lucide-plus"
                         :aria-label="t('crafting.plan.quantityIncrease')"
-                        :disabled="materialQuantity(resource) >= 999 || addingResourceId !== null"
+                        :disabled="
+                          materialQuantity(resource) >= maxQuantityForResource(resource) ||
+                          addingResourceId !== null
+                        "
                         :data-testid="`planning-material-qty-inc-${resource.id}`"
                         @click="setMaterialQuantity(resource, materialQuantity(resource) + 1)"
                       />

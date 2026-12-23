@@ -21,14 +21,11 @@ import DatabasePagination from '@/components/DatabasePagination.vue'
 import { communityErrorMessage, formatCommunityDate } from '@/lib/community'
 import { usePreferencesStore } from '@/stores/preferences'
 
-const props = withDefaults(
-  defineProps<{
-    targetKind: CommunityCommentTargetKind
-    targetId: string
-    realm?: CommunityRealm
-  }>(),
-  { realm: 'global' },
-)
+const props = defineProps<{
+  targetKind: CommunityCommentTargetKind
+  targetId: string
+  realm?: CommunityRealm
+}>()
 
 const { t, locale } = useI18n()
 const toast = useToast()
@@ -36,6 +33,7 @@ const route = useRoute()
 const queryClient = useQueryClient()
 const preferences = usePreferencesStore()
 const apiLang = computed(() => toWorldStateLang(preferences.locale))
+const realm = computed<CommunityRealm>(() => props.realm ?? preferences.realm)
 
 const { data: session, isPending: sessionPending } = useQuery(sessionQueryOptions)
 const user = computed(() => session.value?.user ?? null)
@@ -53,7 +51,7 @@ const actionError = ref('')
 
 function invalidateComments() {
   return queryClient.invalidateQueries({
-    queryKey: ['community', 'comments', props.realm, apiLang.value, props.targetKind, props.targetId],
+    queryKey: ['community', 'comments', realm.value, apiLang.value, props.targetKind, props.targetId],
   })
 }
 
@@ -65,7 +63,7 @@ const {
 } = useQuery({
   queryKey: computed(() =>
     communityKeys.comments(
-      props.realm,
+      realm.value,
       apiLang.value,
       props.targetKind,
       props.targetId,
@@ -74,7 +72,7 @@ const {
   ),
   queryFn: () =>
     fetchCommunityComments({
-      realm: props.realm,
+      realm: realm.value,
       lang: apiLang.value,
       targetKind: props.targetKind,
       targetId: props.targetId,
@@ -134,7 +132,7 @@ async function submitNew() {
   try {
     await createCommunityComment(
       {
-        realm: props.realm,
+        realm: realm.value,
         targetKind: props.targetKind,
         targetId: props.targetId,
         body,

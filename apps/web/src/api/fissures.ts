@@ -1,4 +1,5 @@
 import { http } from '@/api/http'
+import { getActiveRealm } from '@/lib/app-context'
 import type { WorldStateLang, WorldStateMeta } from '@/api/worldstate'
 
 export type FissureKind = 'normal' | 'steelPath' | 'voidStorm'
@@ -27,7 +28,7 @@ export interface FissuresDto {
 
 export async function fetchFissures(lang: WorldStateLang): Promise<FissuresDto> {
   const response = await http.get<FissuresDto>('/api/v1/fissures', {
-    params: { realm: 'global', platform: 'pc', lang },
+    params: { realm: getActiveRealm(), platform: 'pc', lang },
   })
   return response.data
 }

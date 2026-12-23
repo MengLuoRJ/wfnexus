@@ -48,7 +48,7 @@ function setEra(era: FissureEra | 'all') {
 }
 
 const { data, isPending, isError, isFetching, refetch, dataUpdatedAt } = useQuery({
-  queryKey: computed(() => ['fissures', 'global', 'pc', apiLang.value]),
+  queryKey: computed(() => ['fissures', preferences.realm, 'pc', apiLang.value]),
   queryFn: () => fetchFissures(apiLang.value),
   staleTime: 20_000,
   refetchInterval: 30_000,

@@ -1,4 +1,5 @@
 import { http } from '@/api/http'
+import { getActiveRealm } from '@/lib/app-context'
 
 export type TodoRealm = 'global' | 'cn'
 export type TodoKind = 'system' | 'custom'
@@ -97,7 +98,7 @@ export function todosQueryKey(realm: TodoRealm, userId: string) {
   return ['todos', realm, userId] as const
 }
 
-export async function fetchTodos(realm: TodoRealm = 'global'): Promise<TodosResponse> {
+export async function fetchTodos(realm: TodoRealm = getActiveRealm()): Promise<TodosResponse> {
   const response = await http.get<TodosResponse>('/api/v1/todos', {
     params: { realm },
   })
@@ -106,7 +107,7 @@ export async function fetchTodos(realm: TodoRealm = 'global'): Promise<TodosResp
 
 export async function createCustomTodo(input: CustomTodoInput): Promise<{ todo: TodoItem }> {
   const response = await http.post<{ todo: TodoItem }>('/api/v1/todos', {
-    realm: input.realm ?? 'global',
+    realm: input.realm ?? getActiveRealm(),
     ...(input.category !== undefined ? { category: input.category } : {}),
     ...(input.recurring !== undefined ? { recurring: input.recurring } : {}),
     ...(input.cycleKey !== undefined ? { cycleKey: input.cycleKey } : {}),
@@ -132,7 +133,7 @@ export async function deleteTodo(id: string): Promise<{ ok: true }> {
 
 export async function upsertSystemTodo(input: SystemTodoInput): Promise<{ todo: TodoItem }> {
   const response = await http.put<{ todo: TodoItem }>('/api/v1/todos/system', {
-    realm: input.realm ?? 'global',
+    realm: input.realm ?? getActiveRealm(),
     sourceKey: input.sourceKey,
     cycleKey: input.cycleKey,
     ...(input.category !== undefined ? { category: input.category } : {}),
@@ -146,7 +147,7 @@ export async function upsertSystemTodo(input: SystemTodoInput): Promise<{ todo: 
 
 export async function mergeTodos(input: MergeTodosInput): Promise<MergeTodosResponse> {
   const response = await http.post<MergeTodosResponse>('/api/v1/todos/merge', {
-    realm: input.realm ?? 'global',
+    realm: input.realm ?? getActiveRealm(),
     custom: input.custom,
     system: input.system,
   })

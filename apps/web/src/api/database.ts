@@ -1,4 +1,5 @@
 import { http } from '@/api/http'
+import { getActiveRealm } from '@/lib/app-context'
 import type { WorldStateLang } from '@/api/worldstate'
 
 export interface CatalogMeta {
@@ -306,7 +307,7 @@ export interface DropsListParams {
 }
 
 function baseParams(lang: WorldStateLang): Record<string, string> {
-  return { realm: 'global', lang }
+  return { realm: getActiveRealm(), lang }
 }
 
 function appendPage(params: Record<string, string>, page?: number): void {

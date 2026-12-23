@@ -34,7 +34,7 @@ const { t, locale } = useI18n()
 const route = useRoute()
 const preferences = usePreferencesStore()
 const apiLang = computed(() => toWorldStateLang(preferences.locale))
-const realm: CommunityRealm = 'global'
+const realm = computed<CommunityRealm>(() => preferences.realm)
 
 const { data: session, isPending: sessionPending } = useQuery(sessionQueryOptions)
 const user = computed(() => session.value?.user ?? null)
@@ -67,14 +67,14 @@ watch(
 
 const buildsQuery = useQuery({
   queryKey: computed(() =>
-    communityKeys.builds(realm, apiLang.value, {
+    communityKeys.builds(realm.value, apiLang.value, {
       targetId: props.targetId,
       page: buildsPage.value,
     }),
   ),
   queryFn: () =>
     fetchCommunityBuilds({
-      realm,
+      realm: realm.value,
       lang: apiLang.value,
       targetId: props.targetId,
       page: buildsPage.value,
@@ -88,7 +88,7 @@ const buildsQuery = useQuery({
 
 const guidesQuery = useQuery({
   queryKey: computed(() =>
-    communityKeys.guides(realm, apiLang.value, {
+    communityKeys.guides(realm.value, apiLang.value, {
       targetKind: props.targetKind,
       targetId: props.targetId,
       page: guidesPage.value,
@@ -96,7 +96,7 @@ const guidesQuery = useQuery({
   ),
   queryFn: () =>
     fetchCommunityGuides({
-      realm,
+      realm: realm.value,
       lang: apiLang.value,
       targetKind: props.targetKind,
       targetId: props.targetId,

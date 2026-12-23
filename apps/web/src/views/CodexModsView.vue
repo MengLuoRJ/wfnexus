@@ -85,7 +85,7 @@ const { data, isPending, isError, refetch } = useQuery({
   queryKey: computed(() => [
     'database',
     'mods',
-    'global',
+    preferences.realm,
     apiLang.value,
     queryText.value,
     selectedType.value,

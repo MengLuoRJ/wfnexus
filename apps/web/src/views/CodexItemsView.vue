@@ -160,7 +160,7 @@ const { data, isPending, isError, refetch } = useQuery({
   queryKey: computed(() => [
     'database',
     'items-resources',
-    'global',
+    preferences.realm,
     apiLang.value,
     props.group,
     queryText.value,

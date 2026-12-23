@@ -88,7 +88,7 @@ const toast = useToast()
 const queryClient = useQueryClient()
 const preferences = usePreferencesStore()
 const apiLang = computed(() => toWorldStateLang(preferences.locale))
-const realm: CommunityRealm = 'global'
+const realm = computed<CommunityRealm>(() => preferences.realm)
 
 const translate = (key: string, params?: Record<string, string | number>) =>
   params ? t(key, params) : t(key)
@@ -113,8 +113,8 @@ watch(
 )
 
 const buildQuery = useQuery({
-  queryKey: computed(() => communityKeys.build(realm, apiLang.value, editId.value)),
-  queryFn: () => fetchCommunityBuild(editId.value, { realm, lang: apiLang.value }),
+  queryKey: computed(() => communityKeys.build(realm.value, apiLang.value, editId.value)),
+  queryFn: () => fetchCommunityBuild(editId.value, { realm: realm.value, lang: apiLang.value }),
   enabled: computed(() => Boolean(user.value) && isEdit.value && Boolean(editId.value)),
   retry: 1,
 })
@@ -126,10 +126,10 @@ const configTargetId = computed(() =>
 
 const configQuery = useQuery({
   queryKey: computed(() =>
-    communityKeys.simulatorConfig(realm, apiLang.value, configTargetId.value),
+    communityKeys.simulatorConfig(realm.value, apiLang.value, configTargetId.value),
   ),
   queryFn: () =>
-    fetchSimulatorConfig({ realm, lang: apiLang.value, itemId: configTargetId.value }),
+    fetchSimulatorConfig({ realm: realm.value, lang: apiLang.value, itemId: configTargetId.value }),
   enabled: computed(
     () =>
       Boolean(user.value) &&
@@ -164,7 +164,7 @@ const targetPage = ref(1)
 const targetsQuery = useQuery({
   queryKey: computed(() =>
     communityKeys.simulatorTargets(
-      realm,
+      realm.value,
       apiLang.value,
       targetSearchQuery.value,
       targetCategory.value,
@@ -173,7 +173,7 @@ const targetsQuery = useQuery({
   ),
   queryFn: () =>
     fetchSimulatorTargets({
-      realm,
+      realm: realm.value,
       lang: apiLang.value,
       q: targetSearchQuery.value || undefined,
       category: targetCategory.value,
@@ -559,7 +559,7 @@ async function submit(status: SaveStatus) {
       savedId = updated.id
     } else {
       const created = await createCommunityBuild(
-        { realm, targetId: current.id, ...payload },
+        { realm: realm.value, targetId: current.id, ...payload },
         { lang: apiLang.value },
       )
       savedId = created.id

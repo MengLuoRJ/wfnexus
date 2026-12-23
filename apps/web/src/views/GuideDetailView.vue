@@ -33,7 +33,7 @@ const toast = useToast()
 const queryClient = useQueryClient()
 const preferences = usePreferencesStore()
 const apiLang = computed(() => toWorldStateLang(preferences.locale))
-const realm: CommunityRealm = 'global'
+const realm = computed<CommunityRealm>(() => preferences.realm)
 
 const id = computed(() => {
   const value = route.params.id
@@ -44,8 +44,8 @@ const { data: session, isPending: sessionPending } = useQuery(sessionQueryOption
 const user = computed(() => session.value?.user ?? null)
 
 const guideQuery = useQuery({
-  queryKey: computed(() => communityKeys.guide(realm, apiLang.value, id.value)),
-  queryFn: () => fetchCommunityGuide(id.value, { realm, lang: apiLang.value }),
+  queryKey: computed(() => communityKeys.guide(realm.value, apiLang.value, id.value)),
+  queryFn: () => fetchCommunityGuide(id.value, { realm: realm.value, lang: apiLang.value }),
   enabled: computed(() => Boolean(user.value) && Boolean(id.value)),
   retry: 1,
 })

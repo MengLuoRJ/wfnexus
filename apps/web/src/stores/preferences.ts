@@ -1,6 +1,16 @@
 import { defineStore } from 'pinia'
-import { ref, watch } from 'vue'
-import { readStoredLocale, storeLocale, type AppLocale } from '@/lib/locale'
+import { computed, ref, watch } from 'vue'
+import { syncAppContext } from '@/lib/app-context'
+import {
+  effectiveLocaleFor,
+  readStoredLocale,
+  readStoredRealm,
+  storeLocale,
+  storeRealm,
+  type AppLocale,
+  type AppRealm,
+} from '@/lib/locale'
+import { queryClient } from '@/lib/query'
 
 export type PlanningDisplayMode = 'both' | 'tabs' | 'todos' | 'plan'
 
@@ -38,15 +48,33 @@ function storePlanningDisplayMode(value: PlanningDisplayMode) {
 }
 
 export const usePreferencesStore = defineStore('preferences', () => {
-  const locale = ref<AppLocale>(readStoredLocale())
+  const realm = ref<AppRealm>(readStoredRealm())
+  const preferredGlobalLocale = ref<AppLocale>(readStoredLocale())
+  const locale = computed<AppLocale>(() =>
+    effectiveLocaleFor(realm.value, preferredGlobalLocale.value),
+  )
   const planningDisplayMode = ref<PlanningDisplayMode>(readPlanningDisplayMode())
 
+  syncAppContext(realm.value, preferredGlobalLocale.value)
+
+  function setRealm(value: AppRealm) {
+    if (value !== 'global' && value !== 'cn') return
+    if (realm.value === value) return
+    realm.value = value
+    storeRealm(value)
+    syncAppContext(realm.value, preferredGlobalLocale.value)
+  }
+
   function setLocale(value: AppLocale) {
-    locale.value = value
+    if (realm.value === 'cn') return
+    preferredGlobalLocale.value = value
+    storeLocale(value)
+    syncAppContext(realm.value, value)
   }
 
   function toggleLocale() {
-    locale.value = locale.value === 'zh-CN' ? 'en-US' : 'zh-CN'
+    if (realm.value === 'cn') return
+    setLocale(preferredGlobalLocale.value === 'zh-CN' ? 'en-US' : 'zh-CN')
   }
 
   function setPlanningDisplayMode(value: PlanningDisplayMode) {
@@ -55,8 +83,11 @@ export const usePreferencesStore = defineStore('preferences', () => {
   }
 
   watch(locale, (value) => {
-    storeLocale(value)
     document.documentElement.lang = value
+  })
+
+  watch(realm, () => {
+    void queryClient.invalidateQueries()
   })
 
   watch(planningDisplayMode, (value) => {
@@ -64,8 +95,10 @@ export const usePreferencesStore = defineStore('preferences', () => {
   })
 
   return {
+    realm,
     locale,
     planningDisplayMode,
+    setRealm,
     setLocale,
     toggleLocale,
     setPlanningDisplayMode,

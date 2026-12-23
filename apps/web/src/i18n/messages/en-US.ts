@@ -32,6 +32,10 @@ export default {
     switchLanguageLabel: 'Switch interface language',
     languageZh: '中文',
     languageEn: 'EN',
+    switchRealmLabel: 'Switch game server',
+    realmGlobal: 'Global',
+    realmCn: 'CN',
+    cnForcesZh: 'CN realm only supports Simplified Chinese',
   },
   footer: {
     tagline: 'A hub built for Warframe players — live data, databases and useful tools in one place.',

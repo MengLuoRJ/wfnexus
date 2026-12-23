@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
+import { getActiveRealm } from '@/lib/app-context'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@nuxt/ui/composables'
 import { sessionQueryOptions } from '@/api/auth'
@@ -61,7 +62,7 @@ async function syncSystemTodo(task: SystemTask, nextCompleted: boolean) {
   if (user.value) {
     const input: SystemTodoInput = {
       ...taskToSystemTodoInput(task, nextCompleted, recurring.value),
-      realm: 'global',
+      realm: getActiveRealm(),
     }
     await upsertSystemTodo(input)
     await queryClient.invalidateQueries({ queryKey: ['todos'] })

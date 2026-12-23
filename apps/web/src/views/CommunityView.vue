@@ -38,7 +38,7 @@ const router = useRouter()
 const queryClient = useQueryClient()
 const preferences = usePreferencesStore()
 const apiLang = computed(() => toWorldStateLang(preferences.locale))
-const realm: CommunityRealm = 'global'
+const realm = computed<CommunityRealm>(() => preferences.realm)
 
 useHead({ title: computed(() => t('meta.communityTitle')) })
 
@@ -195,7 +195,7 @@ function statusLabel(status: string): string {
 
 const buildsQuery = useQuery({
   queryKey: computed(() =>
-    communityKeys.builds(realm, apiLang.value, {
+    communityKeys.builds(realm.value, apiLang.value, {
       q: queryText.value || undefined,
       category: selectedCategory.value,
       page: page.value,
@@ -203,7 +203,7 @@ const buildsQuery = useQuery({
   ),
   queryFn: () =>
     fetchCommunityBuilds({
-      realm,
+      realm: realm.value,
       lang: apiLang.value,
       q: queryText.value || undefined,
       category: selectedCategory.value,
@@ -216,14 +216,14 @@ const buildsQuery = useQuery({
 
 const guidesQuery = useQuery({
   queryKey: computed(() =>
-    communityKeys.guides(realm, apiLang.value, {
+    communityKeys.guides(realm.value, apiLang.value, {
       q: queryText.value || undefined,
       page: page.value,
     }),
   ),
   queryFn: () =>
     fetchCommunityGuides({
-      realm,
+      realm: realm.value,
       lang: apiLang.value,
       q: queryText.value || undefined,
       page: page.value,
@@ -234,9 +234,9 @@ const guidesQuery = useQuery({
 })
 
 const myBuildsQuery = useQuery({
-  queryKey: computed(() => communityKeys.myBuilds(realm, apiLang.value, page.value)),
+  queryKey: computed(() => communityKeys.myBuilds(realm.value, apiLang.value, page.value)),
   queryFn: () =>
-    fetchMyCommunityBuilds({ realm, lang: apiLang.value, page: page.value }),
+    fetchMyCommunityBuilds({ realm: realm.value, lang: apiLang.value, page: page.value }),
   enabled: computed(
     () => Boolean(user.value) && activeTab.value === 'mine' && mineType.value === 'builds',
   ),
@@ -245,9 +245,9 @@ const myBuildsQuery = useQuery({
 })
 
 const myGuidesQuery = useQuery({
-  queryKey: computed(() => communityKeys.myGuides(realm, apiLang.value, page.value)),
+  queryKey: computed(() => communityKeys.myGuides(realm.value, apiLang.value, page.value)),
   queryFn: () =>
-    fetchMyCommunityGuides({ realm, lang: apiLang.value, page: page.value }),
+    fetchMyCommunityGuides({ realm: realm.value, lang: apiLang.value, page: page.value }),
   enabled: computed(
     () => Boolean(user.value) && activeTab.value === 'mine' && mineType.value === 'guides',
   ),
@@ -257,11 +257,11 @@ const myGuidesQuery = useQuery({
 
 const reportsQuery = useQuery({
   queryKey: computed(() =>
-    communityKeys.adminReports(realm, apiLang.value, reportStatus.value, page.value),
+    communityKeys.adminReports(realm.value, apiLang.value, reportStatus.value, page.value),
   ),
   queryFn: () =>
     fetchAdminReports({
-      realm,
+      realm: realm.value,
       lang: apiLang.value,
       status: reportStatus.value,
       page: page.value,

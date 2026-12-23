@@ -57,7 +57,7 @@ const toast = useToast()
 const queryClient = useQueryClient()
 const preferences = usePreferencesStore()
 const apiLang = computed(() => toWorldStateLang(preferences.locale))
-const realm: CommunityRealm = 'global'
+const realm = computed<CommunityRealm>(() => preferences.realm)
 
 const id = computed(() => {
   const value = route.params.id
@@ -68,8 +68,8 @@ const { data: session, isPending: sessionPending } = useQuery(sessionQueryOption
 const user = computed(() => session.value?.user ?? null)
 
 const buildQuery = useQuery({
-  queryKey: computed(() => communityKeys.build(realm, apiLang.value, id.value)),
-  queryFn: () => fetchCommunityBuild(id.value, { realm, lang: apiLang.value }),
+  queryKey: computed(() => communityKeys.build(realm.value, apiLang.value, id.value)),
+  queryFn: () => fetchCommunityBuild(id.value, { realm: realm.value, lang: apiLang.value }),
   enabled: computed(() => Boolean(user.value) && Boolean(id.value)),
   retry: 1,
 })
@@ -77,11 +77,11 @@ const build = computed(() => buildQuery.data.value ?? null)
 
 const configQuery = useQuery({
   queryKey: computed(() =>
-    communityKeys.simulatorConfig(realm, apiLang.value, build.value?.targetId ?? ''),
+    communityKeys.simulatorConfig(realm.value, apiLang.value, build.value?.targetId ?? ''),
   ),
   queryFn: () =>
     fetchSimulatorConfig({
-      realm,
+      realm: realm.value,
       lang: apiLang.value,
       itemId: build.value?.targetId ?? '',
     }),

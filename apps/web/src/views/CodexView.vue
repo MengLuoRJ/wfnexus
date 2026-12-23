@@ -111,7 +111,7 @@ const { data, isPending, isError, refetch } = useQuery({
   queryKey: computed(() => [
     'codex',
     'list',
-    'global',
+    preferences.realm,
     apiLang.value,
     props.category,
     queryText.value,
@@ -154,7 +154,7 @@ const {
   queryKey: computed(() => [
     'codex',
     'detail',
-    'global',
+    preferences.realm,
     apiLang.value,
     props.category,
     selectedId.value,
@@ -170,9 +170,9 @@ const detailNotFound = computed(() => getHttpStatus(detailError.value) === 404)
 
 const { data: progressData } = useQuery({
   queryKey: computed(() =>
-    codexProgressQueryKey('global', userId.value ?? 'guest'),
+    codexProgressQueryKey(preferences.realm, userId.value ?? 'guest'),
   ),
-  queryFn: () => fetchCodexProgress('global'),
+  queryFn: () => fetchCodexProgress(preferences.realm),
   enabled: computed(() => Boolean(userId.value)),
   staleTime: 30_000,
   retry: false,

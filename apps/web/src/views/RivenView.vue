@@ -48,7 +48,7 @@ const {
   isError: optionsError,
   refetch: refetchOptions,
 } = useQuery({
-  queryKey: computed(() => ['riven', 'options', 'global', apiLang.value]),
+  queryKey: computed(() => ['riven', 'options', preferences.realm, apiLang.value]),
   queryFn: () => fetchRivenOptions(apiLang.value),
   staleTime: 30 * 60_000,
   retry: 1,
@@ -267,7 +267,7 @@ const {
   queryKey: computed(() => [
     'riven',
     'range',
-    'global',
+    preferences.realm,
     apiLang.value,
     rangeParams.value?.weapon ?? '',
     rangeParams.value?.shape ?? '',

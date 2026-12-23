@@ -21,7 +21,7 @@ const selectedId = computed(() => (typeof route.params.id === 'string' ? route.p
 const colon = computed(() => (locale.value.startsWith('zh') ? '：' : ':'))
 
 const { data, isPending, isError, error, refetch } = useQuery({
-  queryKey: computed(() => ['database', 'mod-detail', 'global', apiLang.value, selectedId.value]),
+  queryKey: computed(() => ['database', 'mod-detail', preferences.realm, apiLang.value, selectedId.value]),
   queryFn: () => fetchModDetail(apiLang.value, selectedId.value),
   enabled: computed(() => Boolean(selectedId.value)),
   staleTime: 5 * 60_000,

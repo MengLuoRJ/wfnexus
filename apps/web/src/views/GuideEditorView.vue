@@ -51,7 +51,7 @@ const toast = useToast()
 const queryClient = useQueryClient()
 const preferences = usePreferencesStore()
 const apiLang = computed(() => toWorldStateLang(preferences.locale))
-const realm: CommunityRealm = 'global'
+const realm = computed<CommunityRealm>(() => preferences.realm)
 
 const { data: session, isPending: sessionPending } = useQuery(sessionQueryOptions)
 const user = computed(() => session.value?.user ?? null)
@@ -120,7 +120,7 @@ const targetKindFilter = ref<CommunityTargetKind | 'all'>('all')
 const targetSearchQueryResult = useQuery({
   queryKey: computed(() =>
     communityKeys.targetSearch(
-      realm,
+      realm.value,
       apiLang.value,
       targetSearchQuery.value,
       targetKindFilter.value === 'all' ? null : targetKindFilter.value,
@@ -128,7 +128,7 @@ const targetSearchQueryResult = useQuery({
   ),
   queryFn: () =>
     searchCommunityTargets({
-      realm,
+      realm: realm.value,
       lang: apiLang.value,
       q: targetSearchQuery.value,
       kind: targetKindFilter.value === 'all' ? null : targetKindFilter.value,
@@ -170,8 +170,8 @@ function clearTarget() {
 }
 
 const guideQuery = useQuery({
-  queryKey: computed(() => communityKeys.guide(realm, apiLang.value, editId.value)),
-  queryFn: () => fetchCommunityGuide(editId.value, { realm, lang: apiLang.value }),
+  queryKey: computed(() => communityKeys.guide(realm.value, apiLang.value, editId.value)),
+  queryFn: () => fetchCommunityGuide(editId.value, { realm: realm.value, lang: apiLang.value }),
   enabled: computed(() => Boolean(user.value) && isEdit.value && Boolean(editId.value)),
   retry: 1,
 })
@@ -325,7 +325,7 @@ async function submit(status: SaveStatus) {
     } else if (targetValue) {
       const created = await createCommunityGuide(
         {
-          realm,
+          realm: realm.value,
           targetKind: targetValue.kind,
           targetId: targetValue.id,
           ...payload,

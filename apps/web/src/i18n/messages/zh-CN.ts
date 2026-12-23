@@ -32,6 +32,10 @@ export default {
     switchLanguageLabel: '切换界面语言',
     languageZh: '中文',
     languageEn: 'EN',
+    switchRealmLabel: '切换游戏服务器',
+    realmGlobal: '国际服',
+    realmCn: '国服',
+    cnForcesZh: '国服仅支持简体中文',
   },
   footer: {
     tagline: '专为星际战甲玩家打造的枢纽应用，实时数据、资料查询与实用工具一站掌握。',

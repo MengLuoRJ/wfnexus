@@ -35,7 +35,7 @@ const {
   isPending: fissuresPending,
   isError: fissuresError,
 } = useQuery({
-  queryKey: computed(() => ['fissures', 'global', 'pc', apiLang.value]),
+  queryKey: computed(() => ['fissures', preferences.realm, 'pc', apiLang.value]),
   queryFn: () => fetchFissures(apiLang.value),
   staleTime: 20_000,
   refetchInterval: 30_000,
@@ -47,7 +47,7 @@ const {
   isPending: worldStatePending,
   isError: worldStateError,
 } = useQuery({
-  queryKey: computed(() => ['worldstate', 'global', 'pc', apiLang.value]),
+  queryKey: computed(() => ['worldstate', preferences.realm, 'pc', apiLang.value]),
   queryFn: () => fetchWorldState(apiLang.value),
   staleTime: 20_000,
   refetchInterval: 30_000,

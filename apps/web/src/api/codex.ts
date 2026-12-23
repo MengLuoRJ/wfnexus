@@ -1,4 +1,5 @@
 import { http } from '@/api/http'
+import { getActiveRealm } from '@/lib/app-context'
 import type { WorldStateLang } from '@/api/worldstate'
 
 export type CodexCategory =
@@ -149,7 +150,7 @@ export interface CodexProgressUpsertInput {
 }
 
 function baseParams(lang: WorldStateLang): Record<string, string> {
-  return { realm: 'global', lang }
+  return { realm: getActiveRealm(), lang }
 }
 
 export async function fetchCodexEntries(
@@ -194,7 +195,7 @@ export function codexProgressQueryKey(realm: 'global' | 'cn', userId: string) {
 }
 
 export async function fetchCodexProgress(
-  realm: 'global' | 'cn' = 'global',
+  realm: 'global' | 'cn' = getActiveRealm(),
 ): Promise<CodexProgressListDto> {
   const response = await http.get<CodexProgressListDto>('/api/v1/codex/progress', {
     params: { realm },
@@ -206,7 +207,7 @@ export async function upsertCodexProgress(
   input: CodexProgressUpsertInput,
 ): Promise<CodexProgressResponseDto> {
   const response = await http.put<CodexProgressResponseDto>('/api/v1/codex/progress', {
-    realm: input.realm ?? 'global',
+    realm: input.realm ?? getActiveRealm(),
     entryId: input.entryId,
     ...(input.scannedCount !== undefined ? { scannedCount: input.scannedCount } : {}),
     ...(input.unlocked !== undefined ? { unlocked: input.unlocked } : {}),
@@ -216,7 +217,7 @@ export async function upsertCodexProgress(
 
 export async function deleteCodexProgress(
   entryId: string,
-  realm: 'global' | 'cn' = 'global',
+  realm: 'global' | 'cn' = getActiveRealm(),
 ): Promise<{ ok: true }> {
   const response = await http.delete<{ ok: true }>(
     `/api/v1/codex/progress/${encodeURIComponent(entryId)}`,

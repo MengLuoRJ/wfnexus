@@ -77,10 +77,10 @@ const { data: serverGoals } = useServerCrafting(userId, apiLang)
 const { data: serverMaterials } = useServerMaterials(userId, apiLang)
 
 const serverGoalsKey = computed(() =>
-  craftingGoalsQueryKey('global', userId.value || 'anonymous', apiLang.value),
+  craftingGoalsQueryKey(preferences.realm, userId.value || 'anonymous', apiLang.value),
 )
 const serverMaterialsKey = computed(() =>
-  materialGoalsQueryKey('global', userId.value || 'anonymous', apiLang.value),
+  materialGoalsQueryKey(preferences.realm, userId.value || 'anonymous', apiLang.value),
 )
 
 const tab = ref<'crafting' | 'material'>('crafting')

@@ -55,7 +55,7 @@ const guestCrafting = useGuestCrafting()
 const { data: serverCrafting } = useServerCrafting(userId, apiLang)
 
 const itemQuery = useQuery({
-  queryKey: computed(() => ['database', 'item-detail', 'global', apiLang.value, selectedId.value]),
+  queryKey: computed(() => ['database', 'item-detail', preferences.realm, apiLang.value, selectedId.value]),
   queryFn: () => fetchItemDetail(apiLang.value, selectedId.value),
   enabled: computed(() => props.kind === 'item' && Boolean(selectedId.value)),
   staleTime: 5 * 60_000,
@@ -66,7 +66,7 @@ const resourceQuery = useQuery({
   queryKey: computed(() => [
     'database',
     'resource-detail',
-    'global',
+    preferences.realm,
     apiLang.value,
     selectedId.value,
   ]),

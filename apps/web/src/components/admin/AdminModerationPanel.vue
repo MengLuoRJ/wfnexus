@@ -8,10 +8,12 @@ import {
   fetchAdminReports,
   type CommunityReportDto,
 } from '@/api/community'
+import { usePreferencesStore } from '@/stores/preferences'
 
 const { t, locale } = useI18n()
 const toast = useToast()
 const queryClient = useQueryClient()
+const preferences = usePreferencesStore()
 const status = ref<'open' | 'resolved' | 'dismissed' | 'all'>('open')
 const page = ref(1)
 const actingId = ref<string | null>(null)
@@ -27,7 +29,7 @@ const reportsQuery = useQuery({
   queryKey: computed(() => ['admin-moderation-reports', status.value, page.value]),
   queryFn: () =>
     fetchAdminReports({
-      realm: 'global',
+      realm: preferences.realm,
       lang: 'zh-CN',
       status: status.value,
       page: page.value,

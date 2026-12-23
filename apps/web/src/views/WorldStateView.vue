@@ -120,7 +120,7 @@ const colon = computed(() => (locale.value.startsWith('zh') ? '：' : ':'))
 useHead({ title: computed(() => t('meta.worldStateTitle')) })
 
 const { data, isPending, isError, isFetching, refetch, dataUpdatedAt } = useQuery({
-  queryKey: computed(() => ['worldstate', 'global', 'pc', apiLang.value]),
+  queryKey: computed(() => ['worldstate', preferences.realm, 'pc', apiLang.value]),
   queryFn: () => fetchWorldState(apiLang.value),
   staleTime: 20_000,
   refetchInterval: 30_000,

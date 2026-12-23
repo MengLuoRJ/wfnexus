@@ -1,4 +1,5 @@
 import { http } from '@/api/http'
+import { getActiveRealm } from '@/lib/app-context'
 import type { WorldStateLang } from '@/api/worldstate'
 
 export type PlanningRealm = 'global' | 'cn'
@@ -139,7 +140,7 @@ export function materialOptionsQueryKey(
   return [
     'planning',
     'material-options',
-    'global',
+    getActiveRealm(),
     lang,
     params.q ?? '',
     params.type ?? '',
@@ -151,7 +152,7 @@ export async function fetchMaterialOptions(
   lang: WorldStateLang,
   params: MaterialOptionsParams = {},
 ): Promise<MaterialOptionsDto> {
-  const query: Record<string, string> = { realm: 'global', lang }
+  const query: Record<string, string> = { realm: getActiveRealm(), lang }
   if (params.q) query.q = params.q
   if (params.type) query.type = params.type
   if (params.page && params.page > 1) query.page = String(params.page)
@@ -163,7 +164,7 @@ export async function fetchMaterialOptions(
 
 export async function fetchMaterialGoals(
   lang: WorldStateLang,
-  realm: PlanningRealm = 'global',
+  realm: PlanningRealm = getActiveRealm(),
 ): Promise<MaterialGoalsDto> {
   const response = await http.get<MaterialGoalsDto>('/api/v1/planning/materials', {
     params: { realm, lang },
@@ -172,7 +173,7 @@ export async function fetchMaterialGoals(
 }
 
 export async function fetchMaterialInventory(
-  realm: PlanningRealm = 'global',
+  realm: PlanningRealm = getActiveRealm(),
 ): Promise<MaterialInventoryDto> {
   const response = await http.get<MaterialInventoryDto>('/api/v1/planning/inventory', {
     params: { realm },
@@ -182,7 +183,7 @@ export async function fetchMaterialInventory(
 
 export async function updateMaterialInventory(
   items: Array<{ uniqueName: string; quantity: number }>,
-  realm: PlanningRealm = 'global',
+  realm: PlanningRealm = getActiveRealm(),
 ): Promise<MaterialInventoryDto> {
   const response = await http.patch<MaterialInventoryDto>(
     '/api/v1/planning/inventory',
@@ -193,7 +194,7 @@ export async function updateMaterialInventory(
 
 export async function consumeMaterialInventory(
   items: InventoryConsumeItem[],
-  realm: PlanningRealm = 'global',
+  realm: PlanningRealm = getActiveRealm(),
 ): Promise<MaterialInventoryDto> {
   const response = await http.post<MaterialInventoryDto>(
     '/api/v1/planning/inventory/consume',
@@ -209,7 +210,7 @@ export async function createMaterialGoal(
   const response = await http.post<{ material: MaterialGoal }>(
     '/api/v1/planning/materials',
     {
-      realm: input.realm ?? 'global',
+      realm: input.realm ?? getActiveRealm(),
       resourceId: input.resourceId,
       ...(input.quantity !== undefined ? { quantity: input.quantity } : {}),
     },
@@ -246,7 +247,7 @@ export async function mergeMaterialGoals(
   const response = await http.post<MergeMaterialGoalsResponse>(
     '/api/v1/planning/materials/merge',
     {
-      realm: input.realm ?? 'global',
+      realm: input.realm ?? getActiveRealm(),
       materials: input.materials,
     },
     { params: { lang } },

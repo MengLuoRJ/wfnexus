@@ -71,7 +71,7 @@ const { data, isPending, isError, refetch } = useQuery({
     'database',
     'drops',
     props.kind,
-    'global',
+    preferences.realm,
     apiLang.value,
     queryText.value,
     page.value,

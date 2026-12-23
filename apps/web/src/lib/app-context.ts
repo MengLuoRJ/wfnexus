@@ -1,0 +1,23 @@
+import {
+  effectiveLocaleFor,
+  readStoredLocale,
+  readStoredRealm,
+  type AppLocale,
+  type AppRealm,
+} from './locale'
+
+let activeRealm: AppRealm = readStoredRealm()
+let activeLocale: AppLocale = effectiveLocaleFor(activeRealm, readStoredLocale())
+
+export function syncAppContext(realm: AppRealm, preferredLocale: AppLocale): void {
+  activeRealm = realm
+  activeLocale = effectiveLocaleFor(realm, preferredLocale)
+}
+
+export function getActiveRealm(): AppRealm {
+  return activeRealm
+}
+
+export function getActiveContentLang(): 'zh-CN' | 'en' {
+  return activeLocale === 'en-US' ? 'en' : 'zh-CN'
+}

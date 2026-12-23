@@ -1,11 +1,11 @@
 import { createI18n } from 'vue-i18n'
-import { readStoredLocale } from '@/lib/locale'
+import { readInitialLocale } from '@/lib/locale'
 import enUS from './messages/en-US'
 import zhCN from './messages/zh-CN'
 
 export const i18n = createI18n({
   legacy: false,
-  locale: readStoredLocale(),
+  locale: readInitialLocale(),
   fallbackLocale: 'en-US',
   messages: {
     'zh-CN': zhCN,

@@ -334,6 +334,42 @@ async function handleSignOut() {
         <div
           class="inline-flex items-center rounded-full border border-default bg-elevated/60 p-0.5"
           role="group"
+          :aria-label="t('nav.switchRealmLabel')"
+          data-testid="realm-switch"
+        >
+          <button
+            type="button"
+            class="rounded-full px-2 py-1 text-[11px] font-medium transition-colors sm:px-2.5 sm:text-xs"
+            :class="
+              preferences.realm === 'global'
+                ? 'bg-primary text-inverted shadow-sm'
+                : 'text-muted hover:text-highlighted'
+            "
+            :aria-pressed="preferences.realm === 'global'"
+            data-testid="realm-global"
+            @click="preferences.setRealm('global')"
+          >
+            {{ t('nav.realmGlobal') }}
+          </button>
+          <button
+            type="button"
+            class="rounded-full px-2 py-1 text-[11px] font-medium transition-colors sm:px-2.5 sm:text-xs"
+            :class="
+              preferences.realm === 'cn'
+                ? 'bg-primary text-inverted shadow-sm'
+                : 'text-muted hover:text-highlighted'
+            "
+            :aria-pressed="preferences.realm === 'cn'"
+            data-testid="realm-cn"
+            @click="preferences.setRealm('cn')"
+          >
+            {{ t('nav.realmCn') }}
+          </button>
+        </div>
+
+        <div
+          class="inline-flex items-center rounded-full border border-default bg-elevated/60 p-0.5"
+          role="group"
           :aria-label="t('nav.switchLanguageLabel')"
           data-testid="language-switch"
         >
@@ -353,13 +389,16 @@ async function handleSignOut() {
           </button>
           <button
             type="button"
-            class="rounded-full px-2.5 py-1 text-xs font-medium transition-colors"
+            class="rounded-full px-2.5 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40"
             :class="
               preferences.locale === 'en-US'
                 ? 'bg-primary text-inverted shadow-sm'
                 : 'text-muted hover:text-highlighted'
             "
             :aria-pressed="preferences.locale === 'en-US'"
+            :aria-disabled="preferences.realm === 'cn'"
+            :disabled="preferences.realm === 'cn'"
+            :title="preferences.realm === 'cn' ? t('nav.cnForcesZh') : undefined"
             data-testid="language-en"
             @click="preferences.setLocale('en-US')"
           >

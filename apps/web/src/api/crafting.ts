@@ -1,4 +1,5 @@
 import { http } from '@/api/http'
+import { getActiveRealm } from '@/lib/app-context'
 import type { WorldStateLang } from '@/api/worldstate'
 
 export type CraftingRealm = 'global' | 'cn'
@@ -176,7 +177,7 @@ export function craftingTargetsQueryKey(
   return [
     'crafting',
     'targets',
-    'global',
+    getActiveRealm(),
     lang,
     params.q ?? '',
     params.category ?? '',
@@ -185,7 +186,7 @@ export function craftingTargetsQueryKey(
 }
 
 export function craftingTargetQueryKey(lang: WorldStateLang, id: string) {
-  return ['crafting', 'target', 'global', lang, id] as const
+  return ['crafting', 'target', getActiveRealm(), lang, id] as const
 }
 
 export function craftingGoalsQueryKey(
@@ -204,11 +205,11 @@ export function craftingPlanQueryKey(
     .map((entry) => `${entry.targetId}:${entry.quantity}`)
     .sort()
     .join(',')
-  return ['crafting', 'plan', 'global', lang, signature] as const
+  return ['crafting', 'plan', getActiveRealm(), lang, signature] as const
 }
 
 function baseParams(lang: WorldStateLang): Record<string, string> {
-  return { realm: 'global', lang }
+  return { realm: getActiveRealm(), lang }
 }
 
 export async function fetchCraftingTargets(
@@ -254,7 +255,7 @@ export async function fetchCraftingPlan(
 
 export async function fetchCraftingGoals(
   lang: WorldStateLang,
-  realm: CraftingRealm = 'global',
+  realm: CraftingRealm = getActiveRealm(),
 ): Promise<CraftingGoalsDto> {
   const response = await http.get<CraftingGoalsDto>('/api/v1/crafting/goals', {
     params: { realm, lang },
@@ -269,7 +270,7 @@ export async function createCraftingGoal(
   const response = await http.post<{ goal: CraftingGoal }>(
     '/api/v1/crafting/goals',
     {
-      realm: input.realm ?? 'global',
+      realm: input.realm ?? getActiveRealm(),
       targetId: input.targetId,
       ...(input.quantity !== undefined ? { quantity: input.quantity } : {}),
     },
@@ -306,7 +307,7 @@ export async function mergeCraftingGoals(
   const response = await http.post<MergeCraftingGoalsResponse>(
     '/api/v1/crafting/goals/merge',
     {
-      realm: input.realm ?? 'global',
+      realm: input.realm ?? getActiveRealm(),
       goals: input.goals,
     },
     { params: { lang } },

@@ -19,13 +19,14 @@ const props = withDefaults(
     realm?: CommunityRealm
     testIdPrefix?: string
   }>(),
-  { realm: 'global', testIdPrefix: 'report' },
+  { testIdPrefix: 'report' },
 )
 
 const { t } = useI18n()
 const toast = useToast()
 const preferences = usePreferencesStore()
 const apiLang = computed(() => toWorldStateLang(preferences.locale))
+const realm = computed<CommunityRealm>(() => props.realm ?? preferences.realm)
 
 const open = ref(false)
 const reason = ref<CommunityReportReason>('spam')
@@ -58,7 +59,7 @@ async function submit() {
   try {
     await createCommunityReport(
       {
-        realm: props.realm,
+        realm: realm.value,
         targetType: props.targetType,
         targetId: props.targetId,
         reason: reason.value,

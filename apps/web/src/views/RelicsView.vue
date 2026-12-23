@@ -104,7 +104,7 @@ onBeforeUnmount(() => {
 const { data, isPending, isError, isFetching, refetch } = useQuery({
   queryKey: computed(() => [
     'relics',
-    'global',
+    preferences.realm,
     apiLang.value,
     queryText.value,
     selectedEra.value,
@@ -128,7 +128,7 @@ const {
   error: detailError,
   refetch: refetchDetail,
 } = useQuery({
-  queryKey: computed(() => ['relic-detail', 'global', apiLang.value, selectedId.value]),
+  queryKey: computed(() => ['relic-detail', preferences.realm, apiLang.value, selectedId.value]),
   queryFn: () => fetchRelicDetail(apiLang.value, selectedId.value ?? ''),
   enabled: computed(() => Boolean(selectedId.value)),
   staleTime: 5 * 60_000,

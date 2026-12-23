@@ -1,4 +1,5 @@
 import { http } from '@/api/http'
+import { getActiveRealm } from '@/lib/app-context'
 import type { AppLocale } from '@/lib/locale'
 
 export type WorldStateLang = 'zh-CN' | 'en'
@@ -498,7 +499,7 @@ export function toWorldStateLang(locale: AppLocale): WorldStateLang {
 
 export async function fetchWorldState(lang: WorldStateLang): Promise<WorldStateDto> {
   const response = await http.get<WorldStateDto>('/api/v1/worldstate', {
-    params: { realm: 'global', platform: 'pc', lang },
+    params: { realm: getActiveRealm(), platform: 'pc', lang },
   })
   return response.data
 }

@@ -1,4 +1,5 @@
 import { http } from '@/api/http'
+import { getActiveRealm } from '@/lib/app-context'
 import type { WorldStateLang } from '@/api/worldstate'
 
 export type RivenClass = 'rifle' | 'shotgun' | 'pistol' | 'archgun' | 'melee'
@@ -112,7 +113,7 @@ export interface RivenRangeParams {
 }
 
 function baseParams(lang: WorldStateLang): Record<string, string> {
-  return { realm: 'global', lang }
+  return { realm: getActiveRealm(), lang }
 }
 
 export async function fetchRivenOptions(lang: WorldStateLang): Promise<RivenOptionsDto> {

@@ -180,12 +180,12 @@ const {
 } = useServerMaterials(userId, apiLang)
 
 const serverInventoryKey = computed(() =>
-  materialInventoryQueryKey('global', userId.value || 'anonymous'),
+  materialInventoryQueryKey(preferences.realm, userId.value || 'anonymous'),
 )
 
 const { data: serverInventory } = useQuery({
   queryKey: serverInventoryKey,
-  queryFn: () => fetchMaterialInventory('global'),
+  queryFn: () => fetchMaterialInventory(preferences.realm),
   enabled: computed(() => Boolean(userId.value)),
   staleTime: 10_000,
   retry: 1,
@@ -198,7 +198,7 @@ const {
   isFetching: worldFetching,
   refetch: refetchWorld,
 } = useQuery({
-  queryKey: computed(() => ['worldstate', 'global', 'pc', apiLang.value]),
+  queryKey: computed(() => ['worldstate', preferences.realm, 'pc', apiLang.value]),
   queryFn: () => fetchWorldState(apiLang.value),
   staleTime: 20_000,
   refetchInterval: 30_000,
@@ -601,7 +601,7 @@ function setCustomPending(id: string, pending: boolean) {
 }
 
 const serverTodosQueryKey = computed(() =>
-  todosQueryKey('global', userId.value || 'anonymous'),
+  todosQueryKey(preferences.realm, userId.value || 'anonymous'),
 )
 
 function upsertServerTodoCache(todo: TodoItem) {
@@ -638,7 +638,7 @@ async function handleAddSystemTask(task: SystemTask, recurring: boolean) {
     if (user.value) {
       const input: SystemTodoInput = {
         ...taskToSystemTodoInput(task, false, recurring),
-        realm: 'global',
+        realm: preferences.realm,
       }
       const result = await upsertSystemTodo(input)
       upsertServerTodoCache(result.todo)
@@ -679,7 +679,7 @@ async function handleToggleSystemItem(item: SystemTodoView, completed: boolean) 
     try {
       const input: SystemTodoInput = {
         ...taskToSystemTodoInput(task, completed, item.recurring),
-        realm: 'global',
+        realm: preferences.realm,
       }
       const result = await upsertSystemTodo(input)
       upsertServerTodoCache(result.todo)
@@ -739,7 +739,7 @@ async function handleAddCustomTodo(input: {
   try {
     if (user.value) {
       const result = await createCustomTodo({
-        realm: 'global',
+        realm: preferences.realm,
         category: input.category,
         recurring: input.recurring,
         cycleKey,
@@ -897,7 +897,7 @@ async function handleDeleteCustom(todo: CustomTodoView) {
 }
 
 const serverGoalsKey = computed(() =>
-  craftingGoalsQueryKey('global', userId.value || 'anonymous', apiLang.value),
+  craftingGoalsQueryKey(preferences.realm, userId.value || 'anonymous', apiLang.value),
 )
 
 const guestGoalMaterialIds = computed(() =>
@@ -1309,7 +1309,7 @@ function toggleGoalMaterials(id: string) {
 }
 
 const serverMaterialsKey = computed(() =>
-  materialGoalsQueryKey('global', userId.value || 'anonymous', apiLang.value),
+  materialGoalsQueryKey(preferences.realm, userId.value || 'anonymous', apiLang.value),
 )
 
 const collectedMap = computed<Map<string, number>>(() => {
@@ -1762,7 +1762,7 @@ async function handleMerge() {
   if (hasGuestTodos(guestTodos.state.value)) {
     jobs.push(async () => {
       const payload = toGuestMergePayload(guestTodos.state.value)
-      const result = await mergeTodos({ realm: 'global', ...payload })
+      const result = await mergeTodos({ realm: preferences.realm, ...payload })
       queryClient.setQueryData<TodosResponse>(serverTodosQueryKey.value, {
         realm: result.realm,
         items: result.items,
@@ -1774,7 +1774,7 @@ async function handleMerge() {
   if (hasGuestCrafting(guestCrafting.state.value)) {
     jobs.push(async () => {
       const result = await mergeCraftingGoals(apiLang.value, {
-        realm: 'global',
+        realm: preferences.realm,
         goals: toGuestCraftingMergePayload(guestCrafting.state.value),
       })
       queryClient.setQueryData<CraftingGoalsDto>(serverGoalsKey.value, {
@@ -1789,7 +1789,7 @@ async function handleMerge() {
   if (hasGuestMaterials(guestMaterials.state.value)) {
     jobs.push(async () => {
       const result = await mergeMaterialGoals(apiLang.value, {
-        realm: 'global',
+        realm: preferences.realm,
         materials: toGuestMaterialMergePayload(guestMaterials.state.value),
         inventory: guestInventoryMergeItems(guestMaterials.state.value),
       })

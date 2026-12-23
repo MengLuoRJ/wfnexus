@@ -219,6 +219,11 @@ const showPlanSection = computed(
     displayMode.value === 'plan' ||
     (displayMode.value === 'tabs' && activeTab.value === 'plan'),
 )
+const planWideLayout = computed(
+  () =>
+    displayMode.value === 'plan' ||
+    (displayMode.value === 'tabs' && activeTab.value === 'plan'),
+)
 
 const DISPLAY_MODE_OPTIONS: PlanningDisplayMode[] = ['both', 'tabs', 'todos', 'plan']
 
@@ -2517,7 +2522,15 @@ async function refreshAll() {
           {{ user ? t('crafting.plan.accountHint') : t('crafting.plan.guestHint') }}
         </p>
 
-        <div class="space-y-3" data-testid="planning-crafting-goals-section">
+        <div
+          :class="
+            planWideLayout
+              ? 'grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start'
+              : 'space-y-4'
+          "
+          data-testid="planning-plan-layout"
+        >
+        <div class="min-w-0 space-y-3" data-testid="planning-crafting-goals-section">
           <div class="flex flex-wrap items-end justify-between gap-2">
             <div>
               <h3 class="font-semibold text-highlighted">{{ t('crafting.sections.planTitle') }}</h3>
@@ -2851,7 +2864,7 @@ async function refreshAll() {
           </template>
         </div>
 
-        <div class="space-y-3" data-testid="planning-materials-section">
+        <div class="min-w-0 space-y-3" data-testid="planning-materials-section">
           <div class="flex flex-wrap items-end justify-between gap-2">
             <div>
               <h3 class="font-semibold text-highlighted">{{ t('planning.materials.title') }}</h3>
@@ -3059,6 +3072,7 @@ async function refreshAll() {
               {{ t('planning.materials.completedCount', { done: completedMaterialCount, total: displayMaterials.length }) }}
             </p>
           </template>
+        </div>
         </div>
 
         <UCard data-testid="crafting-plan-summary">

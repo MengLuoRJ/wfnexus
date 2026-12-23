@@ -746,6 +746,7 @@ export default {
       notFound: 'Relic not found.',
       item: 'Reward',
       rarity: 'Rarity',
+      ducats: 'Ducats',
       refinements: 'Reward chances',
       locations: 'Drop locations',
       locationsHint: 'Sorted from highest to lowest drop chance; location names stay in English as shown in game.',

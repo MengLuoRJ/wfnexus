@@ -367,12 +367,15 @@ function moreRewardCount(relic: RelicSummary) {
               {{ t('relics.detail.refinements') }}
             </h3>
             <div class="mt-2 overflow-x-auto rounded-xl border border-default">
-              <table class="min-w-[600px] text-sm" data-testid="relic-reward-table">
+              <table class="min-w-[680px] text-sm" data-testid="relic-reward-table">
                 <thead>
                   <tr class="border-b border-default text-left text-xs uppercase tracking-wide text-muted">
                     <th class="px-3 py-2 font-medium">{{ t('relics.detail.item') }}</th>
                     <th class="whitespace-nowrap px-3 py-2 font-medium">
                       {{ t('relics.detail.rarity') }}
+                    </th>
+                    <th class="whitespace-nowrap px-3 py-2 text-right font-medium">
+                      {{ t('relics.detail.ducats') }}
                     </th>
                     <th
                       v-for="refinement in detail.refinements"
@@ -410,6 +413,19 @@ function moreRewardCount(relic: RelicSummary) {
                           data-testid="relic-rarity-icon"
                         />
                         {{ reward.rarity }}
+                      </span>
+                    </td>
+                    <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums text-toned">
+                      <span class="inline-flex items-center justify-end gap-1.5" data-testid="relic-ducats">
+                        <img
+                          v-if="reward.ducats !== null"
+                          src="/worldstate/rewards/ducat.png"
+                          alt=""
+                          class="size-4 shrink-0"
+                        />
+                        <span :class="reward.ducats === null ? 'text-muted' : 'font-medium'">
+                          {{ reward.ducats ?? '—' }}
+                        </span>
                       </span>
                     </td>
                     <td

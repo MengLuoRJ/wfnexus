@@ -21,6 +21,7 @@ export interface RelicRewardSummary {
   rarityKey: string
   rarity: string
   iconUrl: string
+  ducats: number | null
 }
 
 export interface RelicSummary {

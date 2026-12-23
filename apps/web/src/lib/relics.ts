@@ -86,6 +86,7 @@ const RELIC_ERA_ICONS: Record<string, string> = {
   neo: '/worldstate/relics/era-neo.png',
   axi: '/worldstate/relics/era-axi.png',
   requiem: '/worldstate/relics/era-requiem.png',
+  vanguard: '/worldstate/relics/era-vanguard.png',
 }
 
 const RELIC_ERA_CLASSES = new Set([

@@ -743,6 +743,7 @@ export default {
       notFound: '未找到该遗物。',
       item: '奖励',
       rarity: '稀有度',
+      ducats: '杜卡德',
       refinements: '奖励概率',
       locations: '掉落地点',
       locationsHint: '按掉落概率从高到低排列，地点名称保留游戏内英文。',

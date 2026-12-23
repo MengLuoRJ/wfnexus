@@ -30,6 +30,7 @@ const relic: RelicSummary = {
       rarityKey: 'Rare',
       rarity: 'Rare',
       iconUrl: '/worldstate/relics/rewards/prime-stock.png',
+      ducats: 100,
     },
     {
       itemId: 'item-2',
@@ -37,6 +38,7 @@ const relic: RelicSummary = {
       rarityKey: 'Uncommon',
       rarity: 'Uncommon',
       iconUrl: '/worldstate/relics/rewards/prime-chassis.png',
+      ducats: 45,
     },
     {
       itemId: 'item-3',
@@ -44,6 +46,7 @@ const relic: RelicSummary = {
       rarityKey: 'Uncommon',
       rarity: 'Uncommon',
       iconUrl: '/worldstate/rewards/forma.png',
+      ducats: null,
     },
     {
       itemId: 'item-4',
@@ -51,6 +54,7 @@ const relic: RelicSummary = {
       rarityKey: 'Rare',
       rarity: 'Rare',
       iconUrl: '/worldstate/relics/rewards/prime-barrel.png',
+      ducats: 45,
     },
   ],
 }
@@ -108,7 +112,7 @@ describe('relic helpers', () => {
   it('maps relic eras to era icons and era classes', () => {
     expect(relicEraIconUrl('lith')).toBe('/worldstate/relics/era-lith.png')
     expect(relicEraIconUrl('requiem')).toBe('/worldstate/relics/era-requiem.png')
-    expect(relicEraIconUrl('vanguard')).toBe('/worldstate/relics/era-generic.png')
+    expect(relicEraIconUrl('vanguard')).toBe('/worldstate/relics/era-vanguard.png')
     expect(relicEraIconUrl(null)).toBe('/worldstate/relics/era-generic.png')
     expect(relicEraClassName('lith')).toBe('era-lith')
     expect(relicEraClassName('requiem')).toBe('era-requiem')

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { relicEraClassName, relicEraIconUrl } from '@/lib/relics'
 
 const props = withDefaults(
@@ -9,25 +9,36 @@ const props = withDefaults(
   { era: null },
 )
 
-const eraClass = computed(() => relicEraClassName(props.era))
+const OMNIA_CYCLE: Array<string | null> = ['lith', 'meso', 'neo', 'axi']
+const omniaIndex = ref(0)
+let timer: number | undefined
 
-const iconStyle = computed(() => {
-  const url = `url("${relicEraIconUrl(props.era)}")`
-  return {
-    color: 'var(--era-color)',
-    backgroundColor: 'currentColor',
-    WebkitMaskImage: url,
-    maskImage: url,
-    WebkitMaskSize: 'contain',
-    maskSize: 'contain',
-    WebkitMaskRepeat: 'no-repeat',
-    maskRepeat: 'no-repeat',
-    WebkitMaskPosition: 'center',
-    maskPosition: 'center',
-  }
+const isOmnia = computed(() => props.era === 'omnia')
+
+onMounted(() => {
+  if (!isOmnia.value) return
+  timer = window.setInterval(() => {
+    omniaIndex.value = (omniaIndex.value + 1) % OMNIA_CYCLE.length
+  }, 1800)
 })
+
+onBeforeUnmount(() => {
+  if (timer !== undefined) window.clearInterval(timer)
+})
+
+const eraClass = computed(() => relicEraClassName(props.era))
+const src = computed(() =>
+  relicEraIconUrl(isOmnia.value ? OMNIA_CYCLE[omniaIndex.value] : props.era),
+)
 </script>
 
 <template>
-  <span aria-hidden="true" class="inline-block shrink-0" :class="eraClass" :style="iconStyle" />
+  <img
+    :src="src"
+    alt=""
+    aria-hidden="true"
+    draggable="false"
+    class="shrink-0 select-none object-contain"
+    :class="eraClass"
+  />
 </template>

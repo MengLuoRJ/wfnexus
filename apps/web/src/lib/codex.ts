@@ -9,6 +9,51 @@ export const CODEX_CATEGORY_KEYS = [
   'quests',
 ] as const satisfies readonly CodexCategory[]
 
+export const CODEX_COMPENDIUM_CATEGORY_KEYS = [
+  'enemies',
+  'fish',
+  'conservation',
+  'objects',
+  'lore',
+] as const satisfies readonly CodexCategory[]
+
+export const CODEX_SECTION_KEYS = [
+  'arsenal',
+  'items',
+  'mods',
+  'compendium',
+  'quests',
+] as const
+
+export type CodexSectionKey = (typeof CODEX_SECTION_KEYS)[number]
+
+export type CodexSectionRouteName =
+  | 'codex-arsenal'
+  | 'codex-items'
+  | 'codex-mods'
+  | 'codex-compendium'
+  | 'codex-quests'
+
+export const CODEX_SECTION_ROUTES: Record<CodexSectionKey, CodexSectionRouteName> = {
+  arsenal: 'codex-arsenal',
+  items: 'codex-items',
+  mods: 'codex-mods',
+  compendium: 'codex-compendium',
+  quests: 'codex-quests',
+}
+
+export const CODEX_SECTION_ICONS: Record<CodexSectionKey, string> = {
+  arsenal: 'i-lucide-swords',
+  items: 'i-lucide-package-search',
+  mods: 'i-lucide-sparkles',
+  compendium: 'i-lucide-book-open-text',
+  quests: 'i-lucide-scroll-text',
+}
+
+export function codexCategorySection(category: CodexCategory): CodexSectionKey {
+  return category === 'quests' ? 'quests' : 'compendium'
+}
+
 export const CODEX_PAGE_SIZE = 48
 export const CODEX_DROPS_PAGE_SIZE = 10
 export const MAX_SCANNED_COUNT = 9999

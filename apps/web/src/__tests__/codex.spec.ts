@@ -3,8 +3,13 @@ import {
   CODEX_CATEGORY_ICONS,
   CODEX_CATEGORY_KEYS,
   CODEX_CATEGORY_ROUTES,
+  CODEX_COMPENDIUM_CATEGORY_KEYS,
+  CODEX_SECTION_ICONS,
+  CODEX_SECTION_KEYS,
+  CODEX_SECTION_ROUTES,
   MAX_SCANNED_COUNT,
   clampScannedCount,
+  codexCategorySection,
   formatResistanceModifier,
   isCodexRouteName,
   parseScannedCount,
@@ -32,6 +37,29 @@ describe('codex helpers', () => {
     expect(isCodexRouteName('codex')).toBe(false)
     expect(isCodexRouteName('items')).toBe(false)
     expect(isCodexRouteName(undefined)).toBe(false)
+  })
+
+  it('defines the five codex sections and compendium categories', () => {
+    expect(CODEX_SECTION_KEYS).toEqual([
+      'arsenal',
+      'items',
+      'mods',
+      'compendium',
+      'quests',
+    ])
+    for (const key of CODEX_SECTION_KEYS) {
+      expect(CODEX_SECTION_ROUTES[key]).toBe(`codex-${key}`)
+      expect(CODEX_SECTION_ICONS[key]).toMatch(/^i-lucide-/)
+    }
+    expect(CODEX_COMPENDIUM_CATEGORY_KEYS).toEqual([
+      'enemies',
+      'fish',
+      'conservation',
+      'objects',
+      'lore',
+    ])
+    expect(codexCategorySection('enemies')).toBe('compendium')
+    expect(codexCategorySection('quests')).toBe('quests')
   })
 
   it('clamps and validates scanned counts', () => {

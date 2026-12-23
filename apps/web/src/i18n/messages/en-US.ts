@@ -63,7 +63,7 @@ export default {
     title: 'A hub built for the',
     titleAccent: 'Warframe community',
     subtitle:
-      'Live world state, fissures and relic drops, plus item, MOD, resource, enemy, fish and quest databases — all in one place. Todo planning and crafting plans are available now.',
+      'Live world state, fissures and relic drops, plus arsenal, items & resources, MODs, compendium and quests — all in one place. Todo planning and crafting plans are available now.',
     liveSlideFissures: 'Live fissures',
     liveSlideFissuresSubtitle: 'Void fissures ending soon',
     liveSlideSortieSubtitle: 'Today\'s sortie',
@@ -101,7 +101,7 @@ export default {
       codex: {
         title: 'Codex',
         description:
-          'Enemies, fish, conservation, objects, lore and quests, with personal scan and unlock progress.',
+          'Arsenal, items & resources, MODs, compendium and quests, with personal scan and unlock progress.',
       },
       riven: {
         title: 'Riven calculator',
@@ -940,15 +940,24 @@ export default {
   codexHub: {
     title: 'Codex',
     subtitle:
-      'Browse items & resources, MODs and the compendium in one place. Items & resources and MODs each have their own drop lookup, while the compendium covers enemies, fish, conservation, objects, lore and quests.',
+      'Browse the arsenal, items & resources, MODs, compendium and quests in one place. Items & resources and MODs each have their own drop lookup, while the compendium and quests support search and detail views.',
     loading: 'Loading…',
     enter: 'Open',
     home: 'Codex home',
     sectionsLabel: 'Codex sections',
     sections: {
+      arsenal: 'Arsenal',
       items: 'Items & Resources',
       mods: 'MODs',
       compendium: 'Compendium',
+      quests: 'Quests',
+    },
+    sectionDescriptions: {
+      arsenal: 'Warframes, weapons and companions',
+      items: 'Gear, arcanes, archwing and resources',
+      mods: 'All MOD cards and drop lookup',
+      compendium: 'Enemies, fish, conservation, objects and lore',
+      quests: 'Main and side quest series',
     },
     tabsLabel: 'Codex view',
     tabs: {
@@ -956,17 +965,26 @@ export default {
       drops: 'Drop lookup',
     },
     cards: {
-      items: {
-        title: 'Codex · Items & Resources',
+      arsenal: {
+        title: 'Arsenal',
         description:
-          'Search items and resources together, browse details, drop tables, guides and reviews.',
+          'Warframes, weapons and companions with stats, abilities, crafting recipes and drop sources.',
+        stat: '{total} entries ({warframes} Warframes · {weapons} Weapons · {companions} Companions)',
+        feature1: 'Warframes, primary, secondary and melee weapons',
+        feature2: 'Companions, sentinels and companion gear',
+        feature3: 'Stats, abilities, recipes and full drop details',
+      },
+      items: {
+        title: 'Items & Resources',
+        description:
+          'Gear, arcanes, archwing equipment and all resources, with category browsing and drop lookup.',
         stat: '{total} entries ({items} items · {resources} resources)',
-        feature1: 'Unified search and categories for items and resources',
+        feature1: 'Unified search for gear, arcanes, archwing and resources',
         feature2: 'Dedicated detail pages with sources and full drop tables',
         feature3: 'Drop lookup scoped to items and resources',
       },
       mods: {
-        title: 'Codex · MODs',
+        title: 'MODs',
         description:
           'Browse every MOD in an in-game card style with stats, effects, compatibility and drop sources.',
         stat: '{total} MODs',
@@ -975,19 +993,39 @@ export default {
         feature3: 'Drop lookup scoped to MODs',
       },
       compendium: {
-        title: 'Codex · Compendium',
+        title: 'Compendium',
         description:
-          'Enemies, fish, conservation animals, objects, lore and quests, with personal scan progress.',
+          'Enemies, fish, conservation animals, objects and lore, with personal scan progress.',
         stat: '{total} codex entries',
         feature1: 'Enemies, fish, conservation and objects',
-        feature2: 'Lore and quests',
+        feature2: 'Full lore texts',
         feature3: 'Sign in to track personal scan progress',
       },
+      quests: {
+        title: 'Quests',
+        description:
+          'Main and side quest series with codex descriptions and related information.',
+        stat: '{total} quests',
+        feature1: 'All main and side quest series',
+        feature2: 'Codex descriptions and related info',
+        feature3: 'Search and quick view in English or Chinese',
+      },
+    },
+    arsenalPage: {
+      subtitle:
+        'Browse Warframes, weapons and companions by category to check stats, abilities, recipes and drop sources.',
+      searchPlaceholder: 'Search Warframes, weapons or companions, e.g. Ash, Braton, Carrier',
+      loading: 'Loading arsenal…',
+      loadFailedTitle: 'Unable to load the arsenal',
+      loadFailedDescription: 'Arsenal data is temporarily unavailable. Please try again later.',
+      total: '{total} arsenal entries',
+      emptyTitle: 'No matching arsenal entries',
+      emptyDescription: 'Try a different keyword or category.',
     },
     itemsPage: {
       subtitle:
-        'Browse items and resources, or switch to drop lookup to search by location and name.',
-      searchPlaceholder: 'Search items or resources, e.g. Ash, Braton, Forma',
+        'Browse gear, arcanes, archwing equipment and resources, or switch to drop lookup to search by location and name.',
+      searchPlaceholder: 'Search items or resources, e.g. Forma, Arcane, Orokin Cell',
       filterKind: 'Kind',
       filterCategory: 'Category',
       allKinds: 'All',
@@ -1005,7 +1043,7 @@ export default {
     },
     compendiumPage: {
       subtitle:
-        'Choose a compendium category: enemies, fish, conservation animals, objects, lore and quests.',
+        'Choose a compendium category: enemies, fish, conservation animals, objects and lore.',
       total: '{total} codex entries',
       entries: '{count} entries',
     },
@@ -2007,6 +2045,7 @@ export default {
     resourcesTitle: 'Resource database',
     dropsTitle: 'Drop lookup',
     codexHomeTitle: 'Codex',
+    codexArsenalTitle: 'Codex · Arsenal',
     codexItemsTitle: 'Codex · Items & Resources',
     codexModsTitle: 'Codex · MODs',
     codexCompendiumTitle: 'Codex · Compendium',

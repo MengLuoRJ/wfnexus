@@ -3,6 +3,7 @@ import {
   dropRarityColor,
   entityLinkTarget,
   formatDropChance,
+  isArsenalCategory,
   isItemCategory,
   normalizeOptionalQuery,
   pageCountFor,
@@ -16,6 +17,18 @@ describe('database helpers', () => {
     expect(isItemCategory('arcanes')).toBe(true)
     expect(isItemCategory('decorations')).toBe(false)
     expect(isItemCategory(null)).toBe(false)
+  })
+
+  it('identifies arsenal categories', () => {
+    expect(isArsenalCategory('warframes')).toBe(true)
+    expect(isArsenalCategory('primary')).toBe(true)
+    expect(isArsenalCategory('secondary')).toBe(true)
+    expect(isArsenalCategory('melee')).toBe(true)
+    expect(isArsenalCategory('companions')).toBe(true)
+    expect(isArsenalCategory('archwing')).toBe(false)
+    expect(isArsenalCategory('arcanes')).toBe(false)
+    expect(isArsenalCategory('gear')).toBe(false)
+    expect(isArsenalCategory(null)).toBe(false)
   })
 
   it('parses page queries safely', () => {

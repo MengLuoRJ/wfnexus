@@ -12,6 +12,23 @@ export const ITEM_CATEGORY_KEYS = [
   'gear',
 ] as const
 
+export const ARSENAL_ITEM_CATEGORY_KEYS = [
+  'warframes',
+  'primary',
+  'secondary',
+  'melee',
+  'companions',
+] as const
+
+export const ARSENAL_WEAPON_CATEGORY_KEYS = ['primary', 'secondary', 'melee'] as const
+
+export function isArsenalCategory(value: unknown): boolean {
+  return (
+    typeof value === 'string' &&
+    (ARSENAL_ITEM_CATEGORY_KEYS as readonly string[]).includes(value)
+  )
+}
+
 export const ITEM_PAGE_SIZE = 48
 export const MOD_PAGE_SIZE = 48
 export const RESOURCE_PAGE_SIZE = 48

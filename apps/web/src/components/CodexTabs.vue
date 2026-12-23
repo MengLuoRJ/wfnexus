@@ -2,7 +2,10 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { CodexCategory } from '@/api/codex'
-import { CODEX_CATEGORY_KEYS, CODEX_CATEGORY_ROUTES } from '@/lib/codex'
+import {
+  CODEX_CATEGORY_ROUTES,
+  CODEX_COMPENDIUM_CATEGORY_KEYS,
+} from '@/lib/codex'
 
 defineProps<{
   active: CodexCategory
@@ -11,7 +14,7 @@ defineProps<{
 const { t } = useI18n()
 
 const tabs = computed(() =>
-  CODEX_CATEGORY_KEYS.map((category) => ({
+  CODEX_COMPENDIUM_CATEGORY_KEYS.map((category) => ({
     category,
     label: t(`codex.categories.${category}`),
     route: CODEX_CATEGORY_ROUTES[category],

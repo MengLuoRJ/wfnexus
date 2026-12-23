@@ -63,7 +63,7 @@ export default {
     title: '专为星际战甲社区',
     titleAccent: '服务的枢纽应用',
     subtitle:
-      '实时世界状态、虚空裂缝与遗物掉落，以及物品、MOD、资源、敌人、鱼类与任务资料库，一站掌握。待办规划与铸造计划同步开放。',
+      '实时世界状态、虚空裂缝与遗物掉落，以及军械库、物品与资源、MOD、图鉴与系列任务资料库，一站掌握。待办规划与铸造计划同步开放。',
     liveSlideFissures: '实时裂缝',
     liveSlideFissuresSubtitle: '即将结束的虚空裂缝',
     liveSlideSortieSubtitle: '今日突击任务',
@@ -100,7 +100,7 @@ export default {
       codex: {
         title: '资料库',
         description:
-          '敌人、鱼类、保育、物件、背景故事与系列任务的完整图鉴，支持记录个人扫描与解锁进度。',
+          '军械库、物品与资源、MOD、图鉴与系列任务的完整资料，支持记录个人扫描与解锁进度。',
       },
       riven: {
         title: '裂罅计算器',
@@ -930,15 +930,24 @@ export default {
   codexHub: {
     title: '资料库',
     subtitle:
-      '统一查看物品与资源、MOD 与图鉴资料。物品资源与 MOD 分别提供独立掉落查询，图鉴收录敌人、鱼类、保育物件、背景故事与系列任务。',
+      '统一查看军械库、物品与资源、MOD、图鉴与系列任务资料。物品资源与 MOD 分别提供独立掉落查询，图鉴与系列任务支持检索与详情查看。',
     loading: '加载中…',
     enter: '进入查看',
     home: '资料库首页',
     sectionsLabel: '资料库板块',
     sections: {
-      items: '物品资源',
+      arsenal: '军械库',
+      items: '物品和资源',
       mods: 'MOD',
       compendium: '图鉴',
+      quests: '系列任务',
+    },
+    sectionDescriptions: {
+      arsenal: '战甲、武器与同伴',
+      items: '装备道具、赋能、曲翼与资源材料',
+      mods: '全部 MOD 与掉落查询',
+      compendium: '敌人、鱼类、保育、物件与背景故事',
+      quests: '主线与支线系列任务',
     },
     tabsLabel: '资料库功能切换',
     tabs: {
@@ -946,16 +955,24 @@ export default {
       drops: '掉落查询',
     },
     cards: {
+      arsenal: {
+        title: '军械库',
+        description: '收录战甲、武器与同伴，查看属性、技能、制作配方与掉落来源。',
+        stat: '共 {total} 件（战甲 {warframes} · 武器 {weapons} · 同伴 {companions}）',
+        feature1: '战甲、主武器、副武器与近战武器',
+        feature2: '同伴、守护与同伴装备',
+        feature3: '属性、技能、配方与完整掉落详情',
+      },
       items: {
-        title: '资料库 · 物品资源',
-        description: '物品与资源合并查询，按分类浏览详情、掉落表、攻略短评与配装。',
+        title: '物品和资源',
+        description: '收录装备与道具、赋能、曲翼空战等物品与全部资源材料，支持分类浏览与掉落查询。',
         stat: '共 {total} 项（物品 {items} · 资源 {resources}）',
-        feature1: '物品与资源统一搜索与分类',
+        feature1: '装备道具、赋能、曲翼与资源统一检索',
         feature2: '每项独立详情页、来源与完整掉落表',
         feature3: '物品资源专属掉落查询',
       },
       mods: {
-        title: '资料库 · MOD',
+        title: 'MOD',
         description: '以游戏内 MOD 卡样式浏览全部 MOD，查看属性、效果、适配装备与掉落来源。',
         stat: '共 {total} 个 MOD',
         feature1: '游戏内风格 MOD 卡片展示',
@@ -963,17 +980,35 @@ export default {
         feature3: 'MOD 专属掉落查询',
       },
       compendium: {
-        title: '资料库 · 图鉴',
-        description: '收录敌人、鱼类、保育物件、背景故事与系列任务，支持扫描进度记录。',
+        title: '图鉴',
+        description: '收录敌人、鱼类、保育物件与背景故事，支持扫描进度记录。',
         stat: '共 {total} 条图鉴',
         feature1: '敌人、鱼类、保育与物件图鉴',
-        feature2: '背景故事与系列任务',
+        feature2: '背景故事全文阅读',
         feature3: '登录后可记录个人扫描进度',
       },
+      quests: {
+        title: '系列任务',
+        description: '收录主线与支线系列任务，查看图鉴说明与相关信息。',
+        stat: '共 {total} 个系列任务',
+        feature1: '主线与支线系列任务一览',
+        feature2: '任务图鉴说明与相关信息',
+        feature3: '支持中英文名称搜索与快速查看',
+      },
+    },
+    arsenalPage: {
+      subtitle: '浏览战甲、武器与同伴，按分类查找属性、技能、制作配方与掉落来源。',
+      searchPlaceholder: '搜索战甲、武器或同伴名称，例如 Ash、Braton、守护',
+      loading: '正在加载军械库…',
+      loadFailedTitle: '无法加载军械库',
+      loadFailedDescription: '军械库数据暂时无法获取，请稍后重试。',
+      total: '共 {total} 件军械',
+      emptyTitle: '没有找到匹配的军械',
+      emptyDescription: '请尝试更换关键词或选择其他分类。',
     },
     itemsPage: {
-      subtitle: '浏览物品与资源，或切换到掉落查询按地点与名称检索获取途径。',
-      searchPlaceholder: '搜索物品或资源名称，例如 Ash、Braton、Forma',
+      subtitle: '浏览装备与道具、赋能、曲翼空战等物品与各类资源，或切换到掉落查询按地点与名称检索获取途径。',
+      searchPlaceholder: '搜索物品或资源名称，例如 Forma、赋能、奥罗金电池',
       filterKind: '类型',
       filterCategory: '分类',
       allKinds: '全部',
@@ -989,7 +1024,7 @@ export default {
       subtitle: '按类型、极性、稀有度筛选 MOD，或切换到掉落查询检索 MOD 掉落来源。',
     },
     compendiumPage: {
-      subtitle: '选择图鉴分类进入查看：敌人、鱼类、保育物件、背景故事与系列任务。',
+      subtitle: '选择图鉴分类进入查看：敌人、鱼类、保育物件与背景故事。',
       total: '共 {total} 条图鉴',
       entries: '{count} 条',
     },
@@ -1961,7 +1996,8 @@ export default {
     resourcesTitle: '资源资料库',
     dropsTitle: '掉落查询',
     codexHomeTitle: '资料库',
-    codexItemsTitle: '资料库 · 物品资源',
+    codexArsenalTitle: '资料库 · 军械库',
+    codexItemsTitle: '资料库 · 物品和资源',
     codexModsTitle: '资料库 · MOD',
     codexCompendiumTitle: '资料库 · 图鉴',
     codexTitles: {

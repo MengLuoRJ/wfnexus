@@ -88,9 +88,16 @@ const router = createRouter({
       component: () => import('@/views/CodexHomeView.vue'),
     },
     {
+      path: '/codex/arsenal',
+      name: 'codex-arsenal',
+      component: () => import('@/views/CodexItemsView.vue'),
+      props: { group: 'arsenal' },
+    },
+    {
       path: '/codex/items',
       name: 'codex-items',
       component: () => import('@/views/CodexItemsView.vue'),
+      props: { group: 'items-resources' },
     },
     {
       path: '/codex/items/item/:id',
@@ -150,17 +157,20 @@ const router = createRouter({
       props: { category: 'lore' },
     },
     {
-      path: '/codex/compendium/quests',
+      path: '/codex/quests',
       name: 'codex-quests',
       component: () => import('@/views/CodexView.vue'),
       props: { category: 'quests' },
+    },
+    {
+      path: '/codex/compendium/quests',
+      redirect: { name: 'codex-quests' },
     },
     { path: '/codex/enemies', redirect: { name: 'codex-enemies' } },
     { path: '/codex/fish', redirect: { name: 'codex-fish' } },
     { path: '/codex/conservation', redirect: { name: 'codex-conservation' } },
     { path: '/codex/objects', redirect: { name: 'codex-objects' } },
     { path: '/codex/lore', redirect: { name: 'codex-lore' } },
-    { path: '/codex/quests', redirect: { name: 'codex-quests' } },
     {
       path: '/planning',
       name: 'planning',

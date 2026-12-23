@@ -1,35 +1,26 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-
-type SectionKey = 'items' | 'mods' | 'compendium'
+import {
+  CODEX_SECTION_ROUTES,
+  CODEX_SECTION_KEYS,
+  type CodexSectionKey,
+} from '@/lib/codex'
 
 defineProps<{
-  active: SectionKey
+  active: CodexSectionKey
 }>()
 
 const { t } = useI18n()
 
-const tabs = computed<{ key: SectionKey; label: string; route: string; testId: string }[]>(() => [
-  {
-    key: 'items',
-    label: t('codexHub.sections.items'),
-    route: 'codex-items',
-    testId: 'codex-section-items',
-  },
-  {
-    key: 'mods',
-    label: t('codexHub.sections.mods'),
-    route: 'codex-mods',
-    testId: 'codex-section-mods',
-  },
-  {
-    key: 'compendium',
-    label: t('codexHub.sections.compendium'),
-    route: 'codex-compendium',
-    testId: 'codex-section-compendium',
-  },
-])
+const tabs = computed(() =>
+  CODEX_SECTION_KEYS.map((key) => ({
+    key,
+    label: t(`codexHub.sections.${key}`),
+    route: CODEX_SECTION_ROUTES[key],
+    testId: `codex-section-${key}`,
+  })),
+)
 </script>
 
 <template>

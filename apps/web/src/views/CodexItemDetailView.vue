@@ -23,6 +23,7 @@ import CatalogImage from '@/components/CatalogImage.vue'
 import EntityCommunityPanel from '@/components/EntityCommunityPanel.vue'
 import EntityDrops from '@/components/EntityDrops.vue'
 import { isSimulatableItem } from '@/lib/community'
+import { isArsenalCategory } from '@/lib/database'
 import { useGuestCrafting } from '@/composables/useGuestCrafting'
 import { useServerCrafting } from '@/composables/useServerCrafting'
 import {
@@ -122,10 +123,17 @@ const isError = computed(() => activeQuery.value.isError.value)
 const error = computed(() => activeQuery.value.error.value)
 const notFound = computed(() => getHttpStatus(error.value) === 404)
 
+const board = computed<'arsenal' | 'items'>(() =>
+  props.kind === 'item' && itemDetail.value && isArsenalCategory(itemDetail.value.categoryKey)
+    ? 'arsenal'
+    : 'items',
+)
+const boardLabel = computed(() => t(`codexHub.sections.${board.value}`))
+
 useHead({
   title: computed(() =>
     detail.value
-      ? `${detail.value.name} · ${t('codexHub.sections.items')}`
+      ? `${detail.value.name} · ${boardLabel.value}`
       : t('codexHub.detail.title'),
   ),
 })
@@ -143,10 +151,11 @@ const sourcePlaces = computed(() => {
 })
 const visibleSourcePlaces = computed(() => sourcePlaces.value.slice(0, 12))
 
-const backLink = computed(() => ({
-  name: 'codex-items',
-  query: { kind: props.kind },
-}))
+const backLink = computed(() =>
+  board.value === 'arsenal'
+    ? { name: 'codex-arsenal' }
+    : { name: 'codex-items', query: { kind: props.kind } },
+)
 
 // crafting integration for items
 const { data: craftingTargetData } = useQuery({
@@ -251,7 +260,7 @@ function formatBuildTime(totalSeconds: number): string {
       data-testid="codex-entity-back"
     >
       <UIcon name="i-lucide-arrow-left" class="size-4" />
-      {{ t('codexHub.detail.back', { section: t('codexHub.sections.items') }) }}
+      {{ t('codexHub.detail.back', { section: boardLabel }) }}
     </RouterLink>
 
     <UCard v-if="isPending && !detail">

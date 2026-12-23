@@ -4,7 +4,11 @@ import { useRoute, useRouter } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
-import { fetchItemsResources, type CatalogEntityKind } from '@/api/database'
+import {
+  fetchItemsResources,
+  type CatalogEntityKind,
+  type ItemsResourcesGroup,
+} from '@/api/database'
 import { toWorldStateLang } from '@/api/worldstate'
 import CatalogImage from '@/components/CatalogImage.vue'
 import CodexDropLookup from '@/components/CodexDropLookup.vue'
@@ -13,13 +17,25 @@ import DatabasePagination from '@/components/DatabasePagination.vue'
 import { normalizeOptionalQuery, parsePageQuery } from '@/lib/database'
 import { usePreferencesStore } from '@/stores/preferences'
 
+const props = defineProps<{
+  group: ItemsResourcesGroup
+}>()
+
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const preferences = usePreferencesStore()
 const apiLang = computed(() => toWorldStateLang(preferences.locale))
 
-useHead({ title: computed(() => t('meta.codexItemsTitle')) })
+const isArsenal = computed(() => props.group === 'arsenal')
+const boardKey = computed(() => (isArsenal.value ? 'arsenal' : 'items'))
+const pageKey = computed(() => (isArsenal.value ? 'arsenalPage' : 'itemsPage'))
+
+useHead({
+  title: computed(() =>
+    isArsenal.value ? t('meta.codexArsenalTitle') : t('meta.codexItemsTitle'),
+  ),
+})
 
 const activeTab = computed<'list' | 'drops'>(() =>
   route.query.tab === 'drops' ? 'drops' : 'list',
@@ -70,6 +86,10 @@ function setCategory(category: string | null) {
     updateQuery({ category: undefined, page: undefined })
     return
   }
+  if (isArsenal.value) {
+    updateQuery({ category, page: undefined })
+    return
+  }
   const kind = category.startsWith('item:') ? 'item' : 'resource'
   updateQuery({ category, kind, page: undefined })
 }
@@ -110,16 +130,18 @@ const { data, isPending, isError, refetch } = useQuery({
     'items-resources',
     'global',
     apiLang.value,
+    props.group,
     queryText.value,
-    selectedKind.value,
+    isArsenal.value ? null : selectedKind.value,
     selectedCategory.value,
     page.value,
   ]),
   queryFn: () =>
     fetchItemsResources(apiLang.value, {
       q: queryText.value || undefined,
-      kind: selectedKind.value ?? undefined,
+      kind: isArsenal.value ? undefined : (selectedKind.value ?? undefined),
       category: selectedCategory.value ?? undefined,
+      group: props.group,
       page: page.value,
     }),
   staleTime: 5 * 60_000,
@@ -151,17 +173,21 @@ const kindOptions = computed(() => {
 
 const itemCategories = computed(() => data.value?.facets.items ?? [])
 const resourceCategories = computed(() => data.value?.facets.resources ?? [])
-const categoryFilterItems = computed(() => [
-  { value: 'all', label: t('codexHub.itemsPage.allCategories') },
-  ...itemCategories.value.map((option) => ({
+const categoryFilterItems = computed(() => {
+  const itemOptions = itemCategories.value.map((option) => ({
     value: option.key,
     label: `${option.name} (${option.count})`,
-  })),
-  ...resourceCategories.value.map((option) => ({
+  }))
+  const resourceOptions = resourceCategories.value.map((option) => ({
     value: option.key,
     label: `${option.name} (${option.count})`,
-  })),
-])
+  }))
+  return [
+    { value: 'all', label: t('codexHub.itemsPage.allCategories') },
+    ...itemOptions,
+    ...(isArsenal.value ? [] : resourceOptions),
+  ]
+})
 
 function entryRoute(entry: { kind: CatalogEntityKind; id: string }) {
   return { name: KIND_ROUTES[entry.kind], params: { id: entry.id } }
@@ -173,22 +199,26 @@ function entryIcon(kind: CatalogEntityKind): string {
 </script>
 
 <template>
-  <div class="space-y-6" data-testid="codex-items-page">
+  <div
+    class="space-y-6"
+    :data-testid="isArsenal ? 'codex-arsenal-page' : 'codex-items-page'"
+  >
     <div>
       <div class="flex flex-wrap items-center gap-2">
         <h1 class="text-2xl font-bold tracking-tight text-highlighted">
-          {{ t('codexHub.cards.items.title') }}
+          {{ t(`codexHub.cards.${boardKey}.title`) }}
         </h1>
         <UBadge color="primary" variant="soft" size="sm">
           {{ t('database.badgeRealm') }}
         </UBadge>
       </div>
-      <p class="mt-1 text-sm text-muted">{{ t('codexHub.itemsPage.subtitle') }}</p>
+      <p class="mt-1 text-sm text-muted">{{ t(`codexHub.${pageKey}.subtitle`) }}</p>
     </div>
 
-    <CodexSectionTabs active="items" />
+    <CodexSectionTabs :active="boardKey" />
 
     <div
+      v-if="!isArsenal"
       class="inline-flex items-center gap-1 rounded-xl border border-default bg-elevated/30 p-1"
       role="tablist"
       :aria-label="t('codexHub.tabsLabel')"
@@ -225,9 +255,9 @@ function entryIcon(kind: CatalogEntityKind): string {
       </button>
     </div>
 
-    <CodexDropLookup v-if="activeTab === 'drops'" kind="item-resource" />
+    <CodexDropLookup v-if="!isArsenal && activeTab === 'drops'" kind="item-resource" />
 
-    <template v-else>
+    <template v-if="isArsenal || activeTab !== 'drops'">
       <UCard>
         <div class="space-y-4">
           <div class="w-full sm:max-w-md">
@@ -241,14 +271,19 @@ function entryIcon(kind: CatalogEntityKind): string {
               size="md"
               class="w-full"
               maxlength="100"
-              :placeholder="t('codexHub.itemsPage.searchPlaceholder')"
+              :placeholder="t(`codexHub.${pageKey}.searchPlaceholder`)"
               :aria-label="t('database.items.searchLabel')"
               data-testid="catalog-search"
             />
             <p class="mt-1 text-xs text-muted">{{ t('database.items.searchHint') }}</p>
           </div>
 
-          <div class="flex flex-wrap items-center gap-1.5" role="group" :aria-label="t('codexHub.itemsPage.filterKind')">
+          <div
+            v-if="!isArsenal"
+            class="flex flex-wrap items-center gap-1.5"
+            role="group"
+            :aria-label="t('codexHub.itemsPage.filterKind')"
+          >
             <span class="me-1 text-xs font-medium text-muted">
               {{ t('codexHub.itemsPage.filterKind') }}
             </span>
@@ -288,7 +323,7 @@ function entryIcon(kind: CatalogEntityKind): string {
 
       <UCard v-if="isPending && !data">
         <div class="space-y-4" data-testid="catalog-loading">
-          <p class="text-sm text-muted">{{ t('codexHub.itemsPage.loading') }}</p>
+          <p class="text-sm text-muted">{{ t(`codexHub.${pageKey}.loading`) }}</p>
           <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <div v-for="index in 9" :key="index" class="h-24 animate-pulse rounded-xl bg-elevated" />
           </div>
@@ -301,8 +336,8 @@ function entryIcon(kind: CatalogEntityKind): string {
             color="error"
             variant="subtle"
             icon="i-lucide-circle-alert"
-            :title="t('codexHub.itemsPage.loadFailedTitle')"
-            :description="t('codexHub.itemsPage.loadFailedDescription')"
+            :title="t(`codexHub.${pageKey}.loadFailedTitle`)"
+            :description="t(`codexHub.${pageKey}.loadFailedDescription`)"
             data-testid="catalog-error"
           />
           <UButton variant="outline" color="neutral" @click="refetch()">
@@ -315,7 +350,7 @@ function entryIcon(kind: CatalogEntityKind): string {
         <UCard>
           <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
             <span class="font-medium text-highlighted" data-testid="catalog-total">
-              {{ t('codexHub.itemsPage.total', { total: data.total }) }}
+              {{ t(`codexHub.${pageKey}.total`, { total: data.total }) }}
             </span>
           </div>
 
@@ -324,8 +359,8 @@ function entryIcon(kind: CatalogEntityKind): string {
             class="mt-4 rounded-xl border border-dashed border-default p-6 text-center"
             data-testid="catalog-empty"
           >
-            <p class="font-medium text-highlighted">{{ t('codexHub.itemsPage.emptyTitle') }}</p>
-            <p class="mt-1 text-sm text-muted">{{ t('codexHub.itemsPage.emptyDescription') }}</p>
+            <p class="font-medium text-highlighted">{{ t(`codexHub.${pageKey}.emptyTitle`) }}</p>
+            <p class="mt-1 text-sm text-muted">{{ t(`codexHub.${pageKey}.emptyDescription`) }}</p>
           </div>
 
           <div v-else class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

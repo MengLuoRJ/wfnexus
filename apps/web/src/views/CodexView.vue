@@ -23,7 +23,11 @@ import CodexSectionTabs from '@/components/CodexSectionTabs.vue'
 import CodexTabs from '@/components/CodexTabs.vue'
 import DatabasePagination from '@/components/DatabasePagination.vue'
 import { normalizeOptionalQuery, parsePageQuery } from '@/lib/database'
-import { CODEX_CATEGORY_ICONS, formatResistanceModifier } from '@/lib/codex'
+import {
+  CODEX_CATEGORY_ICONS,
+  codexCategorySection,
+  formatResistanceModifier,
+} from '@/lib/codex'
 import { usePreferencesStore } from '@/stores/preferences'
 
 const props = defineProps<{
@@ -41,6 +45,7 @@ useHead({
 })
 
 const categoryIcon = computed(() => CODEX_CATEGORY_ICONS[props.category])
+const activeSection = computed(() => codexCategorySection(props.category))
 
 const { data: session } = useQuery(sessionQueryOptions)
 const userId = computed(() => session.value?.user.id ?? null)
@@ -252,9 +257,9 @@ function progressLabel(progress: CodexProgress, scansRequired: number | null): s
       </p>
     </div>
 
-    <CodexSectionTabs active="compendium" />
+    <CodexSectionTabs :active="activeSection" />
 
-    <CodexTabs :active="category" />
+    <CodexTabs v-if="category !== 'quests'" :active="category" />
 
     <UCard>
       <div class="space-y-4">

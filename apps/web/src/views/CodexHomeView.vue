@@ -6,6 +6,12 @@ import { useI18n } from 'vue-i18n'
 import { fetchCodexCategories } from '@/api/codex'
 import { fetchItemsResources, fetchMods } from '@/api/database'
 import { toWorldStateLang } from '@/api/worldstate'
+import {
+  CODEX_COMPENDIUM_CATEGORY_KEYS,
+  CODEX_SECTION_ICONS,
+  CODEX_SECTION_ROUTES,
+  type CodexSectionKey,
+} from '@/lib/codex'
 import { usePreferencesStore } from '@/stores/preferences'
 
 const { t } = useI18n()
@@ -14,9 +20,22 @@ const apiLang = computed(() => toWorldStateLang(preferences.locale))
 
 useHead({ title: computed(() => t('meta.codexHomeTitle')) })
 
-const catalogQuery = useQuery({
-  queryKey: computed(() => ['database', 'items-resources', 'overview', apiLang.value]),
-  queryFn: () => fetchItemsResources(apiLang.value, {}),
+const arsenalQuery = useQuery({
+  queryKey: computed(() => ['database', 'items-resources', 'overview', 'arsenal', apiLang.value]),
+  queryFn: () => fetchItemsResources(apiLang.value, { group: 'arsenal' }),
+  staleTime: 5 * 60_000,
+  retry: 1,
+})
+
+const itemsQuery = useQuery({
+  queryKey: computed(() => [
+    'database',
+    'items-resources',
+    'overview',
+    'items-resources',
+    apiLang.value,
+  ]),
+  queryFn: () => fetchItemsResources(apiLang.value, { group: 'items-resources' }),
   staleTime: 5 * 60_000,
   retry: 1,
 })
@@ -35,79 +54,139 @@ const compendiumQuery = useQuery({
   retry: 1,
 })
 
-const kindCounts = computed(() => {
-  const kinds = catalogQuery.data.value?.facets.kinds ?? []
+const arsenalCounts = computed(() => {
+  const counts = new Map(
+    (arsenalQuery.data.value?.facets.items ?? []).map((entry) => [entry.key, entry.count]),
+  )
+  const warframes = counts.get('item:warframes') ?? 0
+  const weapons =
+    (counts.get('item:primary') ?? 0) +
+    (counts.get('item:secondary') ?? 0) +
+    (counts.get('item:melee') ?? 0)
+  const companions = counts.get('item:companions') ?? 0
+  return { warframes, weapons, companions }
+})
+
+const arsenalTotal = computed(() => arsenalQuery.data.value?.total ?? null)
+
+const itemResourceCounts = computed(() => {
+  const kinds = itemsQuery.data.value?.facets.kinds ?? []
   return {
     items: kinds.find((entry) => entry.key === 'item')?.count ?? 0,
     resources: kinds.find((entry) => entry.key === 'resource')?.count ?? 0,
   }
 })
 
-const catalogTotal = computed(() =>
-  catalogQuery.data.value
-    ? kindCounts.value.items + kindCounts.value.resources
-    : null,
-)
+const itemResourceTotal = computed(() => itemsQuery.data.value?.total ?? null)
 const modTotal = computed(() => modsQuery.data.value?.total ?? null)
-const compendiumTotal = computed(() => compendiumQuery.data.value?.total ?? null)
 
-const sections = computed(() => [
-  {
-    key: 'items',
-    icon: 'i-lucide-package-search',
-    route: 'codex-items',
-    title: t('codexHub.cards.items.title'),
-    description: t('codexHub.cards.items.description'),
-    stat:
-      catalogTotal.value === null
-        ? t('codexHub.loading')
-        : t('codexHub.cards.items.stat', {
-            total: catalogTotal.value,
-            items: kindCounts.value.items,
-            resources: kindCounts.value.resources,
-          }),
-    features: [
-      t('codexHub.cards.items.feature1'),
-      t('codexHub.cards.items.feature2'),
-      t('codexHub.cards.items.feature3'),
-    ],
-    testId: 'codex-card-items',
-  },
-  {
-    key: 'mods',
-    icon: 'i-lucide-sparkles',
-    route: 'codex-mods',
-    title: t('codexHub.cards.mods.title'),
-    description: t('codexHub.cards.mods.description'),
-    stat:
-      modTotal.value === null
-        ? t('codexHub.loading')
-        : t('codexHub.cards.mods.stat', { total: modTotal.value }),
-    features: [
-      t('codexHub.cards.mods.feature1'),
-      t('codexHub.cards.mods.feature2'),
-      t('codexHub.cards.mods.feature3'),
-    ],
-    testId: 'codex-card-mods',
-  },
-  {
-    key: 'compendium',
-    icon: 'i-lucide-book-open-text',
-    route: 'codex-compendium',
-    title: t('codexHub.cards.compendium.title'),
-    description: t('codexHub.cards.compendium.description'),
-    stat:
-      compendiumTotal.value === null
-        ? t('codexHub.loading')
-        : t('codexHub.cards.compendium.stat', { total: compendiumTotal.value }),
-    features: [
-      t('codexHub.cards.compendium.feature1'),
-      t('codexHub.cards.compendium.feature2'),
-      t('codexHub.cards.compendium.feature3'),
-    ],
-    testId: 'codex-card-compendium',
-  },
-])
+const codexCategoryCounts = computed(() => {
+  const counts = new Map<string, number>()
+  for (const entry of compendiumQuery.data.value?.categories ?? []) {
+    counts.set(entry.key, entry.count)
+  }
+  return counts
+})
+
+const compendiumTotal = computed(() => {
+  if (!compendiumQuery.data.value) return null
+  return CODEX_COMPENDIUM_CATEGORY_KEYS.reduce(
+    (sum, key) => sum + (codexCategoryCounts.value.get(key) ?? 0),
+    0,
+  )
+})
+const questTotal = computed(() =>
+  compendiumQuery.data.value ? (codexCategoryCounts.value.get('quests') ?? 0) : null,
+)
+
+const sections = computed(() => {
+  const definitions: {
+    key: CodexSectionKey
+    stat: string
+    features: string[]
+  }[] = [
+    {
+      key: 'arsenal',
+      stat:
+        arsenalTotal.value === null
+          ? t('codexHub.loading')
+          : t('codexHub.cards.arsenal.stat', {
+              total: arsenalTotal.value,
+              warframes: arsenalCounts.value.warframes,
+              weapons: arsenalCounts.value.weapons,
+              companions: arsenalCounts.value.companions,
+            }),
+      features: [
+        t('codexHub.cards.arsenal.feature1'),
+        t('codexHub.cards.arsenal.feature2'),
+        t('codexHub.cards.arsenal.feature3'),
+      ],
+    },
+    {
+      key: 'items',
+      stat:
+        itemResourceTotal.value === null
+          ? t('codexHub.loading')
+          : t('codexHub.cards.items.stat', {
+              total: itemResourceTotal.value,
+              items: itemResourceCounts.value.items,
+              resources: itemResourceCounts.value.resources,
+            }),
+      features: [
+        t('codexHub.cards.items.feature1'),
+        t('codexHub.cards.items.feature2'),
+        t('codexHub.cards.items.feature3'),
+      ],
+    },
+    {
+      key: 'mods',
+      stat:
+        modTotal.value === null
+          ? t('codexHub.loading')
+          : t('codexHub.cards.mods.stat', { total: modTotal.value }),
+      features: [
+        t('codexHub.cards.mods.feature1'),
+        t('codexHub.cards.mods.feature2'),
+        t('codexHub.cards.mods.feature3'),
+      ],
+    },
+    {
+      key: 'compendium',
+      stat:
+        compendiumTotal.value === null
+          ? t('codexHub.loading')
+          : t('codexHub.cards.compendium.stat', { total: compendiumTotal.value }),
+      features: [
+        t('codexHub.cards.compendium.feature1'),
+        t('codexHub.cards.compendium.feature2'),
+        t('codexHub.cards.compendium.feature3'),
+      ],
+    },
+    {
+      key: 'quests',
+      stat:
+        questTotal.value === null
+          ? t('codexHub.loading')
+          : t('codexHub.cards.quests.stat', { total: questTotal.value }),
+      features: [
+        t('codexHub.cards.quests.feature1'),
+        t('codexHub.cards.quests.feature2'),
+        t('codexHub.cards.quests.feature3'),
+      ],
+    },
+  ]
+
+  return definitions.map(({ key, stat, features }) => ({
+    key,
+    route: CODEX_SECTION_ROUTES[key],
+    icon: CODEX_SECTION_ICONS[key],
+    title: t(`codexHub.cards.${key}.title`),
+    description: t(`codexHub.cards.${key}.description`),
+    stat,
+    features,
+    testId: `codex-card-${key}`,
+  }))
+})
 </script>
 
 <template>
@@ -126,7 +205,7 @@ const sections = computed(() => [
       </p>
     </div>
 
-    <div class="grid gap-4 lg:grid-cols-3">
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       <RouterLink
         v-for="section in sections"
         :key="section.key"

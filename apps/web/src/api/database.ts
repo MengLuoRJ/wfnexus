@@ -221,6 +221,8 @@ export type DropsListKind = 'item-resource' | 'mod'
 
 export type CatalogEntityKind = 'item' | 'resource'
 
+export type ItemsResourcesGroup = 'arsenal' | 'items-resources'
+
 export interface CatalogEntitySummary {
   kind: CatalogEntityKind
   id: string
@@ -243,6 +245,7 @@ export interface ItemsResourcesListDto {
     q: string | null
     kind: CatalogEntityKind | null
     category: string | null
+    group: ItemsResourcesGroup | null
   }
   facets: {
     kinds: FacetOption[]
@@ -259,6 +262,7 @@ export interface ItemsResourcesListParams {
   q?: string
   kind?: CatalogEntityKind
   category?: string
+  group?: ItemsResourcesGroup
   page?: number
 }
 
@@ -384,6 +388,7 @@ export async function fetchItemsResources(
   if (q) params.q = q
   if (filters.kind) params.kind = filters.kind
   if (filters.category) params.category = filters.category
+  if (filters.group) params.group = filters.group
   appendPage(params, filters.page)
   const response = await http.get<ItemsResourcesListDto>('/api/v1/items-resources', { params })
   return response.data

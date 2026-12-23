@@ -6,7 +6,11 @@ import { useI18n } from 'vue-i18n'
 import { fetchCodexCategories } from '@/api/codex'
 import { toWorldStateLang } from '@/api/worldstate'
 import CodexSectionTabs from '@/components/CodexSectionTabs.vue'
-import { CODEX_CATEGORY_ICONS, CODEX_CATEGORY_KEYS, CODEX_CATEGORY_ROUTES } from '@/lib/codex'
+import {
+  CODEX_CATEGORY_ICONS,
+  CODEX_CATEGORY_ROUTES,
+  CODEX_COMPENDIUM_CATEGORY_KEYS,
+} from '@/lib/codex'
 import { usePreferencesStore } from '@/stores/preferences'
 
 const { t } = useI18n()
@@ -29,7 +33,7 @@ const countByKey = computed(() => {
 })
 
 const cards = computed(() =>
-  CODEX_CATEGORY_KEYS.map((key) => ({
+  CODEX_COMPENDIUM_CATEGORY_KEYS.map((key) => ({
     key,
     icon: CODEX_CATEGORY_ICONS[key],
     route: CODEX_CATEGORY_ROUTES[key],
@@ -37,6 +41,10 @@ const cards = computed(() =>
     description: t(`codex.categoryPages.${key}.subtitle`),
     count: countByKey.value.get(key) ?? null,
   })),
+)
+
+const compendiumTotal = computed(() =>
+  cards.value.reduce((sum, card) => sum + (card.count ?? 0), 0),
 )
 </script>
 
@@ -83,7 +91,7 @@ const cards = computed(() =>
     <UCard v-else-if="data">
       <div class="flex flex-wrap items-center gap-2 text-sm">
         <span class="font-medium text-highlighted" data-testid="codex-compendium-total">
-          {{ t('codexHub.compendiumPage.total', { total: data.total }) }}
+          {{ t('codexHub.compendiumPage.total', { total: compendiumTotal }) }}
         </span>
       </div>
       <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

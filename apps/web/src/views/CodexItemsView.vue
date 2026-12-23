@@ -12,6 +12,7 @@ import {
 import { toWorldStateLang } from '@/api/worldstate'
 import CatalogImage from '@/components/CatalogImage.vue'
 import CodexDropLookup from '@/components/CodexDropLookup.vue'
+import CodexPillFilter from '@/components/CodexPillFilter.vue'
 import CodexSectionTabs from '@/components/CodexSectionTabs.vue'
 import DatabasePagination from '@/components/DatabasePagination.vue'
 import { normalizeOptionalQuery, parsePageQuery } from '@/lib/database'
@@ -94,11 +95,6 @@ function setCategory(category: string | null) {
   updateQuery({ category, kind, page: undefined })
 }
 
-function onCategorySelect(value: unknown) {
-  if (typeof value !== 'string') return
-  setCategory(value === 'all' ? null : value)
-}
-
 function setPage(next: number) {
   updateQuery({ page: next > 1 ? String(next) : undefined })
 }
@@ -160,34 +156,40 @@ watch(
   },
 )
 
-const kindOptions = computed(() => {
+const kindPillOptions = computed(() => {
   const kinds = data.value?.facets.kinds ?? []
   const itemCount = kinds.find((entry) => entry.key === 'item')?.count ?? 0
   const resourceCount = kinds.find((entry) => entry.key === 'resource')?.count ?? 0
-  return [
-    { key: 'all' as const, label: t('codexHub.itemsPage.allKinds'), count: itemCount + resourceCount },
-    { key: 'item' as const, label: t('database.entityKinds.item'), count: itemCount },
-    { key: 'resource' as const, label: t('database.entityKinds.resource'), count: resourceCount },
-  ]
+  return {
+    allCount: itemCount + resourceCount,
+    options: [
+      { key: 'item', label: t('database.entityKinds.item'), count: itemCount },
+      { key: 'resource', label: t('database.entityKinds.resource'), count: resourceCount },
+    ],
+  }
 })
 
 const itemCategories = computed(() => data.value?.facets.items ?? [])
 const resourceCategories = computed(() => data.value?.facets.resources ?? [])
-const categoryFilterItems = computed(() => {
+const categoryPillOptions = computed(() => {
   const itemOptions = itemCategories.value.map((option) => ({
-    value: option.key,
-    label: `${option.name} (${option.count})`,
+    key: option.key,
+    label: option.name,
+    count: option.count,
   }))
-  const resourceOptions = resourceCategories.value.map((option) => ({
-    value: option.key,
-    label: `${option.name} (${option.count})`,
-  }))
-  return [
-    { value: 'all', label: t('codexHub.itemsPage.allCategories') },
-    ...itemOptions,
-    ...(isArsenal.value ? [] : resourceOptions),
-  ]
+  const resourceOptions = isArsenal.value
+    ? []
+    : resourceCategories.value.map((option) => ({
+        key: option.key,
+        label: option.name,
+        count: option.count,
+      }))
+  return [...itemOptions, ...resourceOptions]
 })
+
+function onKindPillChange(value: string | null) {
+  setKind(value === 'item' || value === 'resource' ? value : null)
+}
 
 function entryRoute(entry: { kind: CatalogEntityKind; id: string }) {
   return { name: KIND_ROUTES[entry.kind], params: { id: entry.id } }
@@ -259,8 +261,40 @@ function entryIcon(kind: CatalogEntityKind): string {
 
     <template v-if="isArsenal || activeTab !== 'drops'">
       <UCard>
-        <div class="space-y-4">
-          <div class="w-full sm:max-w-md">
+        <div class="space-y-3">
+          <div
+            v-if="!isArsenal"
+            class="flex flex-col gap-1.5 sm:flex-row sm:items-center"
+          >
+            <span class="w-20 shrink-0 text-xs font-medium text-muted">
+              {{ t('codexHub.itemsPage.filterKind') }}
+            </span>
+            <CodexPillFilter
+              :model-value="selectedKind"
+              :options="kindPillOptions.options"
+              :all-label="t('codexHub.itemsPage.allKinds')"
+              :all-count="kindPillOptions.allCount"
+              :label="t('codexHub.itemsPage.filterKind')"
+              test-id-prefix="catalog-kind"
+              @update:model-value="onKindPillChange"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5 sm:flex-row sm:items-start">
+            <span class="w-20 shrink-0 pt-1 text-xs font-medium text-muted">
+              {{ t('codexHub.itemsPage.filterCategory') }}
+            </span>
+            <CodexPillFilter
+              :model-value="selectedCategory"
+              :options="categoryPillOptions"
+              :all-label="t('codexHub.itemsPage.allCategories')"
+              :label="t('codexHub.itemsPage.filterCategory')"
+              test-id-prefix="catalog-category"
+              @update:model-value="setCategory"
+            />
+          </div>
+
+          <div class="w-full border-t border-default/60 pt-3 sm:max-w-md">
             <label for="catalog-search" class="mb-1 block text-xs font-medium text-muted">
               {{ t('database.items.searchLabel') }}
             </label>
@@ -276,47 +310,6 @@ function entryIcon(kind: CatalogEntityKind): string {
               data-testid="catalog-search"
             />
             <p class="mt-1 text-xs text-muted">{{ t('database.items.searchHint') }}</p>
-          </div>
-
-          <div
-            v-if="!isArsenal"
-            class="flex flex-wrap items-center gap-1.5"
-            role="group"
-            :aria-label="t('codexHub.itemsPage.filterKind')"
-          >
-            <span class="me-1 text-xs font-medium text-muted">
-              {{ t('codexHub.itemsPage.filterKind') }}
-            </span>
-            <UButton
-              v-for="option in kindOptions"
-              :key="option.key"
-              size="sm"
-              :variant="(selectedKind ?? 'all') === option.key ? 'solid' : 'outline'"
-              :color="(selectedKind ?? 'all') === option.key ? 'primary' : 'neutral'"
-              :aria-pressed="(selectedKind ?? 'all') === option.key"
-              :data-testid="`catalog-kind-${option.key}`"
-              @click="setKind(option.key === 'all' ? null : option.key)"
-            >
-              {{ option.label }} ({{ option.count }})
-            </UButton>
-          </div>
-
-          <div class="w-full sm:max-w-xs">
-            <label for="catalog-category-filter" class="mb-1 block text-xs font-medium text-muted">
-              {{ t('codexHub.itemsPage.filterCategory') }}
-            </label>
-            <USelect
-              id="catalog-category-filter"
-              :model-value="selectedCategory ?? 'all'"
-              :items="categoryFilterItems"
-              value-key="value"
-              label-key="label"
-              size="md"
-              :aria-label="t('codexHub.itemsPage.filterCategory')"
-              class="w-full"
-              data-testid="catalog-category-filter"
-              @update:model-value="onCategorySelect"
-            />
           </div>
         </div>
       </UCard>

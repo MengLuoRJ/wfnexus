@@ -3,9 +3,10 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { DropEntry } from '@/api/database'
 import DatabasePagination from '@/components/DatabasePagination.vue'
+import RarityBadge from '@/components/RarityBadge.vue'
+import RelicEraIcon from '@/components/RelicEraIcon.vue'
 import {
   ENTITY_DROPS_PAGE_SIZE,
-  dropRarityColor,
   formatDropChance,
   pageCountFor,
 } from '@/lib/database'
@@ -53,29 +54,40 @@ const visibleDrops = computed(() => {
 
     <template v-else>
       <p class="text-xs text-muted">{{ t('database.entity.dropsHint') }}</p>
-      <ul class="space-y-2">
-        <li
+      <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        <div
           v-for="(drop, index) in visibleDrops"
           :key="`${drop.place}-${drop.rarityKey}-${drop.chance}-${drop.source ?? ''}-${index}`"
-          class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg border border-default px-3 py-2 text-sm"
+          class="flex min-w-0 flex-col gap-2 rounded-xl border border-default bg-default/40 px-3 py-2.5 text-sm"
           data-testid="entity-drop-row"
         >
-          <span class="min-w-0 flex-1">
-            <span class="block break-words text-toned">{{ drop.place }}</span>
-            <span v-if="drop.source" class="mt-0.5 block text-xs text-muted">
-              {{ t('database.entity.sourceLabel') }}: {{ drop.source }}
-            </span>
-          </span>
-          <span class="flex shrink-0 items-center gap-2">
-            <UBadge :color="dropRarityColor(drop.rarityKey)" variant="soft" size="sm">
-              {{ drop.rarity }}
-            </UBadge>
-            <span class="w-14 text-right font-mono text-xs tabular-nums text-highlighted">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex min-w-0 flex-1 items-start gap-2">
+              <RelicEraIcon
+                v-if="drop.relicEra"
+                :era="drop.relicEra"
+                class="mt-0.5 size-5"
+              />
+              <span class="min-w-0 break-words font-medium leading-5 text-highlighted">
+                {{ drop.place }}
+              </span>
+            </div>
+            <span class="shrink-0 font-mono text-xs tabular-nums text-highlighted">
               {{ formatDropChance(drop.chance) }}
             </span>
-          </span>
-        </li>
-      </ul>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <RarityBadge :rarity-key="drop.rarityKey" :rarity="drop.rarity" />
+            <span
+              v-if="drop.source"
+              class="inline-flex max-w-full items-center gap-1 rounded-md bg-elevated/70 px-1.5 py-0.5 text-xs text-muted"
+            >
+              <span class="shrink-0">{{ t('database.entity.sourceLabel') }}:</span>
+              <span class="min-w-0 break-words text-toned">{{ drop.source }}</span>
+            </span>
+          </div>
+        </div>
+      </div>
       <DatabasePagination :page="page" :total-pages="totalPages" @update:page="page = $event" />
     </template>
   </section>

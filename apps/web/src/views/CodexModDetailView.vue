@@ -116,15 +116,6 @@ useHead({
               {{ t('codexHub.detail.englishName') }}{{ colon }}{{ detail.nameEn || '—' }}
             </p>
 
-            <section v-if="detail.description">
-              <h2 class="text-sm font-semibold text-highlighted">
-                {{ t('database.entity.descriptionTitle') }}
-              </h2>
-              <p class="mt-1.5 whitespace-pre-line text-sm leading-6 text-toned">
-                {{ detail.description }}
-              </p>
-            </section>
-
             <section>
               <h2 class="text-sm font-semibold text-highlighted">
                 {{ t('database.entity.statsTitle') }}
@@ -170,6 +161,15 @@ useHead({
 
       <UCard>
         <div class="space-y-6">
+          <section v-if="detail.description">
+            <h2 class="text-sm font-semibold text-highlighted">
+              {{ t('database.entity.descriptionTitle') }}
+            </h2>
+            <p class="mt-2 whitespace-pre-line text-sm leading-6 text-toned">
+              {{ detail.description }}
+            </p>
+          </section>
+
           <section>
             <h2 class="text-sm font-semibold text-highlighted">
               {{ t('database.entity.effectsTitle') }}
@@ -193,16 +193,18 @@ useHead({
             </template>
             <p v-else class="mt-2 text-sm text-muted">{{ t('database.entity.noEffects') }}</p>
           </section>
-
-          <EntityDrops :drops="detail.drops" />
-
-          <EntityCommunityPanel
-            target-kind="mod"
-            :target-id="detail.id"
-            :target-name="detail.name"
-          />
         </div>
       </UCard>
+
+      <UCard>
+        <EntityDrops :drops="detail.drops" />
+      </UCard>
+
+      <EntityCommunityPanel
+        target-kind="mod"
+        :target-id="detail.id"
+        :target-name="detail.name"
+      />
     </template>
   </div>
 </template>

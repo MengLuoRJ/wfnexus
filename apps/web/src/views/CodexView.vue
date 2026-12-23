@@ -17,6 +17,7 @@ import { getHttpStatus } from '@/api/http'
 import { toWorldStateLang } from '@/api/worldstate'
 import CatalogImage from '@/components/CatalogImage.vue'
 import CodexDrops from '@/components/CodexDrops.vue'
+import DamageTypeIcon from '@/components/DamageTypeIcon.vue'
 import EntityCommunityPanel from '@/components/EntityCommunityPanel.vue'
 import CodexProgressPanel from '@/components/CodexProgressPanel.vue'
 import CodexSectionTabs from '@/components/CodexSectionTabs.vue'
@@ -129,6 +130,7 @@ const { data, isPending, isError, refetch } = useQuery({
       group: selectedGroup.value ?? undefined,
       page: page.value,
     }),
+  enabled: computed(() => !selectedId.value),
   staleTime: 5 * 60_000,
   placeholderData: keepPreviousData,
   retry: 1,
@@ -225,10 +227,6 @@ const groupFilterItems = computed(() => [
   })),
 ])
 
-const hasFilters = computed(
-  () => factionOptions.value.length > 0 || groupOptions.value.length > 0,
-)
-
 function progressLabel(progress: CodexProgress, scansRequired: number | null): string {
   if (progress.unlocked) return t('codex.progress.unlockedBadge')
   if (scansRequired && scansRequired > 0) {
@@ -262,27 +260,26 @@ function progressLabel(progress: CodexProgress, scansRequired: number | null): s
     <CodexTabs v-if="category !== 'quests'" :active="category" />
 
     <UCard>
-      <div class="space-y-4">
-        <div class="w-full sm:max-w-md">
-          <label for="codex-search" class="mb-1 block text-xs font-medium text-muted">
-            {{ t('codex.searchLabel') }}
-          </label>
-          <UInput
-            id="codex-search"
-            v-model="searchInput"
-            type="search"
-            size="md"
-            class="w-full"
-            maxlength="100"
-            :placeholder="t(`codex.categoryPages.${category}.searchPlaceholder`)"
-            :aria-label="t('codex.searchLabel')"
-            data-testid="codex-search"
-          />
-          <p class="mt-1 text-xs text-muted">{{ t('codex.searchHint') }}</p>
-        </div>
+      <div class="space-y-2">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
+          <div class="min-w-0 flex-1">
+            <label for="codex-search" class="mb-1 block text-xs font-medium text-muted">
+              {{ t('codex.searchLabel') }}
+            </label>
+            <UInput
+              id="codex-search"
+              v-model="searchInput"
+              type="search"
+              size="md"
+              class="w-full"
+              maxlength="100"
+              :placeholder="t(`codex.categoryPages.${category}.searchPlaceholder`)"
+              :aria-label="t('codex.searchLabel')"
+              data-testid="codex-search"
+            />
+          </div>
 
-        <div v-if="hasFilters" class="grid gap-3 sm:grid-cols-2">
-          <div v-if="factionOptions.length > 0">
+          <div v-if="factionOptions.length > 0" class="w-full sm:w-48">
             <label for="codex-faction-filter" class="mb-1 block text-xs font-medium text-muted">
               {{ t('codex.filterFaction') }}
             </label>
@@ -299,7 +296,7 @@ function progressLabel(progress: CodexProgress, scansRequired: number | null): s
               @update:model-value="(value) => onFilterSelect('faction', value)"
             />
           </div>
-          <div v-if="groupOptions.length > 0">
+          <div v-if="groupOptions.length > 0" class="w-full sm:w-48">
             <label for="codex-group-filter" class="mb-1 block text-xs font-medium text-muted">
               {{ t('codex.filterGroup') }}
             </label>
@@ -317,6 +314,7 @@ function progressLabel(progress: CodexProgress, scansRequired: number | null): s
             />
           </div>
         </div>
+        <p class="text-xs text-muted">{{ t('codex.searchHint') }}</p>
       </div>
     </UCard>
 
@@ -354,22 +352,16 @@ function progressLabel(progress: CodexProgress, scansRequired: number | null): s
                   >
                     {{ detail.groupName }}
                   </UBadge>
-                  <UBadge v-if="detail.variant" color="info" variant="soft" size="sm">
-                    {{ detail.variant }}
-                  </UBadge>
                   <UBadge v-if="detail.secret" color="warning" variant="soft" size="sm">
                     {{ t('codex.detail.secretBadge') }}
                   </UBadge>
                   <UBadge
-                    :color="detail.tradable ? 'success' : 'neutral'"
+                    v-if="detail.tradable"
+                    color="success"
                     variant="soft"
                     size="sm"
                   >
-                    {{
-                      detail.tradable
-                        ? t('database.entity.tradable')
-                        : t('database.entity.untradable')
-                    }}
+                    {{ t('database.entity.tradable') }}
                   </UBadge>
                 </div>
                 <p v-if="detail.nameEn && detail.nameEn !== detail.name" class="text-xs text-muted">
@@ -510,7 +502,9 @@ function progressLabel(progress: CodexProgress, scansRequired: number | null): s
                     color="neutral"
                     variant="soft"
                     size="sm"
+                    class="gap-1"
                   >
+                    <DamageTypeIcon :damage-key="affector.elementKey" />
                     {{ affector.elementName }} {{ formatResistanceModifier(affector.modifier) }}
                   </UBadge>
                   <span v-if="resistance.affectors.length === 0" class="text-xs text-muted">
@@ -532,6 +526,7 @@ function progressLabel(progress: CodexProgress, scansRequired: number | null): s
       </UCard>
     </div>
 
+    <template v-if="!selectedId">
     <UCard v-if="isPending && !data">
       <div class="space-y-4" data-testid="codex-loading">
         <p class="text-sm text-muted">{{ t('codex.loading') }}</p>
@@ -604,9 +599,6 @@ function progressLabel(progress: CodexProgress, scansRequired: number | null): s
                 <span class="break-words text-sm font-medium leading-5 text-highlighted">
                   {{ entry.name }}
                 </span>
-                <UBadge v-if="entry.variant" color="info" variant="soft" size="sm">
-                  {{ entry.variant }}
-                </UBadge>
                 <UBadge v-if="entry.secret" color="warning" variant="soft" size="sm">
                   {{ t('codex.detail.secretBadge') }}
                 </UBadge>
@@ -664,6 +656,7 @@ function progressLabel(progress: CodexProgress, scansRequired: number | null): s
           @update:page="setPage"
         />
       </UCard>
+    </template>
     </template>
   </div>
 </template>

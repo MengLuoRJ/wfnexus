@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n'
 import { fetchMods } from '@/api/database'
 import { toWorldStateLang } from '@/api/worldstate'
 import CodexDropLookup from '@/components/CodexDropLookup.vue'
+import CodexPillFilter from '@/components/CodexPillFilter.vue'
 import CodexSectionTabs from '@/components/CodexSectionTabs.vue'
 import DatabasePagination from '@/components/DatabasePagination.vue'
 import ModCard from '@/components/ModCard.vue'
@@ -53,11 +54,6 @@ function setFilter(field: ModFilterField, value: string | null) {
     [field]: value ?? undefined,
     page: undefined,
   })
-}
-
-function onFilterSelect(field: ModFilterField, value: unknown) {
-  if (typeof value !== 'string') return
-  setFilter(field, value === 'all' ? null : value)
 }
 
 function setPage(next: number) {
@@ -124,27 +120,27 @@ watch(
 const typeOptions = computed(() => data.value?.facets.types ?? [])
 const polarityOptions = computed(() => data.value?.facets.polarities ?? [])
 const rarityOptions = computed(() => data.value?.facets.rarities ?? [])
-const typeFilterItems = computed(() => [
-  { value: 'all', label: t('database.mods.allTypes') },
-  ...typeOptions.value.map((option) => ({
-    value: option.key,
-    label: `${option.name} (${option.count})`,
+const typePillOptions = computed(() =>
+  typeOptions.value.map((option) => ({
+    key: option.key,
+    label: option.name,
+    count: option.count,
   })),
-])
-const polarityFilterItems = computed(() => [
-  { value: 'all', label: t('database.mods.allPolarities') },
-  ...polarityOptions.value.map((option) => ({
-    value: option.key,
-    label: `${option.name} (${option.count})`,
+)
+const polarityPillOptions = computed(() =>
+  polarityOptions.value.map((option) => ({
+    key: option.key,
+    label: option.name,
+    count: option.count,
   })),
-])
-const rarityFilterItems = computed(() => [
-  { value: 'all', label: t('database.mods.allRarities') },
-  ...rarityOptions.value.map((option) => ({
-    value: option.key,
-    label: `${option.name} (${option.count})`,
+)
+const rarityPillOptions = computed(() =>
+  rarityOptions.value.map((option) => ({
+    key: option.key,
+    label: option.name,
+    count: option.count,
   })),
-])
+)
 </script>
 
 <template>
@@ -204,8 +200,48 @@ const rarityFilterItems = computed(() => [
 
     <template v-else>
       <UCard>
-        <div class="space-y-4">
-          <div class="w-full sm:max-w-md">
+        <div class="space-y-3">
+          <div class="flex flex-col gap-1.5 sm:flex-row sm:items-start">
+            <span class="w-16 shrink-0 pt-1 text-xs font-medium text-muted">
+              {{ t('database.mods.filterType') }}
+            </span>
+            <CodexPillFilter
+              :model-value="selectedType"
+              :options="typePillOptions"
+              :all-label="t('database.mods.allTypes')"
+              :label="t('database.mods.filterType')"
+              test-id-prefix="mod-type-filter"
+              @update:model-value="(value) => setFilter('type', value)"
+            />
+          </div>
+          <div class="flex flex-col gap-1.5 sm:flex-row sm:items-start">
+            <span class="w-16 shrink-0 pt-1 text-xs font-medium text-muted">
+              {{ t('database.mods.filterPolarity') }}
+            </span>
+            <CodexPillFilter
+              :model-value="selectedPolarity"
+              :options="polarityPillOptions"
+              :all-label="t('database.mods.allPolarities')"
+              :label="t('database.mods.filterPolarity')"
+              test-id-prefix="mod-polarity-filter"
+              @update:model-value="(value) => setFilter('polarity', value)"
+            />
+          </div>
+          <div class="flex flex-col gap-1.5 sm:flex-row sm:items-start">
+            <span class="w-16 shrink-0 pt-1 text-xs font-medium text-muted">
+              {{ t('database.mods.filterRarity') }}
+            </span>
+            <CodexPillFilter
+              :model-value="selectedRarity"
+              :options="rarityPillOptions"
+              :all-label="t('database.mods.allRarities')"
+              :label="t('database.mods.filterRarity')"
+              test-id-prefix="mod-rarity-filter"
+              @update:model-value="(value) => setFilter('rarity', value)"
+            />
+          </div>
+
+          <div class="w-full border-t border-default/60 pt-3 sm:max-w-md">
             <label for="mod-search" class="mb-1 block text-xs font-medium text-muted">
               {{ t('database.mods.searchLabel') }}
             </label>
@@ -221,60 +257,6 @@ const rarityFilterItems = computed(() => [
               data-testid="mods-search"
             />
             <p class="mt-1 text-xs text-muted">{{ t('database.mods.searchHint') }}</p>
-          </div>
-
-          <div class="grid gap-3 sm:grid-cols-3">
-            <div>
-              <label for="mod-type-filter" class="mb-1 block text-xs font-medium text-muted">
-                {{ t('database.mods.filterType') }}
-              </label>
-              <USelect
-                id="mod-type-filter"
-                :model-value="selectedType ?? 'all'"
-                :items="typeFilterItems"
-                value-key="value"
-                label-key="label"
-                size="md"
-                :aria-label="t('database.mods.filterType')"
-                class="w-full"
-                data-testid="mod-type-filter"
-                @update:model-value="(value) => onFilterSelect('type', value)"
-              />
-            </div>
-            <div>
-              <label for="mod-polarity-filter" class="mb-1 block text-xs font-medium text-muted">
-                {{ t('database.mods.filterPolarity') }}
-              </label>
-              <USelect
-                id="mod-polarity-filter"
-                :model-value="selectedPolarity ?? 'all'"
-                :items="polarityFilterItems"
-                value-key="value"
-                label-key="label"
-                size="md"
-                :aria-label="t('database.mods.filterPolarity')"
-                class="w-full"
-                data-testid="mod-polarity-filter"
-                @update:model-value="(value) => onFilterSelect('polarity', value)"
-              />
-            </div>
-            <div>
-              <label for="mod-rarity-filter" class="mb-1 block text-xs font-medium text-muted">
-                {{ t('database.mods.filterRarity') }}
-              </label>
-              <USelect
-                id="mod-rarity-filter"
-                :model-value="selectedRarity ?? 'all'"
-                :items="rarityFilterItems"
-                value-key="value"
-                label-key="label"
-                size="md"
-                :aria-label="t('database.mods.filterRarity')"
-                class="w-full"
-                data-testid="mod-rarity-filter"
-                @update:model-value="(value) => onFilterSelect('rarity', value)"
-              />
-            </div>
           </div>
         </div>
       </UCard>

@@ -43,6 +43,19 @@ const activeTab = ref<PanelTab>(props.canBuild ? 'builds' : 'guides')
 const buildsPage = ref(1)
 const guidesPage = ref(1)
 
+const inReviews = computed(() => activeTab.value !== 'builds')
+const panelTitle = computed(() =>
+  props.canBuild ? t('community.entity.titleWithBuilds') : t('community.entity.title'),
+)
+const panelSubtitle = computed(() =>
+  props.canBuild ? t('community.entity.subtitleWithBuilds') : t('community.entity.subtitle'),
+)
+const loginDescription = computed(() =>
+  props.canBuild
+    ? t('community.entity.loginDescriptionWithBuilds')
+    : t('community.entity.loginDescription'),
+)
+
 watch(
   () => [props.targetKind, props.targetId, props.canBuild],
   () => {
@@ -129,10 +142,10 @@ const guideNewLink = computed(() => ({
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div>
         <h2 class="flex items-center gap-2 text-lg font-semibold text-highlighted">
-          <UIcon name="i-lucide-users" class="size-5 text-primary" />
-          {{ t('community.entity.title') }}
+          <UIcon name="i-lucide-message-square-text" class="size-5 text-primary" />
+          {{ panelTitle }}
         </h2>
-        <p class="mt-0.5 text-sm text-muted">{{ t('community.entity.subtitle') }}</p>
+        <p class="mt-0.5 text-sm text-muted">{{ panelSubtitle }}</p>
       </div>
     </div>
 
@@ -154,7 +167,7 @@ const guideNewLink = computed(() => ({
         </span>
         <div>
           <p class="font-medium text-highlighted">{{ t('community.entity.loginTitle') }}</p>
-          <p class="mt-0.5 text-sm text-muted">{{ t('community.entity.loginDescription') }}</p>
+          <p class="mt-0.5 text-sm text-muted">{{ loginDescription }}</p>
         </div>
       </div>
       <div class="flex shrink-0 flex-wrap gap-2">
@@ -179,77 +192,58 @@ const guideNewLink = computed(() => ({
     </div>
 
     <template v-else>
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-default pb-3">
-        <div class="flex flex-wrap items-center gap-1" role="tablist">
-          <button
-            v-if="canBuild"
-            type="button"
-            role="tab"
-            :aria-selected="activeTab === 'builds'"
-            class="rounded-lg px-3 py-1.5 text-sm font-medium transition"
-            :class="
-              activeTab === 'builds'
-                ? 'bg-primary/15 text-primary'
-                : 'text-muted hover:bg-elevated hover:text-highlighted'
-            "
-            data-testid="entity-community-tab-builds"
-            @click="activeTab = 'builds'"
-          >
-            {{ t('community.entity.tabBuilds') }}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            :aria-selected="activeTab === 'guides'"
-            class="rounded-lg px-3 py-1.5 text-sm font-medium transition"
-            :class="
-              activeTab === 'guides'
-                ? 'bg-primary/15 text-primary'
-                : 'text-muted hover:bg-elevated hover:text-highlighted'
-            "
-            data-testid="entity-community-tab-guides"
-            @click="activeTab = 'guides'"
-          >
-            {{ t('community.entity.tabGuides') }}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            :aria-selected="activeTab === 'comments'"
-            class="rounded-lg px-3 py-1.5 text-sm font-medium transition"
-            :class="
-              activeTab === 'comments'
-                ? 'bg-primary/15 text-primary'
-                : 'text-muted hover:bg-elevated hover:text-highlighted'
-            "
-            data-testid="entity-community-tab-comments"
-            @click="activeTab = 'comments'"
-          >
-            {{ t('community.entity.tabComments') }}
-          </button>
-        </div>
-
-        <UButton
-          v-if="activeTab === 'builds' && canBuild"
-          :to="{ name: 'community-build-new', query: { target: targetId } }"
-          size="sm"
-          icon="i-lucide-plus"
-          data-testid="entity-community-new-build"
+      <div
+        v-if="canBuild"
+        class="flex flex-wrap items-center gap-1 border-b border-default pb-3"
+        role="tablist"
+      >
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="activeTab === 'builds'"
+          class="rounded-lg px-3 py-1.5 text-sm font-medium transition"
+          :class="
+            activeTab === 'builds'
+              ? 'bg-primary/15 text-primary'
+              : 'text-muted hover:bg-elevated hover:text-highlighted'
+          "
+          data-testid="entity-community-tab-builds"
+          @click="activeTab = 'builds'"
         >
-          {{ t('community.entity.newBuild') }}
-        </UButton>
-        <UButton
-          v-else-if="activeTab === 'guides'"
-          :to="guideNewLink"
-          size="sm"
-          icon="i-lucide-pen-line"
-          data-testid="entity-community-new-guide"
+          {{ t('community.entity.tabBuilds') }}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="inReviews"
+          class="rounded-lg px-3 py-1.5 text-sm font-medium transition"
+          :class="
+            inReviews
+              ? 'bg-primary/15 text-primary'
+              : 'text-muted hover:bg-elevated hover:text-highlighted'
+          "
+          data-testid="entity-community-tab-reviews"
+          @click="activeTab = 'guides'"
         >
-          {{ t('community.entity.newGuide') }}
-        </UButton>
+          {{ t('community.entity.tabReviews') }}
+        </button>
       </div>
 
       <div v-if="activeTab === 'builds' && canBuild" data-testid="entity-community-builds">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <p class="text-sm font-medium text-highlighted">
+            {{ t('community.entity.tabBuilds') }}
+          </p>
+          <UButton
+            :to="{ name: 'community-build-new', query: { target: targetId } }"
+            size="sm"
+            icon="i-lucide-plus"
+            data-testid="entity-community-new-build"
+          >
+            {{ t('community.entity.newBuild') }}
+          </UButton>
+        </div>
+
         <div v-if="buildsQuery.isPending.value" class="space-y-3">
           <div v-for="n in 2" :key="n" class="h-20 animate-pulse rounded-xl bg-elevated/60" />
         </div>
@@ -326,65 +320,110 @@ const guideNewLink = computed(() => ({
         />
       </div>
 
-      <div v-else-if="activeTab === 'guides'" data-testid="entity-community-guides">
-        <div v-if="guidesQuery.isPending.value" class="space-y-3">
-          <div v-for="n in 2" :key="n" class="h-20 animate-pulse rounded-xl bg-elevated/60" />
-        </div>
-        <div
-          v-else-if="guidesQuery.isError.value"
-          class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-error/30 bg-error/5 p-3"
-        >
-          <span class="text-sm text-muted">{{ t('community.loadError') }}</span>
+      <div v-else data-testid="entity-community-reviews">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-default pb-3">
+          <div class="flex flex-wrap items-center gap-1" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="activeTab === 'guides'"
+              class="rounded-lg px-3 py-1.5 text-sm font-medium transition"
+              :class="
+                activeTab === 'guides'
+                  ? 'bg-primary/15 text-primary'
+                  : 'text-muted hover:bg-elevated hover:text-highlighted'
+              "
+              data-testid="entity-community-tab-guides"
+              @click="activeTab = 'guides'"
+            >
+              {{ t('community.entity.tabGuides') }}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="activeTab === 'comments'"
+              class="rounded-lg px-3 py-1.5 text-sm font-medium transition"
+              :class="
+                activeTab === 'comments'
+                  ? 'bg-primary/15 text-primary'
+                  : 'text-muted hover:bg-elevated hover:text-highlighted'
+              "
+              data-testid="entity-community-tab-comments"
+              @click="activeTab = 'comments'"
+            >
+              {{ t('community.entity.tabComments') }}
+            </button>
+          </div>
+
           <UButton
-            size="xs"
-            variant="outline"
-            color="neutral"
-            @click="guidesQuery.refetch()"
+            v-if="activeTab === 'guides'"
+            :to="guideNewLink"
+            size="sm"
+            icon="i-lucide-pen-line"
+            data-testid="entity-community-new-guide"
           >
-            {{ t('common.retry') }}
+            {{ t('community.entity.newGuide') }}
           </UButton>
         </div>
-        <p
-          v-else-if="guideItems.length === 0"
-          class="rounded-xl border border-dashed border-default p-4 text-sm text-muted"
-          data-testid="entity-community-empty-guides"
-        >
-          {{ t('community.entity.emptyGuides') }}
-        </p>
-        <div v-else class="grid gap-3 md:grid-cols-2">
-          <RouterLink
-            v-for="guide in guideItems"
-            :key="guide.id"
-            :to="{ name: 'community-guide-detail', params: { id: guide.id } }"
-            class="group rounded-xl border border-default bg-default/60 p-3 transition hover:border-primary/50"
-            :data-testid="`entity-guide-card-${guide.id}`"
-          >
-            <p class="line-clamp-1 font-medium text-highlighted group-hover:text-primary">
-              {{ guide.title }}
-            </p>
-            <p class="mt-0.5 text-xs text-muted">
-              {{ t('community.card.by', { name: guide.author.name }) }} ·
-              {{ formatCommunityDate(guide.updatedAt, locale) }}
-            </p>
-            <p class="mt-2 line-clamp-2 whitespace-pre-line text-sm text-toned">
-              {{ guide.body }}
-            </p>
-          </RouterLink>
-        </div>
-        <DatabasePagination
-          v-if="guidesQuery.data.value"
-          class="mt-4"
-          :page="guidesQuery.data.value.page"
-          :total-pages="guidesQuery.data.value.totalPages"
-          @update:page="guidesPage = $event"
-        />
-      </div>
 
-      <CommunityComments
-        v-else
-        :target-kind="targetKind"
-        :target-id="targetId"
-      />
+        <div v-if="activeTab === 'guides'" class="mt-3" data-testid="entity-community-guides">
+          <div v-if="guidesQuery.isPending.value" class="space-y-3">
+            <div v-for="n in 2" :key="n" class="h-20 animate-pulse rounded-xl bg-elevated/60" />
+          </div>
+          <div
+            v-else-if="guidesQuery.isError.value"
+            class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-error/30 bg-error/5 p-3"
+          >
+            <span class="text-sm text-muted">{{ t('community.loadError') }}</span>
+            <UButton
+              size="xs"
+              variant="outline"
+              color="neutral"
+              @click="guidesQuery.refetch()"
+            >
+              {{ t('common.retry') }}
+            </UButton>
+          </div>
+          <p
+            v-else-if="guideItems.length === 0"
+            class="rounded-xl border border-dashed border-default p-4 text-sm text-muted"
+            data-testid="entity-community-empty-guides"
+          >
+            {{ t('community.entity.emptyGuides') }}
+          </p>
+          <div v-else class="grid gap-3 md:grid-cols-2">
+            <RouterLink
+              v-for="guide in guideItems"
+              :key="guide.id"
+              :to="{ name: 'community-guide-detail', params: { id: guide.id } }"
+              class="group rounded-xl border border-default bg-default/60 p-3 transition hover:border-primary/50"
+              :data-testid="`entity-guide-card-${guide.id}`"
+            >
+              <p class="line-clamp-1 font-medium text-highlighted group-hover:text-primary">
+                {{ guide.title }}
+              </p>
+              <p class="mt-0.5 text-xs text-muted">
+                {{ t('community.card.by', { name: guide.author.name }) }} ·
+                {{ formatCommunityDate(guide.updatedAt, locale) }}
+              </p>
+              <p class="mt-2 line-clamp-2 whitespace-pre-line text-sm text-toned">
+                {{ guide.body }}
+              </p>
+            </RouterLink>
+          </div>
+          <DatabasePagination
+            v-if="guidesQuery.data.value"
+            class="mt-4"
+            :page="guidesQuery.data.value.page"
+            :total-pages="guidesQuery.data.value.totalPages"
+            @update:page="guidesPage = $event"
+          />
+        </div>
+
+        <div v-else class="mt-3">
+          <CommunityComments :target-kind="targetKind" :target-id="targetId" />
+        </div>
+      </div>
     </template>
   </section>
 </template>

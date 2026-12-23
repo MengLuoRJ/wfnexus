@@ -23,6 +23,7 @@ export interface DropEntry {
   rarity: string
   chance: number
   source: string | null
+  relicEra: string | null
 }
 
 export interface ItemSummary {
@@ -65,6 +66,7 @@ export interface ItemRecipe {
     uniqueName: string
     name: string
     count: number
+    iconUrl: string | null
   }[]
 }
 

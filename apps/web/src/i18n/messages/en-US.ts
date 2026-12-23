@@ -791,7 +791,7 @@ export default {
       dropsCount: '{count} entries',
       dropsEmpty: 'No drop information',
       dropsHint:
-        'Sorted by drop chance from highest to lowest; location and source names are kept in English as shown in game.',
+        'Sorted by drop chance from highest to lowest; relic drops show their era icon.',
       sourceLabel: 'Source',
       statsTitle: 'Base stats',
       damageTitle: 'Damage types',
@@ -1824,13 +1824,19 @@ export default {
       emptyBody: 'Comment cannot be empty.',
     },
     entity: {
-      title: 'Community',
-      subtitle: 'Builds, guides and player comments.',
-      tabBuilds: 'Builds',
+      title: 'Reviews & Guides',
+      titleWithBuilds: 'Builds, Reviews & Guides',
+      subtitle: 'Read player guides and short reviews, or sign in to join the discussion.',
+      subtitleWithBuilds:
+        'Read player builds, guides and short reviews, or sign in to join the discussion.',
+      tabBuilds: 'Player builds',
+      tabReviews: 'Reviews & Guides',
       tabGuides: 'Guides',
-      tabComments: 'Comments',
+      tabComments: 'Reviews',
       loginTitle: 'Sign in to view community content',
-      loginDescription: 'Builds, guides and comments for this entry are visible to signed-in players only.',
+      loginDescription: 'Sign in to read player guides and short reviews and join the discussion.',
+      loginDescriptionWithBuilds:
+        'Sign in to read player builds, guides and short reviews and join the discussion.',
       login: 'Sign in',
       register: 'Create account',
       newBuild: 'New build',

@@ -15,11 +15,11 @@ import {
   fetchItemDetail,
   fetchResourceDetail,
   type CatalogEntityKind,
-  type DropEntry,
 } from '@/api/database'
 import { getHttpStatus } from '@/api/http'
 import { toWorldStateLang } from '@/api/worldstate'
 import CatalogImage from '@/components/CatalogImage.vue'
+import DamageTypeIcon from '@/components/DamageTypeIcon.vue'
 import EntityCommunityPanel from '@/components/EntityCommunityPanel.vue'
 import EntityDrops from '@/components/EntityDrops.vue'
 import { isSimulatableItem } from '@/lib/community'
@@ -137,19 +137,6 @@ useHead({
       : t('codexHub.detail.title'),
   ),
 })
-
-const drops = computed<DropEntry[]>(() => detail.value?.drops ?? [])
-const sourcePlaces = computed(() => {
-  const seen = new Set<string>()
-  const places: string[] = []
-  for (const drop of drops.value) {
-    if (!drop.place || seen.has(drop.place)) continue
-    seen.add(drop.place)
-    places.push(drop.place)
-  }
-  return places
-})
-const visibleSourcePlaces = computed(() => sourcePlaces.value.slice(0, 12))
 
 const backLink = computed(() =>
   board.value === 'arsenal'
@@ -390,32 +377,6 @@ function formatBuildTime(totalSeconds: number): string {
             <p v-else class="mt-2 text-sm text-muted">{{ t('codexHub.detail.noDescription') }}</p>
           </section>
 
-          <section v-if="sourcePlaces.length" data-testid="codex-entity-sources">
-            <div class="flex flex-wrap items-center gap-2">
-              <h2 class="text-sm font-semibold text-highlighted">
-                {{ t('codexHub.detail.sourcesTitle') }}
-              </h2>
-              <UBadge color="neutral" variant="soft" size="sm">
-                {{ t('codexHub.detail.sourcesCount', { count: sourcePlaces.length }) }}
-              </UBadge>
-            </div>
-            <div class="mt-2 flex flex-wrap gap-1.5">
-              <UBadge
-                v-for="place in visibleSourcePlaces"
-                :key="place"
-                color="neutral"
-                variant="soft"
-                size="sm"
-                :title="place"
-              >
-                {{ place }}
-              </UBadge>
-            </div>
-            <p v-if="sourcePlaces.length > visibleSourcePlaces.length" class="mt-1.5 text-xs text-muted">
-              {{ t('codexHub.detail.moreSources', { count: sourcePlaces.length - visibleSourcePlaces.length }) }}
-            </p>
-          </section>
-
           <template v-if="itemDetail">
             <section v-if="itemDetail.stats.length">
               <h2 class="text-sm font-semibold text-highlighted">
@@ -440,15 +401,17 @@ function formatBuildTime(totalSeconds: number): string {
                 {{ t('database.entity.damageTitle') }}
               </h2>
               <div class="mt-2 flex flex-wrap gap-1.5">
-                <UBadge
+                <span
                   v-for="entry in itemDetail.damage"
                   :key="entry.key"
-                  color="neutral"
-                  variant="soft"
-                  size="sm"
+                  class="inline-flex items-center gap-1.5 rounded-full border border-default bg-elevated/40 px-2.5 py-1 text-xs"
                 >
-                  {{ entry.label }} {{ entry.value }}
-                </UBadge>
+                  <DamageTypeIcon :damage-key="entry.key" :label="entry.label" />
+                  <span class="text-toned">{{ entry.label }}</span>
+                  <span class="font-mono font-medium tabular-nums text-highlighted">
+                    {{ entry.value }}
+                  </span>
+                </span>
               </div>
             </section>
 
@@ -503,68 +466,93 @@ function formatBuildTime(totalSeconds: number): string {
                 </li>
               </ul>
             </section>
+          </template>
+        </div>
+      </UCard>
 
-            <section v-if="itemDetail.recipe">
-              <h2 class="text-sm font-semibold text-highlighted">
-                {{ t('database.entity.recipeTitle') }}
-              </h2>
-              <div class="mt-2 flex flex-wrap items-center gap-2">
-                <UBadge
-                  v-if="itemDetail.recipe.credits !== null"
-                  color="neutral"
-                  variant="soft"
-                  size="sm"
-                >
+      <UCard v-if="itemDetail?.recipe">
+        <div class="space-y-4" data-testid="item-recipe-card">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold text-highlighted">
+              {{ t('database.entity.recipeTitle') }}
+            </h2>
+            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+              <span
+                v-if="itemDetail.recipe.credits !== null"
+                class="inline-flex items-center gap-1.5 rounded-full border border-default bg-elevated/40 px-2.5 py-1"
+              >
+                <img
+                  src="/codex/icons/credits.webp"
+                  alt=""
+                  aria-hidden="true"
+                  class="size-4 shrink-0 object-contain"
+                  data-testid="recipe-credits-icon"
+                />
+                <span class="text-toned">
                   {{ t('database.entity.credits', { count: formatNumber(itemDetail.recipe.credits) }) }}
-                </UBadge>
-                <UBadge
-                  v-if="itemDetail.recipe.buildTime !== null"
-                  color="neutral"
-                  variant="soft"
-                  size="sm"
-                >
+                </span>
+              </span>
+              <span
+                v-if="itemDetail.recipe.buildTime !== null"
+                class="inline-flex items-center gap-1.5 rounded-full border border-default bg-elevated/40 px-2.5 py-1 text-toned"
+              >
+                <UIcon name="i-lucide-clock" class="size-4 shrink-0 text-primary" data-testid="recipe-time-icon" />
+                <span>
                   {{
                     t('database.entity.buildTime', {
                       time: formatBuildTime(itemDetail.recipe.buildTime),
                     })
                   }}
-                </UBadge>
-              </div>
-              <ul v-if="itemDetail.recipe.items.length" class="mt-2 space-y-2" data-testid="item-recipe">
-                <li
-                  v-for="part in itemDetail.recipe.items"
-                  :key="part.uniqueName"
-                  class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg border border-default px-3 py-2 text-sm"
-                >
-                  <span class="min-w-0 flex-1 break-words text-toned">{{ part.name }}</span>
-                  <span class="shrink-0 font-mono text-xs tabular-nums text-highlighted">
-                    ×{{ part.count }}
-                  </span>
-                </li>
-              </ul>
-              <p v-else class="mt-2 text-sm text-muted">
-                {{ t('database.entity.recipeNoParts') }}
-              </p>
-            </section>
-          </template>
-
-          <EntityDrops :drops="detail.drops" />
-
-          <EntityCommunityPanel
-            v-if="itemDetail"
-            target-kind="item"
-            :target-id="itemDetail.id"
-            :target-name="itemDetail.name"
-            :can-build="isSimulatableItem(itemDetail)"
-          />
-          <EntityCommunityPanel
-            v-else-if="resourceDetail"
-            target-kind="resource"
-            :target-id="resourceDetail.id"
-            :target-name="resourceDetail.name"
-          />
+                </span>
+              </span>
+            </div>
+          </div>
+          <div
+            v-if="itemDetail.recipe.items.length"
+            class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3"
+            data-testid="item-recipe"
+          >
+            <div
+              v-for="part in itemDetail.recipe.items"
+              :key="part.uniqueName"
+              class="flex min-w-0 items-center gap-2.5 rounded-xl border border-default bg-default/40 px-3 py-2 text-sm"
+              data-testid="item-recipe-part"
+            >
+              <CatalogImage
+                :src="part.iconUrl"
+                :alt="part.name"
+                class="size-9 shrink-0"
+                icon="i-lucide-package"
+              />
+              <span class="min-w-0 flex-1 break-words text-toned">{{ part.name }}</span>
+              <span class="shrink-0 rounded-md bg-elevated px-1.5 py-0.5 font-mono text-xs tabular-nums text-highlighted">
+                ×{{ part.count }}
+              </span>
+            </div>
+          </div>
+          <p v-else class="text-sm text-muted">
+            {{ t('database.entity.recipeNoParts') }}
+          </p>
         </div>
       </UCard>
+
+      <UCard>
+        <EntityDrops :drops="detail.drops" />
+      </UCard>
+
+      <EntityCommunityPanel
+        v-if="itemDetail"
+        target-kind="item"
+        :target-id="itemDetail.id"
+        :target-name="itemDetail.name"
+        :can-build="isSimulatableItem(itemDetail)"
+      />
+      <EntityCommunityPanel
+        v-else-if="resourceDetail"
+        target-kind="resource"
+        :target-id="resourceDetail.id"
+        :target-name="resourceDetail.name"
+      />
     </template>
   </div>
 </template>

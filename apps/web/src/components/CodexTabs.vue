@@ -7,9 +7,13 @@ import {
   CODEX_COMPENDIUM_CATEGORY_KEYS,
 } from '@/lib/codex'
 
-defineProps<{
-  active: CodexCategory
-}>()
+const props = withDefaults(
+  defineProps<{
+    active: CodexCategory
+    counts?: Partial<Record<CodexCategory, number>>
+  }>(),
+  { counts: () => ({}) },
+)
 
 const { t } = useI18n()
 
@@ -18,6 +22,7 @@ const tabs = computed(() =>
     category,
     label: t(`codex.categories.${category}`),
     route: CODEX_CATEGORY_ROUTES[category],
+    count: props.counts[category],
     testId: `codex-tab-${category}`,
   })),
 )
@@ -25,7 +30,7 @@ const tabs = computed(() =>
 
 <template>
   <nav
-    class="flex items-center gap-1 overflow-x-auto border-b border-default"
+    class="flex flex-wrap items-center gap-1.5"
     role="tablist"
     :aria-label="t('codex.tabsLabel')"
     data-testid="codex-tabs"
@@ -36,15 +41,17 @@ const tabs = computed(() =>
       :to="{ name: tab.route }"
       role="tab"
       :aria-selected="active === tab.category"
+      :aria-current="active === tab.category ? 'page' : undefined"
       :data-testid="tab.testId"
-      class="-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors"
+      class="inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition-colors"
       :class="
         active === tab.category
-          ? 'border-primary text-highlighted'
-          : 'border-transparent text-muted hover:text-highlighted'
+          ? 'border-primary bg-primary/15 text-primary'
+          : 'border-default bg-elevated/30 text-muted hover:border-primary/40 hover:text-highlighted'
       "
     >
-      {{ tab.label }}
+      <span>{{ tab.label }}</span>
+      <span v-if="tab.count !== undefined" class="tabular-nums opacity-70">{{ tab.count }}</span>
     </RouterLink>
   </nav>
 </template>

@@ -124,7 +124,7 @@ const router = createRouter({
     {
       path: '/codex/compendium',
       name: 'codex-compendium',
-      component: () => import('@/views/CodexCompendiumView.vue'),
+      redirect: { name: 'codex-enemies' },
     },
     {
       path: '/codex/compendium/enemies',

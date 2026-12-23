@@ -81,8 +81,8 @@ function submit(action: 'increment' | 'saveScans' | 'toggleUnlock' | 'clear') {
   mutation.mutate(action)
 }
 
-function onScanInput(event: Event) {
-  const raw = (event.target as HTMLInputElement).value
+function onScanValueChange(value: string | number | null) {
+  const raw = value === null || value === undefined ? '' : String(value)
   const parsed = raw === '' ? 0 : Number(raw)
   scanDraft.value = clampScannedCount(parsed)
 }
@@ -138,30 +138,21 @@ const statusLabel = computed(() => {
           <label for="codex-scan-count" class="mb-1 block text-xs font-medium text-muted">
             {{ t('codex.progress.scansLabel') }}
           </label>
-          <input
+          <UInput
             id="codex-scan-count"
-            :value="scanDraft"
+            :model-value="scanDraft"
             type="number"
-            min="0"
+            size="sm"
+            class="w-24"
+            :min="0"
             :max="MAX_SCANNED_COUNT"
             step="1"
             inputmode="numeric"
-            class="w-24 rounded-md border border-default bg-default px-2.5 py-2 text-sm tabular-nums text-highlighted outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
             :aria-label="t('codex.progress.scansLabel')"
             data-testid="codex-scan-input"
-            @input="onScanInput"
+            @update:model-value="onScanValueChange"
           />
         </div>
-        <UButton
-          size="sm"
-          variant="soft"
-          icon="i-lucide-plus"
-          :disabled="pending || savedCount >= MAX_SCANNED_COUNT"
-          data-testid="codex-scan-add"
-          @click="submit('increment')"
-        >
-          {{ t('codex.progress.scanPlusOne') }}
-        </UButton>
         <UButton
           size="sm"
           variant="outline"
@@ -171,6 +162,16 @@ const statusLabel = computed(() => {
           @click="submit('saveScans')"
         >
           {{ t('codex.progress.saveScans') }}
+        </UButton>
+        <UButton
+          size="sm"
+          variant="soft"
+          icon="i-lucide-plus"
+          :disabled="pending || savedCount >= MAX_SCANNED_COUNT"
+          data-testid="codex-scan-add"
+          @click="submit('increment')"
+        >
+          {{ t('codex.progress.scanPlusOne') }}
         </UButton>
         <UButton
           size="sm"

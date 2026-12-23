@@ -1229,6 +1229,7 @@ export default {
   codex: {
     badgeRealm: 'Global',
     tabsLabel: 'Codex categories',
+    categoryLabel: 'Category',
     categories: {
       enemies: 'Enemies',
       fish: 'Fish',

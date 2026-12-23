@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n'
 import { sessionQueryOptions } from '@/api/auth'
 import {
   codexProgressQueryKey,
+  fetchCodexCategories,
   fetchCodexEntries,
   fetchCodexEntryDetail,
   fetchCodexProgress,
@@ -17,6 +18,7 @@ import { getHttpStatus } from '@/api/http'
 import { toWorldStateLang } from '@/api/worldstate'
 import CatalogImage from '@/components/CatalogImage.vue'
 import CodexDrops from '@/components/CodexDrops.vue'
+import CodexPillFilter from '@/components/CodexPillFilter.vue'
 import DamageTypeIcon from '@/components/DamageTypeIcon.vue'
 import EntityCommunityPanel from '@/components/EntityCommunityPanel.vue'
 import CodexProgressPanel from '@/components/CodexProgressPanel.vue'
@@ -78,11 +80,6 @@ function setFilter(field: 'faction' | 'group', value: string | null) {
     page: undefined,
     entry: undefined,
   })
-}
-
-function onFilterSelect(field: 'faction' | 'group', value: unknown) {
-  if (typeof value !== 'string') return
-  setFilter(field, value === 'all' ? null : value)
 }
 
 function setPage(next: number) {
@@ -210,22 +207,37 @@ function closeEntry() {
   updateQuery({ entry: undefined })
 }
 
+const { data: categoriesData } = useQuery({
+  queryKey: computed(() => ['codex', 'categories', apiLang.value]),
+  queryFn: () => fetchCodexCategories(apiLang.value),
+  staleTime: 5 * 60_000,
+  retry: 1,
+})
+
+const categoryCounts = computed<Partial<Record<CodexCategory, number>>>(() => {
+  const counts: Partial<Record<CodexCategory, number>> = {}
+  for (const entry of categoriesData.value?.categories ?? []) {
+    counts[entry.key as CodexCategory] = entry.count
+  }
+  return counts
+})
+
 const factionOptions = computed(() => data.value?.facets.factions ?? [])
 const groupOptions = computed(() => data.value?.facets.groups ?? [])
-const factionFilterItems = computed(() => [
-  { value: 'all', label: t('codex.allFactions') },
-  ...factionOptions.value.map((option) => ({
-    value: option.key,
-    label: `${option.name} (${option.count})`,
+const factionPillOptions = computed(() =>
+  factionOptions.value.map((option) => ({
+    key: option.key,
+    label: option.name,
+    count: option.count,
   })),
-])
-const groupFilterItems = computed(() => [
-  { value: 'all', label: t('codex.allGroups') },
-  ...groupOptions.value.map((option) => ({
-    value: option.key,
-    label: `${option.name} (${option.count})`,
+)
+const groupPillOptions = computed(() =>
+  groupOptions.value.map((option) => ({
+    key: option.key,
+    label: option.name,
+    count: option.count,
   })),
-])
+)
 
 function progressLabel(progress: CodexProgress, scansRequired: number | null): string {
   if (progress.unlocked) return t('codex.progress.unlockedBadge')
@@ -257,12 +269,54 @@ function progressLabel(progress: CodexProgress, scansRequired: number | null): s
 
     <CodexSectionTabs :active="activeSection" />
 
-    <CodexTabs v-if="category !== 'quests'" :active="category" />
-
     <UCard>
-      <div class="space-y-2">
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <div class="min-w-0 flex-1">
+      <div class="space-y-3">
+        <div
+          v-if="category !== 'quests'"
+          class="flex flex-col gap-1.5 sm:flex-row sm:items-center"
+        >
+          <span class="w-20 shrink-0 text-xs font-medium text-muted">
+            {{ t('codex.categoryLabel') }}
+          </span>
+          <CodexTabs :active="category" :counts="categoryCounts" />
+        </div>
+
+        <div
+          v-if="factionPillOptions.length > 0"
+          class="flex flex-col gap-1.5 sm:flex-row sm:items-start"
+        >
+          <span class="w-20 shrink-0 pt-1 text-xs font-medium text-muted">
+            {{ t('codex.filterFaction') }}
+          </span>
+          <CodexPillFilter
+            :model-value="selectedFaction"
+            :options="factionPillOptions"
+            :all-label="t('codex.allFactions')"
+            :label="t('codex.filterFaction')"
+            test-id-prefix="codex-faction-filter"
+            @update:model-value="(value) => setFilter('faction', value)"
+          />
+        </div>
+
+        <div
+          v-if="groupPillOptions.length > 0"
+          class="flex flex-col gap-1.5 sm:flex-row sm:items-start"
+        >
+          <span class="w-20 shrink-0 pt-1 text-xs font-medium text-muted">
+            {{ t('codex.filterGroup') }}
+          </span>
+          <CodexPillFilter
+            :model-value="selectedGroup"
+            :options="groupPillOptions"
+            :all-label="t('codex.allGroups')"
+            :label="t('codex.filterGroup')"
+            test-id-prefix="codex-group-filter"
+            @update:model-value="(value) => setFilter('group', value)"
+          />
+        </div>
+
+        <div class="space-y-2 border-t border-default/60 pt-3">
+          <div class="w-full sm:max-w-md">
             <label for="codex-search" class="mb-1 block text-xs font-medium text-muted">
               {{ t('codex.searchLabel') }}
             </label>
@@ -278,43 +332,8 @@ function progressLabel(progress: CodexProgress, scansRequired: number | null): s
               data-testid="codex-search"
             />
           </div>
-
-          <div v-if="factionOptions.length > 0" class="w-full sm:w-48">
-            <label for="codex-faction-filter" class="mb-1 block text-xs font-medium text-muted">
-              {{ t('codex.filterFaction') }}
-            </label>
-            <USelect
-              id="codex-faction-filter"
-              :model-value="selectedFaction ?? 'all'"
-              :items="factionFilterItems"
-              value-key="value"
-              label-key="label"
-              size="md"
-              :aria-label="t('codex.filterFaction')"
-              class="w-full"
-              data-testid="codex-faction-filter"
-              @update:model-value="(value) => onFilterSelect('faction', value)"
-            />
-          </div>
-          <div v-if="groupOptions.length > 0" class="w-full sm:w-48">
-            <label for="codex-group-filter" class="mb-1 block text-xs font-medium text-muted">
-              {{ t('codex.filterGroup') }}
-            </label>
-            <USelect
-              id="codex-group-filter"
-              :model-value="selectedGroup ?? 'all'"
-              :items="groupFilterItems"
-              value-key="value"
-              label-key="label"
-              size="md"
-              :aria-label="t('codex.filterGroup')"
-              class="w-full"
-              data-testid="codex-group-filter"
-              @update:model-value="(value) => onFilterSelect('group', value)"
-            />
-          </div>
+          <p class="text-xs text-muted">{{ t('codex.searchHint') }}</p>
         </div>
-        <p class="text-xs text-muted">{{ t('codex.searchHint') }}</p>
       </div>
     </UCard>
 

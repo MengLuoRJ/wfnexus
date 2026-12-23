@@ -1203,6 +1203,7 @@ export default {
   codex: {
     badgeRealm: '国际服',
     tabsLabel: '资料库分类',
+    categoryLabel: '分类',
     categories: {
       enemies: '敌人',
       fish: '鱼类',

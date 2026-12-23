@@ -17,7 +17,7 @@ interface ModCardData {
 const props = withDefaults(
   defineProps<{
     mod: ModCardData
-    size?: 'sm' | 'md' | 'lg'
+    size?: 'xs' | 'sm' | 'md' | 'lg'
     effectText?: string | null
   }>(),
   { size: 'md', effectText: null },
@@ -175,24 +175,57 @@ const rankDots = computed(() => {
 })
 
 const widthClass = computed(() => {
+  if (props.size === 'xs') return 'w-14'
   if (props.size === 'sm') return 'w-[6.4rem]'
   if (props.size === 'lg') return 'w-56 sm:w-64'
   return 'w-40'
 })
 
 const titleClass = computed(() =>
-  props.size === 'sm' ? 'text-[8.5px] leading-3' : props.size === 'lg' ? 'text-[13px] leading-4' : 'text-[10px] leading-3.5',
+  props.size === 'xs'
+    ? 'text-[6.5px] leading-[8px]'
+    : props.size === 'sm'
+      ? 'text-[8.5px] leading-3'
+      : props.size === 'lg'
+        ? 'text-[13px] leading-4'
+        : 'text-[10px] leading-3.5',
 )
 
 const metaClass = computed(() =>
-  props.size === 'sm' ? 'text-[7px]' : props.size === 'lg' ? 'text-[10px]' : 'text-[8px]',
+  props.size === 'xs'
+    ? 'text-[5.5px]'
+    : props.size === 'sm'
+      ? 'text-[7px]'
+      : props.size === 'lg'
+        ? 'text-[10px]'
+        : 'text-[8px]',
 )
 
 const costClass = computed(() =>
-  props.size === 'sm' ? 'text-[8px]' : props.size === 'lg' ? 'text-xs' : 'text-[9px]',
+  props.size === 'xs'
+    ? 'text-[6.5px]'
+    : props.size === 'sm'
+      ? 'text-[8px]'
+      : props.size === 'lg'
+        ? 'text-xs'
+        : 'text-[9px]',
 )
 
-const showEffect = computed(() => props.size !== 'sm' && Boolean(props.effectText))
+const frameClass = computed(() => (props.size === 'xs' ? 'rounded-[7px] p-[3px]' : 'rounded-[11px] p-[4.5px]'))
+const innerRadiusClass = computed(() => (props.size === 'xs' ? 'rounded-[4px]' : 'rounded-[6px]'))
+const panelClass = computed(() =>
+  props.size === 'xs' ? 'px-0.5 pt-1 pb-1.5' : 'px-1.5 pt-1.5 pb-2',
+)
+const titlePaddingClass = computed(() => (props.size === 'xs' ? 'px-0.5' : ''))
+const compatibilityClass = computed(() =>
+  props.size === 'xs'
+    ? 'mt-0.5 px-1.5 py-0'
+    : 'mx-auto mt-1.5 inline-flex max-w-[94%] items-center justify-center px-3 py-[1px]',
+)
+const rankDotsClass = computed(() => (props.size === 'xs' ? 'mt-1 gap-[2.5px]' : 'mt-2 gap-[4px]'))
+const rankDotSizeClass = computed(() => (props.size === 'xs' ? 'size-[2.5px]' : 'size-[4.5px]'))
+
+const showEffect = computed(() => props.size !== 'xs' && props.size !== 'sm' && Boolean(props.effectText))
 </script>
 
 <template>
@@ -203,24 +236,28 @@ const showEffect = computed(() => props.size !== 'sm' && Boolean(props.effectTex
     data-testid="mod-card-visual"
   >
     <div
-      class="relative rounded-[11px] p-[4.5px]"
+      class="relative"
+      :class="frameClass"
       :style="{
         background: theme.frame,
         boxShadow: `0 8px 20px -10px ${theme.glow}, 0 2px 6px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.28)`,
       }"
     >
       <div
-        class="pointer-events-none absolute -top-[4px] left-1/2 z-10 flex -translate-x-1/2 items-center gap-[3px]"
+        class="pointer-events-none absolute left-1/2 z-10 flex -translate-x-1/2 items-center"
+        :class="size === 'xs' ? '-top-[3px] gap-[2px]' : '-top-[4px] gap-[3px]'"
       >
         <template v-if="themeKey === 'Galvanized'">
           <span
-            class="size-[7px] rounded-full bg-cyan-200"
+            class="rounded-full bg-cyan-200"
+            :class="size === 'xs' ? 'size-[5px]' : 'size-[7px]'"
             style="box-shadow: 0 0 6px rgba(125, 211, 252, 0.95)"
           />
         </template>
         <template v-else-if="themeKey === 'Aura'">
           <span
-            class="flex size-[14px] items-center justify-center rounded-full text-[8px] font-bold"
+            class="flex items-center justify-center rounded-full font-bold"
+            :class="size === 'xs' ? 'size-[9px] text-[6px]' : 'size-[14px] text-[8px]'"
             :style="{
               backgroundColor: '#1a1408',
               color: theme.accent,
@@ -232,14 +269,16 @@ const showEffect = computed(() => props.size !== 'sm' && Boolean(props.effectTex
           <span
             v-for="index in ornamentCount"
             :key="index"
-            class="size-[4px] rotate-45"
+            class="rotate-45"
+            :class="size === 'xs' ? 'size-[2.5px]' : 'size-[4px]'"
             :style="{ backgroundColor: theme.accent, boxShadow: `0 0 4px ${theme.glow}` }"
           />
         </template>
       </div>
 
       <div
-        class="relative overflow-hidden rounded-[6px] border bg-[#0b0f15]"
+        class="relative overflow-hidden border bg-[#0b0f15]"
+        :class="innerRadiusClass"
         :style="{ borderColor: theme.edge }"
       >
         <div class="relative aspect-square overflow-hidden">
@@ -262,14 +301,14 @@ const showEffect = computed(() => props.size !== 'sm' && Boolean(props.effectTex
 
           <div
             v-if="costValue !== null"
-            class="absolute top-[3px] right-[3px] flex items-center gap-[3px] px-1.5 py-[1px] font-mono font-bold tabular-nums"
-            :class="costClass"
+            class="absolute flex items-center font-mono font-bold tabular-nums"
+            :class="[costClass, size === 'xs' ? 'top-[1.5px] right-[1.5px] gap-[1px] px-1 py-0' : 'top-[3px] right-[3px] gap-[3px] px-1.5 py-[1px]']"
             :style="{
               color: theme.title,
               background: 'rgba(8, 12, 18, 0.86)',
               clipPath: 'polygon(0 0, 100% 0, 100% 68%, 82% 100%, 0 100%, 0 26%)',
               boxShadow: `inset 0 0 0 1px ${theme.accent}99, 0 2px 5px rgba(0,0,0,0.5)`,
-              paddingRight: '10px',
+              paddingRight: size === 'xs' ? '6px' : '10px',
             }"
           >
             <span>{{ costValue }}</span>
@@ -278,7 +317,8 @@ const showEffect = computed(() => props.size !== 'sm' && Boolean(props.effectTex
         </div>
 
         <div
-          class="relative px-1.5 pt-1.5 pb-2 text-center"
+          class="relative text-center"
+          :class="panelClass"
           :style="{
             background: `repeating-linear-gradient(120deg, rgba(255,255,255,0.025) 0 2px, transparent 2px 5px), ${theme.panel}`,
             borderTop: `1px solid ${theme.accent}55`,
@@ -286,7 +326,7 @@ const showEffect = computed(() => props.size !== 'sm' && Boolean(props.effectTex
         >
           <div
             class="truncate font-semibold tracking-wide"
-            :class="titleClass"
+            :class="[titleClass, titlePaddingClass]"
             :style="{ color: theme.title, textShadow: '0 1px 2px rgba(0,0,0,0.85)' }"
             :title="mod.name"
           >
@@ -303,12 +343,12 @@ const showEffect = computed(() => props.size !== 'sm' && Boolean(props.effectTex
 
           <div
             v-if="compatibility"
-            class="mx-auto mt-1.5 inline-flex max-w-[94%] items-center justify-center px-3 py-[1px] font-bold uppercase tracking-wider"
-            :class="metaClass"
+            class="inline-flex max-w-[96%] items-center justify-center font-bold uppercase tracking-wider"
+            :class="[metaClass, compatibilityClass]"
             :style="{
               color: theme.title,
               background: 'rgba(6, 10, 15, 0.9)',
-              clipPath: 'polygon(7% 0, 93% 0, 100% 50%, 93% 100%, 7% 100%, 0 50%)',
+              clipPath: size === 'xs' ? 'polygon(4% 0, 96% 0, 100% 50%, 96% 100%, 4% 100%, 0 50%)' : 'polygon(7% 0, 93% 0, 100% 50%, 93% 100%, 7% 100%, 0 50%)',
               boxShadow: `inset 0 0 0 1px ${theme.accent}88`,
             }"
           >
@@ -317,7 +357,8 @@ const showEffect = computed(() => props.size !== 'sm' && Boolean(props.effectTex
 
           <div
             v-if="rankDots > 0"
-            class="relative mt-2 flex items-center justify-center gap-[4px] py-[1px]"
+            class="relative flex items-center justify-center py-[1px]"
+            :class="rankDotsClass"
           >
             <span
               class="absolute top-1/2 left-[16%] right-[16%] h-px -translate-y-1/2"
@@ -326,7 +367,8 @@ const showEffect = computed(() => props.size !== 'sm' && Boolean(props.effectTex
             <span
               v-for="index in rankDots"
               :key="index"
-              class="relative size-[4.5px] rounded-full bg-cyan-300"
+              class="relative rounded-full bg-cyan-300"
+              :class="rankDotSizeClass"
               style="box-shadow: 0 0 5px rgba(103, 232, 249, 0.95)"
             />
           </div>
@@ -334,7 +376,8 @@ const showEffect = computed(() => props.size !== 'sm' && Boolean(props.effectTex
       </div>
 
       <div
-        class="pointer-events-none absolute inset-x-[14%] -bottom-[2px] h-[3px] rounded-b-[4px]"
+        class="pointer-events-none absolute inset-x-[14%] -bottom-[2px] rounded-b-[4px]"
+        :class="size === 'xs' ? 'h-[2px]' : 'h-[3px]'"
         :style="{ background: theme.frame, opacity: 0.9 }"
       />
     </div>

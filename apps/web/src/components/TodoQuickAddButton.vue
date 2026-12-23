@@ -55,34 +55,77 @@ const completed = computed(() => {
   if (!current || !props.task) return false
   return isCycleCompleted(current.completed, current.cycleKey, props.task.cycleKey)
 })
+const recurring = computed(() => entry.value?.recurring ?? true)
 
-async function handleToggle() {
+async function syncSystemTodo(task: SystemTask, nextCompleted: boolean) {
+  if (user.value) {
+    const input: SystemTodoInput = {
+      ...taskToSystemTodoInput(task, nextCompleted, recurring.value),
+      realm: 'global',
+    }
+    await upsertSystemTodo(input)
+    await queryClient.invalidateQueries({ queryKey: ['todos'] })
+    return
+  }
+  guest.replace(
+    upsertGuestSystemTodo(
+      guest.state.value,
+      taskToSystemTodoInput(task, nextCompleted, recurring.value),
+    ),
+  )
+}
+
+async function handleAdd() {
   const task = props.task
-  if (!task || pending.value) return
+  if (!task || pending.value || added.value) return
   pending.value = true
   try {
-    if (added.value) {
-      if (user.value) {
-        const current = entry.value
-        if (current && 'id' in current) {
-          await deleteTodo(current.id)
-        }
-        await queryClient.invalidateQueries({ queryKey: ['todos'] })
-      } else {
-        guest.replace(deleteGuestSystemTodo(guest.state.value, task.sourceKey))
-      }
-      return
-    }
-    if (user.value) {
-      const input: SystemTodoInput = { ...taskToSystemTodoInput(task, false), realm: 'global' }
-      await upsertSystemTodo(input)
-      await queryClient.invalidateQueries({ queryKey: ['todos'] })
-      return
-    }
-    guest.replace(upsertGuestSystemTodo(guest.state.value, taskToSystemTodoInput(task, false)))
+    await syncSystemTodo(task, false)
   } catch {
     toast.add({
-      title: added.value ? t('todos.quickRemoveFailed') : t('todos.quickAddFailed'),
+      title: t('todos.quickAddFailed'),
+      color: 'error',
+      icon: 'i-lucide-circle-alert',
+    })
+  } finally {
+    pending.value = false
+  }
+}
+
+async function handleSetCompleted(next: boolean) {
+  const task = props.task
+  if (!task || pending.value || !added.value) return
+  pending.value = true
+  try {
+    await syncSystemTodo(task, next)
+  } catch {
+    toast.add({
+      title: t('todos.quickUpdateFailed'),
+      color: 'error',
+      icon: 'i-lucide-circle-alert',
+    })
+  } finally {
+    pending.value = false
+  }
+}
+
+async function handleRemove() {
+  const task = props.task
+  if (!task || pending.value || !added.value) return
+  pending.value = true
+  try {
+    if (user.value) {
+      const current = entry.value
+      if (current && 'id' in current) {
+        await deleteTodo(current.id)
+      }
+      await queryClient.invalidateQueries({ queryKey: ['todos'] })
+    } else {
+      guest.replace(deleteGuestSystemTodo(guest.state.value, task.sourceKey))
+    }
+  } catch {
+    toast.add({
+      title: t('todos.quickRemoveFailed'),
       color: 'error',
       icon: 'i-lucide-circle-alert',
     })
@@ -93,17 +136,47 @@ async function handleToggle() {
 </script>
 
 <template>
-  <UButton
-    v-if="task"
-    size="xs"
-    :variant="added ? 'soft' : 'outline'"
-    :color="added ? 'primary' : 'neutral'"
-    :icon="added ? (completed ? 'i-lucide-circle-check' : 'i-lucide-minus') : 'i-lucide-plus'"
-    :loading="pending || waitingForServer"
-    :disabled="waitingForServer || pending"
-    :data-testid="`todo-quick-add-${task.sourceKey}`"
-    @click="handleToggle"
-  >
-    {{ added ? (label ?? t('todos.quickRemove')) : (label ?? t('todos.quickAdd')) }}
-  </UButton>
+  <div v-if="task" class="inline-flex flex-wrap items-center gap-1">
+    <UButton
+      v-if="!added"
+      size="xs"
+      variant="outline"
+      color="neutral"
+      icon="i-lucide-plus"
+      :loading="pending || waitingForServer"
+      :disabled="waitingForServer || pending"
+      :title="t('todos.quickRecurringHint')"
+      :data-testid="`todo-quick-add-${task.sourceKey}`"
+      @click="handleAdd"
+    >
+      {{ label ?? t('todos.quickAdd') }}
+    </UButton>
+    <template v-else>
+      <UButton
+        size="xs"
+        variant="soft"
+        :color="completed ? 'success' : 'primary'"
+        :icon="completed ? 'i-lucide-circle-check' : 'i-lucide-check'"
+        :loading="pending || waitingForServer"
+        :disabled="waitingForServer || pending"
+        :title="completed ? t('todos.quickUndoComplete') : t('todos.quickCompleteHint')"
+        :data-testid="`todo-quick-add-${task.sourceKey}`"
+        @click="handleSetCompleted(!completed)"
+      >
+        {{ completed ? (label ?? t('todos.quickCompleted')) : (label ?? t('todos.quickComplete')) }}
+      </UButton>
+      <UButton
+        size="xs"
+        variant="ghost"
+        color="error"
+        icon="i-lucide-x"
+        :loading="pending || waitingForServer"
+        :disabled="waitingForServer || pending"
+        :title="t('todos.quickRemove')"
+        :aria-label="t('todos.quickRemove')"
+        :data-testid="`todo-quick-remove-${task.sourceKey}`"
+        @click="handleRemove"
+      />
+    </template>
+  </div>
 </template>

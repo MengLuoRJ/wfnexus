@@ -8,12 +8,11 @@ defineProps<{
 }>()
 
 const { t } = useI18n()
+const DUCAT_ICON = '/worldstate/rewards/ducat.png'
+const CREDITS_ICON = '/worldstate/rewards/credits.png'
 
-function priceText(item: VoidTraderItem): string {
-  const parts: string[] = []
-  if (item.ducats > 0) parts.push(t('worldstate.shops.ducats', { value: item.ducats }))
-  if (item.credits > 0) parts.push(t('worldstate.shops.credits', { value: item.credits }))
-  return parts.join(' + ')
+function formatNumber(value: number): string {
+  return value.toLocaleString()
 }
 </script>
 
@@ -30,8 +29,16 @@ function priceText(item: VoidTraderItem): string {
           <WorldStateItemIcon :src="item.iconUrl" :alt="item.name" />
           <span class="min-w-0 truncate text-highlighted" :title="item.name">{{ item.name }}</span>
         </span>
-        <span v-if="priceText(item)" class="shrink-0 text-xs tabular-nums text-muted">
-          {{ priceText(item) }}
+        <span v-if="item.ducats > 0 || item.credits > 0" class="flex shrink-0 flex-wrap items-center justify-end gap-1 text-xs tabular-nums text-muted">
+          <span v-if="item.ducats > 0" class="inline-flex items-center gap-1">
+            <img :src="DUCAT_ICON" alt="" class="size-4 object-contain" />
+            <span>{{ t('worldstate.shops.ducats', { value: formatNumber(item.ducats) }) }}</span>
+          </span>
+          <span v-if="item.ducats > 0 && item.credits > 0" class="text-muted">+</span>
+          <span v-if="item.credits > 0" class="inline-flex items-center gap-1">
+            <img :src="CREDITS_ICON" alt="" class="size-4 object-contain" />
+            <span>{{ t('worldstate.shops.credits', { value: formatNumber(item.credits) }) }}</span>
+          </span>
         </span>
       </li>
     </ul>

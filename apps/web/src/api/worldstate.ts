@@ -73,11 +73,37 @@ export interface SortieMission {
   modifierDescription?: string
 }
 
+export interface RewardModMeta {
+  nameEn: string
+  nameZh: string
+  imageUrl: string | null
+  rarityKey: string | null
+  polarity: string | null
+  baseDrain: number | null
+  fusionLimit: number | null
+  compatName: string | null
+  typeName: string | null
+}
+
 export interface DropReward {
   name: string
   rarity: string
   chance: number
   iconUrl?: string | null
+  mod?: RewardModMeta | null
+}
+
+export interface ArbitrationExchangeItem {
+  id: string
+  name: string
+  kind: 'mod' | 'item'
+  imageUrl: string | null
+  mod: RewardModMeta | null
+  cost: number
+}
+
+export interface ArbitrationExchange {
+  items: ArbitrationExchangeItem[]
 }
 
 export interface ArchonShard {
@@ -188,6 +214,9 @@ export interface RotatingShop {
   expiry: string
   rotationDays: number
   batch: 'A' | 'B' | null
+  currencyKey?: 'corruptedHolokey' | 'liveHeartcell'
+  unitPrice?: number
+  currencyIconUrl?: string | null
   weapons: ShopWeapon[]
 }
 
@@ -229,6 +258,7 @@ export interface SteelPathReward {
   name: string
   cost: number
   iconUrl?: string | null
+  mod?: RewardModMeta | null
 }
 
 export interface IncursionNode {
@@ -434,6 +464,7 @@ export interface WorldStateDto {
   syndicates: SyndicateMission[]
   arbitration: Arbitration | null
   arbitrationSchedule: ArbitrationScheduleEntry[]
+  arbitrationExchange?: ArbitrationExchange
   bounties: BountyGroup[]
   voidTrader: VoidTrader | null
   vaultTrader: VoidTrader | null

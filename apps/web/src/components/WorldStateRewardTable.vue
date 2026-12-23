@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { DropReward } from '@/api/worldstate'
+import ModCard from '@/components/ModCard.vue'
 import WorldStateItemIcon from '@/components/WorldStateItemIcon.vue'
 
 const props = defineProps<{
@@ -57,7 +58,12 @@ const rows = computed(() =>
       class="grid grid-cols-[minmax(0,1fr)_5.5rem_4rem] items-center gap-x-3 border-t border-default px-3 py-2 text-sm"
     >
       <div class="flex min-w-0 items-center gap-2.5">
-        <WorldStateItemIcon :src="reward.iconUrl" :alt="reward.name" />
+        <ModCard
+          v-if="reward.mod"
+          size="xs"
+          :mod="{ ...reward.mod, name: reward.name }"
+        />
+        <WorldStateItemIcon v-else :src="reward.iconUrl" :alt="reward.name" />
         <span class="min-w-0 truncate text-highlighted" :title="reward.name">{{ reward.name }}</span>
       </div>
       <div class="flex justify-center">

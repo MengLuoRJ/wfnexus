@@ -28,6 +28,8 @@ import { buildSystemTasks, type SystemTask } from '@/lib/todos'
 import { clampPercent, computeClockOffset, formatDuration, remainingMs } from '@/lib/worldstate'
 import { usePreferencesStore } from '@/stores/preferences'
 
+const SHOW_STALE_NOTICE = false
+
 const BOUNTY_HUB_ORDER: BountyHubId[] = [
   'cetus',
   'solaris',
@@ -126,64 +128,16 @@ const { data, isPending, isError, isFetching, refetch, dataUpdatedAt } = useQuer
 
 const tick = ref(Date.now())
 const workspaceRef = ref<HTMLElement | null>(null)
-const isDocked = ref(false)
-let dockThreshold = 0
 let timer: number | undefined
-
-const DESKTOP_HEADER_OFFSET = 64
-
-function updateDockState(): void {
-  if (typeof window === 'undefined') return
-  if (window.innerWidth < 1024) {
-    isDocked.value = false
-    dockThreshold = 0
-    return
-  }
-  const workspace = workspaceRef.value
-  if (!workspace) return
-  if (!isDocked.value) {
-    const rect = workspace.getBoundingClientRect()
-    if (rect.top <= DESKTOP_HEADER_OFFSET) {
-      dockThreshold = Math.max(0, rect.top + window.scrollY - DESKTOP_HEADER_OFFSET)
-      isDocked.value = true
-    }
-    return
-  }
-  if (window.scrollY <= dockThreshold) {
-    isDocked.value = false
-  }
-}
-
-function handleWindowScroll(): void {
-  updateDockState()
-}
-
-function handleWindowResize(): void {
-  updateDockState()
-}
 
 onMounted(() => {
   timer = window.setInterval(() => {
     tick.value = Date.now()
   }, 1000)
-  window.addEventListener('scroll', handleWindowScroll, { passive: true })
-  window.addEventListener('resize', handleWindowResize)
 })
 
 onBeforeUnmount(() => {
   if (timer !== undefined) window.clearInterval(timer)
-  window.removeEventListener('scroll', handleWindowScroll)
-  window.removeEventListener('resize', handleWindowResize)
-})
-
-watch(data, async (value) => {
-  if (!value) {
-    isDocked.value = false
-    dockThreshold = 0
-    return
-  }
-  await nextTick()
-  updateDockState()
 })
 
 const clockOffset = computed(() => {
@@ -273,6 +227,33 @@ function cycleStateLabel(state: string): string {
 
 function cycleImage(key: CycleKey): string {
   return `/worldstate/cycles/${key}.jpg`
+}
+
+const CYCLE_ACCENTS: Record<string, { color: string; icon: string }> = {
+  day: { color: '#f6b64a', icon: 'i-lucide-sun' },
+  night: { color: '#8da9ff', icon: 'i-lucide-moon' },
+  warm: { color: '#ff9b54', icon: 'i-lucide-flame' },
+  cold: { color: '#6fd3f2', icon: 'i-lucide-snowflake' },
+  fass: { color: '#c39bff', icon: 'i-lucide-waves' },
+  vome: { color: '#6ddc9c', icon: 'i-lucide-droplets' },
+  corpus: { color: '#5fa8ff', icon: 'i-lucide-cpu' },
+  grineer: { color: '#e26d6d', icon: 'i-lucide-shield' },
+  sorrow: { color: '#a6b0d0', icon: 'i-lucide-cloud-rain' },
+  fear: { color: '#b28cff', icon: 'i-lucide-ghost' },
+  joy: { color: '#f6c85f', icon: 'i-lucide-party-popper' },
+  anger: { color: '#f07a5f', icon: 'i-lucide-flame' },
+  envy: { color: '#6bd6a8', icon: 'i-lucide-eye' },
+}
+
+function cycleAccent(state: string): { color: string; icon: string } {
+  return CYCLE_ACCENTS[state] ?? { color: '#a1a1aa', icon: 'i-lucide-orbit' }
+}
+
+function cycleProgress(cycle: Cycle): number {
+  const start = Date.parse(cycle.activation)
+  const end = Date.parse(cycle.expiry)
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 0
+  return clampPercent(((serverNow.value - start) / (end - start)) * 100)
 }
 
 function matchFaction(...values: (string | null | undefined)[]): string | null {
@@ -504,6 +485,11 @@ const selectedPanels = ref<PanelKey[]>(loadSelectedPanels())
 watch(activeView, async () => {
   await nextTick()
   contentRef.value?.scrollTo({ top: 0 })
+  const workspace = workspaceRef.value
+  if (workspace && typeof window !== 'undefined' && window.innerWidth >= 1024) {
+    const top = workspace.getBoundingClientRect().top + window.scrollY - 80
+    if (window.scrollY > top) window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
+  }
 })
 
 watch(
@@ -777,6 +763,21 @@ function weaponCategoryLabel(category: string): string {
   return te(key) ? t(key) : category
 }
 
+function shopCurrencyLabel(shop: RotatingShop): string {
+  const key =
+    shop.currencyKey === 'liveHeartcell'
+      ? 'worldstate.currencies.liveHeartcell'
+      : 'worldstate.currencies.corruptedHolokey'
+  return t(key)
+}
+
+function shopCurrencyIcon(shop: RotatingShop): string {
+  if (shop.currencyIconUrl) return shop.currencyIconUrl
+  return shop.id === 'eleanor'
+    ? '/worldstate/rewards/live-heartcell.png'
+    : '/worldstate/rewards/corrupted-holokey.png'
+}
+
 const activeBountyHubId = computed<BountyHubId | null>(() =>
   activeView.value.startsWith('bounty:')
     ? (activeView.value.slice('bounty:'.length) as BountyHubId)
@@ -827,6 +828,7 @@ const ARBITRATION_RANGE_DAYS: Record<ArbitrationRange, number | null> = {
   '7d': 7,
 }
 
+const arbitrationTab = ref<'schedule' | 'exchange'>('schedule')
 const arbitrationRange = ref<ArbitrationRange>('all')
 const arbitrationMission = ref('all')
 const arbitrationFaction = ref('all')
@@ -952,7 +954,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
             {{ t('worldstate.badgeRealm') }}
           </UBadge>
           <UBadge
-            v-if="data?.meta.stale"
+            v-if="SHOW_STALE_NOTICE && data?.meta.stale"
             color="warning"
             variant="soft"
             size="sm"
@@ -1018,7 +1020,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
 
     <template v-else-if="data">
       <UAlert
-        v-if="data.meta.stale"
+        v-if="SHOW_STALE_NOTICE && data.meta.stale"
         color="warning"
         variant="subtle"
         icon="i-lucide-triangle-alert"
@@ -1082,27 +1084,15 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
       <div
         ref="workspaceRef"
         class="grid items-start gap-6 lg:grid-cols-[236px_minmax(0,1fr)]"
-        :class="
-          isDocked
-            ? 'lg:sticky lg:top-16 lg:z-20 lg:h-[calc(100vh-4rem)] lg:items-stretch lg:overflow-hidden lg:bg-default lg:py-4'
-            : ''
-        "
       >
         <aside
-          class="min-w-0"
-          :class="isDocked ? 'lg:flex lg:h-full lg:min-h-0 lg:flex-col' : ''"
+          class="min-w-0 lg:sticky lg:top-16 lg:z-20 lg:max-h-[calc(100vh-5rem)] lg:self-start"
         >
           <div
-            class="rounded-2xl border border-default/80 bg-elevated/30 p-2.5 shadow-sm"
-            :class="isDocked ? 'lg:flex lg:h-full lg:min-h-0 lg:flex-col' : ''"
+            class="rounded-2xl border border-default/80 bg-elevated/30 p-2.5 shadow-sm lg:flex lg:max-h-[calc(100vh-5rem)] lg:min-h-0 lg:flex-col"
           >
             <nav
-              class="worldstate-scroll flex gap-3 overflow-x-auto px-1 py-1 lg:flex-col lg:gap-3 lg:overflow-x-hidden"
-              :class="
-                isDocked
-                  ? 'lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:px-0.5 lg:py-0.5'
-                  : ''
-              "
+              class="worldstate-scroll flex gap-3 overflow-x-auto px-1 py-1 lg:min-h-0 lg:flex-1 lg:flex-col lg:gap-3 lg:overflow-x-hidden lg:overflow-y-auto lg:overscroll-contain lg:px-0.5 lg:py-0.5"
               :aria-label="t('worldstate.title')"
             >
               <div v-for="group in navGroups" :key="group.key" class="shrink-0 lg:shrink">
@@ -1143,12 +1133,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
 
         <section
           ref="contentRef"
-          class="worldstate-scroll min-w-0 space-y-4"
-          :class="
-            isDocked
-              ? 'lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pb-8 lg:pr-2'
-              : ''
-          "
+          class="min-w-0 space-y-4"
           data-testid="worldstate-content"
         >
           <template v-if="activeView === 'custom'">
@@ -1726,11 +1711,17 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                   <div v-if="data.darvo" class="space-y-3 text-sm">
                     <div class="flex flex-wrap items-baseline gap-3">
                       <span class="font-semibold text-highlighted">{{ data.darvo.item }}</span>
-                      <span class="text-muted line-through">
-                        {{ t('worldstate.darvo.originalPrice', { price: data.darvo.originalPrice }) }}
+                      <span class="inline-flex items-center gap-1 text-muted">
+                        <img src="/worldstate/rewards/platinum.png" alt="" class="size-4 object-contain" />
+                        <span class="line-through">
+                          {{ t('worldstate.darvo.originalPrice', { price: data.darvo.originalPrice }) }}
+                        </span>
                       </span>
-                      <span class="font-medium text-success">
-                        {{ t('worldstate.darvo.salePrice', { price: data.darvo.salePrice }) }}
+                      <span class="inline-flex items-center gap-1 font-medium text-success">
+                        <img src="/worldstate/rewards/platinum.png" alt="" class="size-4 object-contain" />
+                        <span>
+                          {{ t('worldstate.darvo.salePrice', { price: data.darvo.salePrice }) }}
+                        </span>
                       </span>
                     </div>
                     <div>
@@ -2211,65 +2202,160 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                 <article
                   v-for="item in basicCycles"
                   :key="item.key"
-                  class="overflow-hidden rounded-xl border border-default"
+                  class="overflow-hidden rounded-2xl border bg-default transition-shadow hover:shadow-md"
+                  :style="{
+                    borderColor: `${cycleAccent(item.cycle.state).color}55`,
+                    background: `radial-gradient(120% 90% at 100% 0%, ${cycleAccent(item.cycle.state).color}1c 0%, transparent 55%)`,
+                  }"
                   :data-testid="`worldstate-cycle-detail-${item.key}`"
                 >
-                  <img
-                    :src="cycleImage(item.key)"
-                    alt=""
-                    loading="lazy"
-                    class="aspect-[16/9] w-full object-cover"
-                  />
+                  <div class="relative h-24 overflow-hidden sm:h-28">
+                    <img
+                      :src="cycleImage(item.key)"
+                      alt=""
+                      loading="lazy"
+                      class="h-full w-full object-cover"
+                    />
+                    <div
+                      class="pointer-events-none absolute inset-0"
+                      style="background: linear-gradient(180deg, rgba(0,0,0,0.05) 0%, rgba(8,10,14,0.78) 100%)"
+                    />
+                    <span
+                      class="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-medium text-white/90 backdrop-blur"
+                    >
+                      <span
+                        class="size-1.5 animate-pulse rounded-full"
+                        :style="{ backgroundColor: cycleAccent(item.cycle.state).color }"
+                      />
+                      {{ t('worldstate.cycles.live') }}
+                    </span>
+                    <h3 class="absolute bottom-2 left-3 text-base font-semibold text-white drop-shadow">
+                      {{ t(`worldstate.cycles.${item.key}`) }}
+                    </h3>
+                  </div>
                   <div class="p-4">
                     <div class="flex items-center justify-between gap-2">
-                      <h3 class="font-medium text-highlighted">
-                        {{ t(`worldstate.cycles.${item.key}`) }}
-                      </h3>
-                      <UBadge color="primary" variant="soft" size="sm">
+                      <span
+                        class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-semibold"
+                        :style="{
+                          backgroundColor: `${cycleAccent(item.cycle.state).color}22`,
+                          color: cycleAccent(item.cycle.state).color,
+                          boxShadow: `inset 0 0 0 1px ${cycleAccent(item.cycle.state).color}66`,
+                        }"
+                      >
+                        <UIcon :name="cycleAccent(item.cycle.state).icon" class="size-4" />
                         {{ cycleStateLabel(item.cycle.state) }}
-                      </UBadge>
+                      </span>
+                      <span class="inline-flex items-center gap-1 text-xs text-muted">
+                        <UIcon name="i-lucide-timer" class="size-3.5" />
+                        {{ t('worldstate.cycles.countdown') }}
+                      </span>
                     </div>
-                    <p class="mt-2 text-sm text-muted">{{ remainingLabel(item.cycle.expiry) }}</p>
-                    <p class="mt-0.5 text-xs text-muted">{{ formatDateTime(item.cycle.expiry) }}</p>
+                    <div class="mt-3 text-2xl font-semibold tabular-nums text-highlighted">
+                      {{ remainingLabel(item.cycle.expiry) }}
+                    </div>
+                    <div class="mt-1 text-xs text-muted">
+                      {{ t('worldstate.cycles.nextChange') }}：{{ formatDateTime(item.cycle.expiry) }}
+                    </div>
+                    <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-elevated">
+                      <div
+                        class="h-full rounded-full transition-all duration-700"
+                        :style="{
+                          width: `${cycleProgress(item.cycle)}%`,
+                          backgroundColor: cycleAccent(item.cycle.state).color,
+                        }"
+                      />
+                    </div>
                   </div>
                 </article>
 
-                <article class="overflow-hidden rounded-xl border border-default">
-                  <img
-                    :src="cycleImage('duviri')"
-                    alt=""
-                    loading="lazy"
-                    class="aspect-[16/9] w-full object-cover"
-                  />
-                  <div class="p-4">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                      <div class="flex items-center gap-2">
-                        <h3 class="font-medium text-highlighted">
-                          {{ t('worldstate.cycles.duviri') }}
-                        </h3>
-                        <UBadge color="primary" variant="soft" size="sm">
-                          {{ cycleStateLabel(data.cycles.duviri.state) }}
-                        </UBadge>
-                      </div>
-                      <span class="text-sm text-muted">
-                        {{ remainingLabel(data.cycles.duviri.expiry) }}
-                      </span>
-                    </div>
-                    <div class="mt-3 grid gap-3 sm:grid-cols-2">
+                <article
+                  class="overflow-hidden rounded-2xl border bg-default transition-shadow hover:shadow-md sm:col-span-2 xl:col-span-3"
+                  :style="{
+                    borderColor: `${cycleAccent(data.cycles.duviri.state).color}55`,
+                    background: `radial-gradient(120% 90% at 100% 0%, ${cycleAccent(data.cycles.duviri.state).color}1c 0%, transparent 55%)`,
+                  }"
+                  data-testid="worldstate-cycle-detail-duviri"
+                >
+                  <div class="grid sm:grid-cols-[minmax(0,260px)_minmax(0,1fr)]">
+                    <div class="relative h-28 overflow-hidden sm:h-auto">
+                      <img
+                        :src="cycleImage('duviri')"
+                        alt=""
+                        loading="lazy"
+                        class="h-full w-full object-cover"
+                      />
                       <div
-                        v-for="choice in data.cycles.duviri.choices"
-                        :key="choice.categoryKey"
-                        class="rounded-lg border border-default p-3"
+                        class="pointer-events-none absolute inset-0"
+                        style="background: linear-gradient(180deg, rgba(0,0,0,0.08) 0%, rgba(8,10,14,0.72) 100%)"
+                      />
+                      <span
+                        class="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-medium text-white/90 backdrop-blur"
                       >
-                        <div class="text-xs uppercase tracking-wide text-muted">
-                          {{
-                            choice.categoryKey === 'EXC_NORMAL'
-                              ? t('worldstate.cycles.normal')
-                              : t('worldstate.cycles.hard')
-                          }}
+                        <span
+                          class="size-1.5 animate-pulse rounded-full"
+                          :style="{ backgroundColor: cycleAccent(data.cycles.duviri.state).color }"
+                        />
+                        {{ t('worldstate.cycles.live') }}
+                      </span>
+                      <h3 class="absolute bottom-2 left-3 text-base font-semibold text-white drop-shadow">
+                        {{ t('worldstate.cycles.duviri') }}
+                      </h3>
+                    </div>
+                    <div class="p-4">
+                      <div class="flex flex-wrap items-center justify-between gap-3">
+                        <span
+                          class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-semibold"
+                          :style="{
+                            backgroundColor: `${cycleAccent(data.cycles.duviri.state).color}22`,
+                            color: cycleAccent(data.cycles.duviri.state).color,
+                            boxShadow: `inset 0 0 0 1px ${cycleAccent(data.cycles.duviri.state).color}66`,
+                          }"
+                        >
+                          <UIcon
+                            :name="cycleAccent(data.cycles.duviri.state).icon"
+                            class="size-4"
+                          />
+                          {{ cycleStateLabel(data.cycles.duviri.state) }}
+                        </span>
+                        <div class="text-right">
+                          <div class="inline-flex items-center gap-1 text-xs text-muted">
+                            <UIcon name="i-lucide-timer" class="size-3.5" />
+                            {{ t('worldstate.cycles.countdown') }}
+                          </div>
+                          <div class="text-2xl font-semibold tabular-nums text-highlighted">
+                            {{ remainingLabel(data.cycles.duviri.expiry) }}
+                          </div>
+                          <div class="text-xs text-muted">
+                            {{ t('worldstate.cycles.nextChange') }}：{{ formatDateTime(data.cycles.duviri.expiry) }}
+                          </div>
                         </div>
-                        <div class="mt-1 text-sm text-highlighted">
-                          {{ choice.choices.join(' · ') }}
+                      </div>
+                      <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-elevated">
+                        <div
+                          class="h-full rounded-full transition-all duration-700"
+                          :style="{
+                            width: `${cycleProgress(data.cycles.duviri)}%`,
+                            backgroundColor: cycleAccent(data.cycles.duviri.state).color,
+                          }"
+                        />
+                      </div>
+                      <div class="mt-3 grid gap-2.5 sm:grid-cols-2">
+                        <div
+                          v-for="choice in data.cycles.duviri.choices"
+                          :key="choice.categoryKey"
+                          class="rounded-lg border border-default bg-elevated/25 p-3"
+                        >
+                          <div class="text-xs uppercase tracking-wide text-muted">
+                            {{
+                              choice.categoryKey === 'EXC_NORMAL'
+                                ? t('worldstate.cycles.normal')
+                                : t('worldstate.cycles.hard')
+                            }}
+                          </div>
+                          <div class="mt-1 text-sm text-highlighted">
+                            {{ choice.choices.join(' · ') }}
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -3127,6 +3213,17 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                   </UBadge>
                   <span>{{ t('worldstate.shops.weaponPoolCount', { count: activeWeaponShop.weapons.length }) }}</span>
                 </div>
+                <div class="flex flex-wrap items-center gap-2 rounded-xl border border-default bg-elevated/20 px-3 py-2.5 text-sm">
+                  <img :src="shopCurrencyIcon(activeWeaponShop)" alt="" class="size-5 object-contain" />
+                  <span class="font-medium text-highlighted">
+                    {{
+                      t('worldstate.shops.uniformPrice', {
+                        price: activeWeaponShop.unitPrice ?? (activeView === 'eleanor' ? 10 : 40),
+                        currency: shopCurrencyLabel(activeWeaponShop),
+                      })
+                    }}
+                  </span>
+                </div>
                 <UAlert
                   color="info"
                   variant="subtle"
@@ -3192,11 +3289,17 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
               <div v-if="data.darvo" class="space-y-3 text-sm">
                 <div class="flex flex-wrap items-baseline gap-3">
                   <span class="text-lg font-semibold text-highlighted">{{ data.darvo.item }}</span>
-                  <span class="text-muted line-through">
-                    {{ t('worldstate.darvo.originalPrice', { price: data.darvo.originalPrice }) }}
+                  <span class="inline-flex items-center gap-1 text-muted">
+                    <img src="/worldstate/rewards/platinum.png" alt="" class="size-4 object-contain" />
+                    <span class="line-through">
+                      {{ t('worldstate.darvo.originalPrice', { price: data.darvo.originalPrice }) }}
+                    </span>
                   </span>
-                  <span class="font-medium text-success">
-                    {{ t('worldstate.darvo.salePrice', { price: data.darvo.salePrice }) }}
+                  <span class="inline-flex items-center gap-1 font-medium text-success">
+                    <img src="/worldstate/rewards/platinum.png" alt="" class="size-4 object-contain" />
+                    <span>
+                      {{ t('worldstate.darvo.salePrice', { price: data.darvo.salePrice }) }}
+                    </span>
                   </span>
                 </div>
                 <div>
@@ -3233,6 +3336,44 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                 </div>
               </template>
               <div class="space-y-5">
+                <div
+                  class="inline-flex flex-wrap items-center gap-1 rounded-full border border-default bg-elevated/60 p-1"
+                  role="tablist"
+                  :aria-label="t('worldstate.sections.arbitration')"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    class="rounded-full px-3 py-1.5 text-xs font-medium transition-colors"
+                    :class="
+                      arbitrationTab === 'schedule'
+                        ? 'bg-primary text-inverted shadow-sm'
+                        : 'text-muted hover:text-highlighted'
+                    "
+                    :aria-selected="arbitrationTab === 'schedule'"
+                    data-testid="arbitration-tab-schedule"
+                    @click="arbitrationTab = 'schedule'"
+                  >
+                    {{ t('worldstate.arbitration.tabSchedule') }}
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    class="rounded-full px-3 py-1.5 text-xs font-medium transition-colors"
+                    :class="
+                      arbitrationTab === 'exchange'
+                        ? 'bg-primary text-inverted shadow-sm'
+                        : 'text-muted hover:text-highlighted'
+                    "
+                    :aria-selected="arbitrationTab === 'exchange'"
+                    data-testid="arbitration-tab-exchange"
+                    @click="arbitrationTab = 'exchange'"
+                  >
+                    {{ t('worldstate.arbitration.tabExchange') }}
+                  </button>
+                </div>
+
+                <template v-if="arbitrationTab === 'schedule'">
                 <div v-if="data.arbitration" class="space-y-3 text-sm" data-testid="arbitration-current">
                   <div class="text-xs font-medium uppercase tracking-wide text-muted">
                     {{ t('worldstate.arbitration.current') }}
@@ -3389,6 +3530,71 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                     {{ t('worldstate.arbitration.empty') }}
                   </p>
                 </div>
+                </template>
+
+                <template v-else>
+                  <div
+                    class="flex flex-wrap items-center gap-2 rounded-xl border border-default bg-elevated/20 px-3 py-2.5 text-sm"
+                    data-testid="arbitration-exchange"
+                  >
+                    <img
+                      src="/worldstate/rewards/vitus-essence.png"
+                      alt=""
+                      class="size-5 object-contain"
+                    />
+                    <span class="font-medium text-highlighted">
+                      {{ t('worldstate.arbitration.exchangeNote') }}
+                    </span>
+                  </div>
+                  <div
+                    v-if="data.arbitrationExchange?.items?.length"
+                    class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
+                  >
+                    <article
+                      v-for="item in data.arbitrationExchange.items"
+                      :key="item.id"
+                      class="flex items-center gap-3 rounded-xl border border-default p-3"
+                      data-testid="arbitration-exchange-item"
+                    >
+                      <ModCard
+                        v-if="item.mod"
+                        size="sm"
+                        :mod="{ ...item.mod, name: item.name }"
+                      />
+                      <WorldStateItemIcon
+                        v-else
+                        :src="item.imageUrl"
+                        :alt="item.name"
+                        size="lg"
+                      />
+                      <div class="min-w-0 flex-1">
+                        <div
+                          class="truncate text-sm font-medium text-highlighted"
+                          :title="item.name"
+                        >
+                          {{ item.name }}
+                        </div>
+                        <div class="mt-1.5 inline-flex items-center gap-1 rounded-full bg-elevated/70 px-2 py-0.5 text-xs tabular-nums text-toned">
+                          <img
+                            src="/worldstate/rewards/vitus-essence.png"
+                            alt=""
+                            class="size-4 object-contain"
+                          />
+                          <span>
+                            {{ t('worldstate.arbitration.exchangeCost', { cost: item.cost }) }}
+                          </span>
+                        </div>
+                      </div>
+                    </article>
+                  </div>
+                  <p
+                    v-else
+                    class="rounded-xl border border-dashed border-default px-3 py-5 text-center text-sm text-muted"
+                  >
+                    {{ t('worldstate.arbitration.empty') }}
+                  </p>
+                  <p class="text-xs text-muted">{{ t('worldstate.arbitration.exchangeFootnote') }}</p>
+                </template>
               </div>
             </UCard>
 
@@ -3467,15 +3673,19 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                         </UBadge>
                       </div>
                       <div class="mt-2 flex flex-wrap gap-1.5">
-                        <UBadge
+                        <span
                           v-for="item in alert.rewards.items"
                           :key="`${alert.id}-${item.name}`"
-                          color="primary"
-                          variant="soft"
-                          size="sm"
+                          class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 py-0.5 pr-2.5 pl-1.5 text-xs font-medium text-primary"
                         >
-                          {{ rewardText(item.name, item.count) }}
-                        </UBadge>
+                          <img
+                            v-if="item.iconUrl"
+                            :src="item.iconUrl"
+                            alt=""
+                            class="size-4 object-contain"
+                          />
+                          <span>{{ rewardText(item.name, item.count) }}</span>
+                        </span>
                         <UBadge v-if="alert.rewards.credits > 0" color="neutral" variant="soft" size="sm">
                           {{ t('worldstate.alerts.credits', { amount: alert.rewards.credits }) }}
                         </UBadge>
@@ -3527,12 +3737,19 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                               :label="factionBadgeLabel(invasion.attacker.faction)"
                             />
                           </div>
-                          <div class="mt-0.5 flex flex-wrap gap-1 text-highlighted">
+                          <div class="mt-1 flex flex-wrap gap-1.5 text-highlighted">
                             <span
                               v-for="item in invasion.attacker.rewards.items"
                               :key="`a-${item.name}`"
+                              class="inline-flex items-center gap-1.5 rounded-full bg-elevated/60 px-2 py-0.5"
                             >
-                              {{ rewardText(item.name, item.count) }}
+                              <img
+                                v-if="item.iconUrl"
+                                :src="item.iconUrl"
+                                alt=""
+                                class="size-4 object-contain"
+                              />
+                              <span>{{ rewardText(item.name, item.count) }}</span>
                             </span>
                           </div>
                         </div>
@@ -3544,12 +3761,19 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                               :label="factionBadgeLabel(invasion.defender.faction)"
                             />
                           </div>
-                          <div class="mt-0.5 flex flex-wrap gap-1 text-highlighted">
+                          <div class="mt-1 flex flex-wrap gap-1.5 text-highlighted">
                             <span
                               v-for="item in invasion.defender.rewards.items"
                               :key="`d-${item.name}`"
+                              class="inline-flex items-center gap-1.5 rounded-full bg-elevated/60 px-2 py-0.5"
                             >
-                              {{ rewardText(item.name, item.count) }}
+                              <img
+                                v-if="item.iconUrl"
+                                :src="item.iconUrl"
+                                alt=""
+                                class="size-4 object-contain"
+                              />
+                              <span>{{ rewardText(item.name, item.count) }}</span>
                             </span>
                           </div>
                         </div>
@@ -3626,12 +3850,6 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
           </template>
         </section>
       </div>
-      <div
-        v-if="isDocked"
-        class="hidden lg:block lg:h-screen"
-        aria-hidden="true"
-        data-testid="worldstate-dock-spacer"
-      />
     </template>
   </div>
 </template>

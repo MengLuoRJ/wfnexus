@@ -6,11 +6,12 @@ import { useQuery } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import { sessionQueryOptions } from '@/api/auth'
 import { fetchMe, type PlayerSpace } from '@/api/me'
+import AccountFeedbackPanel from '@/components/AccountFeedbackPanel.vue'
 import AccountMessagesPanel from '@/components/AccountMessagesPanel.vue'
 import AccountSecurityPanel from '@/components/AccountSecurityPanel.vue'
 import SettingsExperienceCard from '@/components/SettingsExperienceCard.vue'
 
-type AccountTab = 'profile' | 'spaces' | 'security' | 'messages'
+type AccountTab = 'profile' | 'spaces' | 'security' | 'messages' | 'feedback'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -33,6 +34,7 @@ const isAdmin = computed(() => me.value?.user.role === 'admin')
 const activeTab = computed<AccountTab>(() => {
   const value = route.query.tab
   if (value === 'spaces') return isAdmin.value ? 'profile' : 'spaces'
+  if (value === 'feedback') return isAdmin.value ? 'profile' : 'feedback'
   if (value === 'security' || value === 'messages') return value
   return 'profile'
 })
@@ -48,6 +50,9 @@ const tabs = computed<Array<{ key: AccountTab; label: string; icon: string }>>((
     { key: 'security', label: t('settings.tabSecurity'), icon: 'i-lucide-shield-check' },
     { key: 'messages', label: t('settings.tabMessages'), icon: 'i-lucide-mail' },
   )
+  if (!isAdmin.value) {
+    items.push({ key: 'feedback', label: t('settings.tabFeedback'), icon: 'i-lucide-life-buoy' })
+  }
   return items
 })
 
@@ -240,7 +245,9 @@ function realmDescription(space: PlayerSpace) {
 
           <AccountSecurityPanel v-else-if="activeTab === 'security'" :email="me.user.email" />
 
-          <AccountMessagesPanel v-else />
+          <AccountMessagesPanel v-else-if="activeTab === 'messages'" />
+
+          <AccountFeedbackPanel v-else />
         </template>
       </section>
     </div>

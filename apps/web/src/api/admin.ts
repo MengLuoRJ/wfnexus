@@ -214,3 +214,17 @@ export async function submitFeedback(input: {
   const { data } = await http.post<{ ok: true; id: string }>('/api/v1/feedback', input)
   return data
 }
+
+export async function fetchMyFeedback(page = 1): Promise<AdminFeedbackResponse> {
+  const { data } = await http.get<AdminFeedbackResponse>('/api/v1/feedback', {
+    params: { page },
+  })
+  return data
+}
+
+export async function fetchMyFeedbackDetail(id: string): Promise<{ feedback: FeedbackItem }> {
+  const { data } = await http.get<{ feedback: FeedbackItem }>(
+    `/api/v1/feedback/${encodeURIComponent(id)}`,
+  )
+  return data
+}

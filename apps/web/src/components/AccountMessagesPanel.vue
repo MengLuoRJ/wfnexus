@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@nuxt/ui/composables'
-import { submitFeedback } from '@/api/admin'
 import { sessionQueryOptions } from '@/api/auth'
 import {
   fetchMessages,
@@ -97,59 +96,6 @@ function goPage(next: number) {
   if (next < 1 || (data.value && next > data.value.totalPages)) return
   page.value = next
 }
-
-const feedbackOpen = ref(false)
-const feedbackSending = ref(false)
-const feedbackError = ref('')
-const feedbackForm = reactive({
-  category: 'bug',
-  subject: '',
-  body: '',
-})
-
-const feedbackCategories = computed(() => [
-  { value: 'bug', label: t('settings.messages.feedback.categories.bug') },
-  { value: 'suggestion', label: t('settings.messages.feedback.categories.suggestion') },
-  { value: 'account', label: t('settings.messages.feedback.categories.account') },
-  { value: 'content', label: t('settings.messages.feedback.categories.content') },
-  { value: 'other', label: t('settings.messages.feedback.categories.other') },
-])
-
-function openFeedback() {
-  feedbackError.value = ''
-  feedbackOpen.value = true
-}
-
-async function sendFeedback() {
-  if (feedbackSending.value) return
-  feedbackError.value = ''
-  const subject = feedbackForm.subject.trim()
-  const body = feedbackForm.body.trim()
-  if (subject.length < 2) {
-    feedbackError.value = t('settings.messages.feedback.errors.subject')
-    return
-  }
-  if (body.length < 5) {
-    feedbackError.value = t('settings.messages.feedback.errors.body')
-    return
-  }
-  feedbackSending.value = true
-  try {
-    await submitFeedback({ category: feedbackForm.category, subject, body })
-    feedbackOpen.value = false
-    feedbackForm.subject = ''
-    feedbackForm.body = ''
-    toast.add({
-      title: t('settings.messages.feedback.success'),
-      color: 'success',
-      icon: 'i-lucide-circle-check',
-    })
-  } catch {
-    feedbackError.value = t('settings.messages.feedback.errors.failed')
-  } finally {
-    feedbackSending.value = false
-  }
-}
 </script>
 
 <template>
@@ -160,16 +106,6 @@ async function sendFeedback() {
         <p class="mt-1 text-sm text-muted">{{ t('settings.messages.description') }}</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <UButton
-          variant="outline"
-          color="neutral"
-          size="sm"
-          icon="i-lucide-message-circle-plus"
-          data-testid="messages-open-feedback"
-          @click="openFeedback"
-        >
-          {{ t('settings.messages.feedback.button') }}
-        </UButton>
         <div
           class="inline-flex items-center rounded-full border border-default bg-elevated/60 p-0.5"
           role="group"
@@ -313,61 +249,5 @@ async function sendFeedback() {
         </UButton>
       </div>
     </template>
-
-    <UModal
-      v-model:open="feedbackOpen"
-      :title="t('settings.messages.feedback.title')"
-      :description="t('settings.messages.feedback.description')"
-      :ui="{ content: 'sm:max-w-lg' }"
-    >
-      <template #body>
-        <form class="space-y-4" data-testid="feedback-modal" novalidate @submit.prevent="sendFeedback">
-          <UAlert v-if="feedbackError" color="error" variant="subtle" :description="feedbackError" />
-          <UFormField :label="t('settings.messages.feedback.categoryLabel')">
-            <USelect
-              v-model="feedbackForm.category"
-              :items="feedbackCategories"
-              value-key="value"
-              label-key="label"
-              class="w-full"
-              data-testid="feedback-category"
-            />
-          </UFormField>
-          <UFormField :label="t('settings.messages.feedback.subjectLabel')">
-            <UInput
-              v-model="feedbackForm.subject"
-              maxlength="120"
-              class="w-full"
-              :placeholder="t('settings.messages.feedback.subjectPlaceholder')"
-              data-testid="feedback-subject"
-            />
-          </UFormField>
-          <UFormField :label="t('settings.messages.feedback.bodyLabel')">
-            <UTextarea
-              v-model="feedbackForm.body"
-              :rows="5"
-              maxlength="2000"
-              class="w-full"
-              :placeholder="t('settings.messages.feedback.bodyPlaceholder')"
-              data-testid="feedback-body"
-            />
-          </UFormField>
-          <div class="flex justify-end gap-2">
-            <UButton variant="ghost" color="neutral" @click="feedbackOpen = false">
-              {{ t('common.cancel') }}
-            </UButton>
-            <UButton
-              type="submit"
-              icon="i-lucide-send"
-              :loading="feedbackSending"
-              :disabled="feedbackSending"
-              data-testid="feedback-submit"
-            >
-              {{ t('settings.messages.feedback.submit') }}
-            </UButton>
-          </div>
-        </form>
-      </template>
-    </UModal>
   </div>
 </template>

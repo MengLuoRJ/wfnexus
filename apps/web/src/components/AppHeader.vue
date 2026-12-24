@@ -40,6 +40,8 @@ const isAdmin = computed(() => {
   return current?.role === 'admin'
 })
 
+const isChineseLocale = computed(() => preferences.locale !== 'en-US')
+
 function clearUserMenuCloseTimer() {
   if (userMenuCloseTimer !== undefined) {
     window.clearTimeout(userMenuCloseTimer)
@@ -382,11 +384,11 @@ async function handleSignOut() {
             type="button"
             class="rounded-full px-2.5 py-1 text-xs font-medium transition-colors"
             :class="
-              preferences.locale === 'zh-CN'
+              isChineseLocale
                 ? 'bg-primary text-inverted shadow-sm'
                 : 'text-muted hover:text-highlighted'
             "
-            :aria-pressed="preferences.locale === 'zh-CN'"
+            :aria-pressed="isChineseLocale"
             data-testid="language-zh"
             @click="preferences.setLocale('zh-CN')"
           >

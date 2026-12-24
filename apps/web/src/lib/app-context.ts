@@ -4,12 +4,13 @@ import {
   readStoredRealm,
   type AppLocale,
   type AppRealm,
+  type GlobalLocale,
 } from './locale'
 
 let activeRealm: AppRealm = readStoredRealm()
 let activeLocale: AppLocale = effectiveLocaleFor(activeRealm, readStoredLocale())
 
-export function syncAppContext(realm: AppRealm, preferredLocale: AppLocale): void {
+export function syncAppContext(realm: AppRealm, preferredLocale: GlobalLocale): void {
   activeRealm = realm
   activeLocale = effectiveLocaleFor(realm, preferredLocale)
 }

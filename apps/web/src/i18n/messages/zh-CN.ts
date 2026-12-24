@@ -1,3 +1,4 @@
+// 国际服中文语言包（Global · 简体中文）
 export default {
   common: {
     appName: '战甲枢纽',
@@ -585,6 +586,7 @@ export default {
       standing: '{value} 声望',
     },
     descendia: {
+      difficultyLabel: '难度切换',
       floors: '炼狱轮换',
       floor: '第 {n} 层',
       specs: '敌人配置',

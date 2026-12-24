@@ -3,12 +3,14 @@ import { computed, ref, watch } from 'vue'
 import { syncAppContext } from '@/lib/app-context'
 import {
   effectiveLocaleFor,
+  htmlLangFor,
   readStoredLocale,
   readStoredRealm,
   storeLocale,
   storeRealm,
   type AppLocale,
   type AppRealm,
+  type GlobalLocale,
 } from '@/lib/locale'
 import { queryClient } from '@/lib/query'
 
@@ -49,10 +51,11 @@ function storePlanningDisplayMode(value: PlanningDisplayMode) {
 
 export const usePreferencesStore = defineStore('preferences', () => {
   const realm = ref<AppRealm>(readStoredRealm())
-  const preferredGlobalLocale = ref<AppLocale>(readStoredLocale())
+  const preferredGlobalLocale = ref<GlobalLocale>(readStoredLocale())
   const locale = computed<AppLocale>(() =>
     effectiveLocaleFor(realm.value, preferredGlobalLocale.value),
   )
+  const htmlLang = computed(() => htmlLangFor(locale.value))
   const planningDisplayMode = ref<PlanningDisplayMode>(readPlanningDisplayMode())
 
   syncAppContext(realm.value, preferredGlobalLocale.value)
@@ -65,7 +68,7 @@ export const usePreferencesStore = defineStore('preferences', () => {
     syncAppContext(realm.value, preferredGlobalLocale.value)
   }
 
-  function setLocale(value: AppLocale) {
+  function setLocale(value: GlobalLocale) {
     if (realm.value === 'cn') return
     preferredGlobalLocale.value = value
     storeLocale(value)
@@ -82,7 +85,7 @@ export const usePreferencesStore = defineStore('preferences', () => {
     planningDisplayMode.value = value
   }
 
-  watch(locale, (value) => {
+  watch(htmlLang, (value) => {
     document.documentElement.lang = value
   })
 
@@ -97,6 +100,7 @@ export const usePreferencesStore = defineStore('preferences', () => {
   return {
     realm,
     locale,
+    htmlLang,
     planningDisplayMode,
     setRealm,
     setLocale,

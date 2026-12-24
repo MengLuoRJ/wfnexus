@@ -20,7 +20,7 @@ watch(
 
 useHead({
   htmlAttrs: {
-    lang: computed(() => preferences.locale),
+    lang: computed(() => preferences.htmlLang),
   },
   titleTemplate: (title) =>
     title

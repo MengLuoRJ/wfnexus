@@ -1,3 +1,4 @@
+// 国际服英文语言包（Global · English）
 export default {
   common: {
     appName: '战甲枢纽',
@@ -596,6 +597,7 @@ export default {
       standing: '{value} Standing',
     },
     descendia: {
+      difficultyLabel: 'Switch difficulty',
       floors: 'Infernum rotation',
       floor: 'Floor {n}',
       specs: 'Enemy mix',

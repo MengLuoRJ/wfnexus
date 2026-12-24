@@ -1,20 +1,22 @@
-export type AppLocale = 'zh-CN' | 'en-US'
+export type GlobalLocale = 'zh-CN' | 'en-US'
+export type AppLocale = GlobalLocale | 'zh-Hans'
 export type AppRealm = 'global' | 'cn'
 
-export const DEFAULT_LOCALE: AppLocale = 'zh-CN'
+export const DEFAULT_LOCALE: GlobalLocale = 'zh-CN'
 export const DEFAULT_REALM: AppRealm = 'global'
+export const CN_LOCALE: AppLocale = 'zh-Hans'
 
 const STORAGE_KEY = 'wfnexus.locale'
 const REALM_STORAGE_KEY = 'wfnexus.realm'
 
-function isAppLocale(value: unknown): value is AppLocale {
+function isGlobalLocale(value: unknown): value is GlobalLocale {
   return value === 'zh-CN' || value === 'en-US'
 }
 
-export function readStoredLocale(): AppLocale {
+export function readStoredLocale(): GlobalLocale {
   try {
     const stored = localStorage.getItem(STORAGE_KEY)
-    if (isAppLocale(stored)) {
+    if (isGlobalLocale(stored)) {
       return stored
     }
   } catch {
@@ -23,7 +25,7 @@ export function readStoredLocale(): AppLocale {
   return DEFAULT_LOCALE
 }
 
-export function storeLocale(locale: AppLocale): void {
+export function storeLocale(locale: GlobalLocale): void {
   try {
     localStorage.setItem(STORAGE_KEY, locale)
   } catch {
@@ -51,8 +53,15 @@ export function storeRealm(realm: AppRealm): void {
   }
 }
 
-export function effectiveLocaleFor(realm: AppRealm, preferredLocale: AppLocale): AppLocale {
-  return realm === 'cn' ? 'zh-CN' : preferredLocale
+export function effectiveLocaleFor(
+  realm: AppRealm,
+  preferredLocale: GlobalLocale,
+): AppLocale {
+  return realm === 'cn' ? CN_LOCALE : preferredLocale
+}
+
+export function htmlLangFor(locale: AppLocale): string {
+  return locale === 'en-US' ? 'en-US' : 'zh-CN'
 }
 
 export function readInitialLocale(): AppLocale {

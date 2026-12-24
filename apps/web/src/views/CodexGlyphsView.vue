@@ -199,6 +199,37 @@ function formatDropChance(chance: number | null): string {
   const rounded = Math.round(chance * 100) / 100
   return `${rounded}%`
 }
+
+async function copyText(text: string, successMessage: string) {
+  let copied = false
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text)
+      copied = true
+    }
+  } catch {
+    copied = false
+  }
+  if (!copied) {
+    try {
+      const area = document.createElement('textarea')
+      area.value = text
+      area.setAttribute('readonly', '')
+      area.style.position = 'fixed'
+      area.style.opacity = '0'
+      document.body.appendChild(area)
+      area.select()
+      copied = document.execCommand('copy')
+      area.remove()
+    } catch {
+      copied = false
+    }
+  }
+  toast.add({
+    title: copied ? successMessage : t('library.palettes.copyFailed'),
+    color: copied ? 'success' : 'error',
+  })
+}
 </script>
 
 <template>
@@ -287,31 +318,116 @@ function formatDropChance(chance: number | null): string {
 
           <EntityWikiCard entity-kind="glyph" :entity-id="detail.id" />
 
-          <div class="border-t border-default/60 pt-4">
+          <div class="border-t border-default/60 pt-4" data-testid="glyph-acquisition">
             <h3 class="text-sm font-semibold text-highlighted">
               {{ t('library.glyphs.dropsTitle') }}
             </h3>
-            <p v-if="detail.drops.length === 0" class="mt-2 text-sm text-muted">
-              {{ t('library.glyphs.dropsEmpty') }}
-            </p>
-            <div v-else class="mt-2 space-y-2">
-              <div
-                v-for="(drop, index) in detail.drops"
-                :key="`${drop.type}-${index}`"
-                class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-default/60 px-3 py-2 text-sm"
+
+            <div
+              v-if="detail.promoCode"
+              class="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/40 bg-primary/5 px-3 py-2.5"
+              data-testid="glyph-promo-code-block"
+            >
+              <div class="min-w-0">
+                <p class="text-xs text-muted">{{ t('library.glyphs.promoCodeLabel') }}</p>
+                <p
+                  class="mt-0.5 font-mono text-base font-semibold tracking-wide text-highlighted"
+                  data-testid="glyph-promo-code"
+                >
+                  {{ detail.promoCode }}
+                </p>
+                <p class="mt-1 text-xs text-muted">{{ t('library.glyphs.promoCodeHint') }}</p>
+              </div>
+              <UButton
+                icon="i-tabler-copy"
+                variant="soft"
+                color="primary"
+                size="sm"
+                data-testid="glyph-copy-promo-code"
+                @click="
+                  copyText(
+                    detail.promoCode,
+                    t('library.glyphs.promoCodeCopied', { code: detail.promoCode }),
+                  )
+                "
               >
-                <div class="min-w-0">
-                  <p class="font-medium text-highlighted">{{ drop.type }}</p>
-                  <p class="text-xs text-muted">{{ drop.location }}</p>
-                </div>
-                <div class="flex items-center gap-2 text-xs text-muted">
-                  <span>{{ drop.rarity }}</span>
-                  <UBadge color="primary" variant="soft" size="sm">
-                    {{ formatDropChance(drop.chance) }}
-                  </UBadge>
+                {{ t('library.glyphs.copyCode') }}
+              </UButton>
+            </div>
+
+            <div
+              v-if="detail.glyphWave || detail.sourceLinks.length > 0 || detail.sourceNote"
+              class="mt-3 space-y-2"
+            >
+              <p v-if="detail.glyphWave" class="text-xs text-muted" data-testid="glyph-wave">
+                {{ t('library.glyphs.glyphWave', { wave: detail.glyphWave }) }}
+              </p>
+              <div v-if="detail.sourceLinks.length > 0" class="flex flex-wrap items-center gap-2">
+                <span class="text-xs text-muted">{{ t('library.glyphs.creatorChannels') }}</span>
+                <UButton
+                  v-for="link in detail.sourceLinks"
+                  :key="`${link.type}-${link.url}`"
+                  :to="link.url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  variant="outline"
+                  color="neutral"
+                  size="xs"
+                  trailing-icon="i-tabler-external-link"
+                  :data-testid="`glyph-source-link-${link.type.toLowerCase()}`"
+                >
+                  {{ link.type }}
+                </UButton>
+              </div>
+              <div v-if="detail.sourceNote" class="rounded-lg border border-default/60 px-3 py-2">
+                <p class="text-xs font-medium text-muted">{{ t('library.glyphs.creatorNote') }}</p>
+                <p
+                  class="mt-1 whitespace-pre-line text-sm leading-6 text-toned"
+                  data-testid="glyph-source-note"
+                >
+                  {{ detail.sourceNote }}
+                </p>
+                <p class="mt-1 text-xs text-muted">{{ t('library.glyphs.creatorNoteHint') }}</p>
+              </div>
+              <p v-if="detail.currentlyPartnered === false" class="text-xs text-muted">
+                {{ t('library.glyphs.partnerEnded') }}
+              </p>
+            </div>
+
+            <div v-if="detail.drops.length > 0" class="mt-3">
+              <h4 class="text-xs font-medium text-muted">{{ t('library.glyphs.dropSources') }}</h4>
+              <div class="mt-2 space-y-2">
+                <div
+                  v-for="(drop, index) in detail.drops"
+                  :key="`${drop.type}-${index}`"
+                  class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-default/60 px-3 py-2 text-sm"
+                >
+                  <div class="min-w-0">
+                    <p class="font-medium text-highlighted">{{ drop.type }}</p>
+                    <p class="text-xs text-muted">{{ drop.location }}</p>
+                  </div>
+                  <div class="flex items-center gap-2 text-xs text-muted">
+                    <span>{{ drop.rarity }}</span>
+                    <UBadge color="primary" variant="soft" size="sm">
+                      {{ formatDropChance(drop.chance) }}
+                    </UBadge>
+                  </div>
                 </div>
               </div>
             </div>
+
+            <p
+              v-if="
+                !detail.promoCode &&
+                detail.drops.length === 0 &&
+                detail.sourceLinks.length === 0 &&
+                !detail.sourceNote &&
+                !detail.glyphWave
+              "
+              class="mt-2 text-sm text-muted"
+            >
+              {{ t('library.glyphs.dropsEmpty') }}
+            </p>
           </div>
         </div>
       </UCard>

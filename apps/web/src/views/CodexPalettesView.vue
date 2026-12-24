@@ -413,6 +413,14 @@ const rows = Array.from({ length: 18 }, (_, index) => index + 1)
             <p class="text-xs text-muted">
               {{ t('library.palettes.colorsCount', { count: paletteDetail.colors.length }) }}
             </p>
+            <div class="rounded-xl border border-default/70 bg-elevated/20 px-3 py-2">
+              <p class="text-xs font-medium text-muted">
+                {{ t('library.palettes.acquisitionTitle') }}
+              </p>
+              <p class="mt-1 text-sm leading-6 text-toned" data-testid="palette-acquisition">
+                {{ paletteDetail.acquisition || t('library.palettes.acquisitionEmpty') }}
+              </p>
+            </div>
           </div>
 
           <EntityWikiCard entity-kind="palette" :entity-id="paletteDetail.id" />

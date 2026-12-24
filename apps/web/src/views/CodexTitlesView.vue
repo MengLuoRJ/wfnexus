@@ -13,6 +13,7 @@ import {
   type LibraryTitleSummary,
 } from '@/api/library'
 import { toWorldStateLang } from '@/api/worldstate'
+import CatalogImage from '@/components/CatalogImage.vue'
 import CodexPillFilter from '@/components/CodexPillFilter.vue'
 import CodexSectionTabs from '@/components/CodexSectionTabs.vue'
 import DatabasePagination from '@/components/DatabasePagination.vue'
@@ -33,6 +34,7 @@ const realmLabel = computed(() =>
   preferences.realm === 'cn' ? t('nav.realmCn') : t('nav.realmGlobal'),
 )
 const playerPlaceholder = computed(() => t('library.titles.playerPlaceholder'))
+const isEnglishUi = computed(() => preferences.locale === 'en-US')
 
 useHead({ title: computed(() => t('meta.codexTitlesTitle')) })
 
@@ -298,11 +300,37 @@ function formatPrice(item: LibraryTitlePrice): string {
               <h3 class="text-sm font-semibold text-highlighted">
                 {{ t('library.titles.requirementsTitle') }}
               </h3>
-              <p v-if="detail.requirements" class="mt-2 text-sm leading-6 text-toned">
+              <p
+                v-if="detail.requirements"
+                class="mt-2 text-sm leading-6 text-toned"
+                data-testid="title-requirements"
+              >
                 {{ detail.requirements }}
               </p>
               <p v-else class="mt-2 text-sm text-muted">{{ t('library.titles.requirementsEmpty') }}</p>
-              <p class="mt-2 text-xs text-muted">{{ t('library.titles.requirementsNote') }}</p>
+              <p
+                v-if="
+                  detail.requirementsEn &&
+                  detail.requirements &&
+                  detail.requirements !== detail.requirementsEn &&
+                  !detail.requirementsAuto
+                "
+                class="mt-2 text-xs leading-5 text-muted"
+                data-testid="title-requirements-original"
+              >
+                {{ t('library.titles.requirementsOriginal') }}：{{ detail.requirementsEn }}
+              </p>
+              <p
+                v-if="
+                  detail.requirements &&
+                  detail.requirements === detail.requirementsEn &&
+                  !isEnglishUi
+                "
+                class="mt-2 text-xs text-muted"
+                data-testid="title-requirements-note"
+              >
+                {{ t('library.titles.requirementsNote') }}
+              </p>
             </section>
 
             <section class="rounded-xl border border-default/70 p-4">
@@ -317,9 +345,21 @@ function formatPrice(item: LibraryTitlePrice): string {
                   v-for="(item, index) in detail.price"
                   :key="`${item.currency}-${index}`"
                   class="flex items-center justify-between gap-2"
+                  :data-testid="`title-price-${item.currency}`"
                 >
-                  <span>{{ formatPrice(item) }}</span>
-                  <span class="text-muted">{{ item.currencyName }}</span>
+                  <span class="flex min-w-0 items-center gap-2">
+                    <CatalogImage
+                      v-if="item.iconUrl"
+                      :src="item.iconUrl"
+                      :alt="item.currencyName"
+                      class="size-6 shrink-0 rounded-md"
+                      icon="i-tabler-coin"
+                      :data-testid="`title-price-icon-${item.currency}`"
+                    />
+                    <UIcon v-else name="i-tabler-coin" class="size-4 shrink-0 text-muted" />
+                    <span class="tabular-nums">{{ formatPrice(item) }}</span>
+                  </span>
+                  <span class="truncate text-right text-muted">{{ item.currencyName }}</span>
                 </li>
               </ul>
             </section>

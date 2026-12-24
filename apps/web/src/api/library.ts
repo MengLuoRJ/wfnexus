@@ -41,10 +41,22 @@ export interface LibraryGlyphSummary {
   dropCount: number
 }
 
+export interface LibraryGlyphSourceLink {
+  type: string
+  url: string
+}
+
 export interface LibraryGlyphDetail extends LibraryGlyphSummary {
   uniqueName: string
   description: string
   drops: LibraryGlyphDrop[]
+  promoCode: string | null
+  glyphWave: string | null
+  sourceNote: string | null
+  sourceLinks: LibraryGlyphSourceLink[]
+  sourceLanguage: string | null
+  currentlyPartnered: boolean | null
+  alternateNames: string | null
 }
 
 export interface LibraryGlyphListDto {
@@ -70,6 +82,7 @@ export interface LibraryPaletteSummary {
   name: string
   nameEn: string
   description: string
+  acquisition: string
   swatchCount: number
   preview: string[]
 }
@@ -90,6 +103,7 @@ export interface LibraryPaletteDetail {
   name: string
   nameEn: string
   description: string
+  acquisition: string
   colors: LibraryPaletteColor[]
 }
 
@@ -125,6 +139,7 @@ export interface LibraryTitleTag {
 export interface LibraryTitlePrice {
   currency: string
   currencyName: string
+  iconUrl: string | null
   amount: number | null
   amountText: string
 }
@@ -147,6 +162,8 @@ export interface LibraryTitleDetail extends LibraryTitleSummary {
   uniqueName: string
   titleTemplateZh: string | null
   requirements: string | null
+  requirementsEn: string | null
+  requirementsAuto: boolean
   price: LibraryTitlePrice[]
   wikiaUrl: string | null
   sourceAffix: string | null

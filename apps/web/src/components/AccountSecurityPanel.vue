@@ -76,8 +76,8 @@ function deviceLabel(userAgent: string | null | undefined): string {
 function deviceIcon(item: AccountSession | LoginRecord): string {
   const ua = item.userAgent ?? ''
   return /Android|iPhone|iPad|iPod|Mobile/i.test(ua)
-    ? 'i-lucide-smartphone'
-    : 'i-lucide-monitor'
+    ? 'i-tabler-device-mobile'
+    : 'i-tabler-device-desktop'
 }
 
 function formatDate(value: string): string {
@@ -193,7 +193,7 @@ async function submitPasswordChange() {
     toast.add({
       title: t('settings.security.passwordChanged'),
       color: 'success',
-      icon: 'i-lucide-circle-check',
+      icon: 'i-tabler-circle-check',
     })
   } catch (error) {
     const errorCode = getApiErrorCode(error)
@@ -322,7 +322,7 @@ async function confirmTwoFactorSetup() {
     toast.add({
       title: t('settings.security.twoFactor.enabledSuccess'),
       color: 'success',
-      icon: 'i-lucide-circle-check',
+      icon: 'i-tabler-circle-check',
     })
   } catch {
     twoFactorError.value = t('settings.security.twoFactor.errors.failed')
@@ -342,7 +342,7 @@ async function confirmTwoFactorSetup() {
     <UCard data-testid="security-devices-card">
       <template #header>
         <div class="flex items-center gap-2">
-          <UIcon name="i-lucide-monitor-smartphone" class="size-4 text-primary" />
+          <UIcon name="i-tabler-devices" class="size-4 text-primary" />
           <h3 class="font-semibold text-highlighted">{{ t('settings.security.devicesTitle') }}</h3>
         </div>
         <p class="mt-1 text-sm text-muted">{{ t('settings.security.devicesDescription') }}</p>
@@ -467,7 +467,7 @@ async function confirmTwoFactorSetup() {
     <UCard>
       <template #header>
         <div class="flex items-center gap-2">
-          <UIcon name="i-lucide-lock-keyhole" class="size-4 text-primary" />
+          <UIcon name="i-tabler-lock" class="size-4 text-primary" />
           <h3 class="font-semibold text-highlighted">{{ t('settings.security.passwordTitle') }}</h3>
         </div>
         <p class="mt-1 text-sm text-muted">{{ t('settings.security.passwordDescription') }}</p>
@@ -479,7 +479,7 @@ async function confirmTwoFactorSetup() {
         </p>
         <UAlert v-if="passwordNotice" color="success" variant="subtle" :description="passwordNotice" />
         <UButton
-          icon="i-lucide-key-round"
+          icon="i-tabler-key"
           data-testid="security-open-password-modal"
           @click="openPasswordModal"
         >
@@ -492,7 +492,7 @@ async function confirmTwoFactorSetup() {
       <template #header>
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
-            <UIcon name="i-lucide-shield-check" class="size-4 text-primary" />
+            <UIcon name="i-tabler-shield-check" class="size-4 text-primary" />
             <h3 class="font-semibold text-highlighted">{{ t('settings.security.twoFactor.title') }}</h3>
           </div>
           <UBadge :color="twoFactorEnabled ? 'success' : 'neutral'" variant="soft" size="sm">
@@ -512,7 +512,7 @@ async function confirmTwoFactorSetup() {
           <UAlert
             color="warning"
             variant="subtle"
-            icon="i-lucide-triangle-alert"
+            icon="i-tabler-alert-triangle"
             :description="t('settings.security.twoFactor.noRebindNote')"
           />
         </template>
@@ -520,11 +520,11 @@ async function confirmTwoFactorSetup() {
           <UAlert
             color="info"
             variant="subtle"
-            icon="i-lucide-info"
+            icon="i-tabler-info-circle"
             :description="t('settings.security.twoFactor.noRebindNote')"
           />
           <UButton
-            icon="i-lucide-shield-plus"
+            icon="i-tabler-shield-plus"
             data-testid="security-start-2fa"
             @click="openTwoFactorModal"
           >
@@ -557,7 +557,7 @@ async function confirmTwoFactorSetup() {
               data-testid="security-send-code"
               @click="sendPasswordCode"
             >
-              <UIcon name="i-lucide-mail" class="size-4" />
+              <UIcon name="i-tabler-mail" class="size-4" />
               {{
                 requestingCode
                   ? t('settings.security.sendingCode')
@@ -637,7 +637,7 @@ async function confirmTwoFactorSetup() {
           <UAlert
             color="warning"
             variant="subtle"
-            icon="i-lucide-triangle-alert"
+            icon="i-tabler-alert-triangle"
             :description="t('settings.security.twoFactor.noRebindNote')"
           />
           <UAlert v-if="twoFactorError" color="error" variant="subtle" :description="twoFactorError" />

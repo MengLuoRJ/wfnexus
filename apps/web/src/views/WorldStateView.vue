@@ -234,10 +234,10 @@ function cycleImage(key: CycleKey): string {
 }
 
 const CYCLE_ACCENTS: Record<string, { color: string; icon?: string; image?: string }> = {
-  day: { color: '#f6b64a', icon: 'i-lucide-sun' },
-  night: { color: '#8da9ff', icon: 'i-lucide-moon' },
-  warm: { color: '#ff9b54', icon: 'i-lucide-flame' },
-  cold: { color: '#6fd3f2', icon: 'i-lucide-snowflake' },
+  day: { color: '#f6b64a', icon: 'i-tabler-sun' },
+  night: { color: '#8da9ff', icon: 'i-tabler-moon' },
+  warm: { color: '#ff9b54', icon: 'i-tabler-flame' },
+  cold: { color: '#6fd3f2', icon: 'i-tabler-snowflake' },
   fass: { color: '#c39bff', image: '/worldstate/cycles/fass.webp' },
   vome: { color: '#6ddc9c', image: '/worldstate/cycles/vome.webp' },
   corpus: { color: '#5fa8ff', image: '/worldstate/cycles/corpus.webp' },
@@ -1017,7 +1017,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
           variant="outline"
           color="neutral"
           size="sm"
-          icon="i-lucide-list-checks"
+          icon="i-tabler-list-check"
         >
           {{ t('nav.planning') }}
         </UButton>
@@ -1049,7 +1049,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
         <UAlert
           color="error"
           variant="subtle"
-          icon="i-lucide-circle-alert"
+          icon="i-tabler-alert-circle"
           :title="t('worldstate.loadFailedTitle')"
           :description="t('worldstate.loadFailedDescription')"
         />
@@ -1064,7 +1064,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
         v-if="SHOW_STALE_NOTICE && data.meta.stale"
         color="warning"
         variant="subtle"
-        icon="i-lucide-triangle-alert"
+        icon="i-tabler-alert-triangle"
         :title="t('worldstate.staleTitle')"
         :description="t('worldstate.staleDescription')"
       />
@@ -2310,7 +2310,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                         {{ cycleStateLabel(item.cycle.state) }}
                       </span>
                       <span class="inline-flex items-center gap-1 text-xs text-muted">
-                        <UIcon name="i-lucide-timer" class="size-3.5" />
+                        <UIcon name="i-tabler-hourglass" class="size-3.5" />
                         {{ t('worldstate.cycles.countdown') }}
                       </span>
                     </div>
@@ -2390,7 +2390,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                         </span>
                         <div class="text-right">
                           <div class="inline-flex items-center gap-1 text-xs text-muted">
-                            <UIcon name="i-lucide-timer" class="size-3.5" />
+                            <UIcon name="i-tabler-hourglass" class="size-3.5" />
                             {{ t('worldstate.cycles.countdown') }}
                           </div>
                           <div class="text-2xl font-semibold tabular-nums text-highlighted">
@@ -2501,8 +2501,8 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                     <UIcon
                       :name="
                         isBountyJobExpanded(job.id)
-                          ? 'i-lucide-chevron-up'
-                          : 'i-lucide-chevron-down'
+                          ? 'i-tabler-chevron-up'
+                          : 'i-tabler-chevron-down'
                       "
                       class="mt-1 size-4 shrink-0 text-muted"
                     />
@@ -3347,7 +3347,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                   v-if="SHOW_SHOP_BONUS_NOTE"
                   color="info"
                   variant="subtle"
-                  icon="i-lucide-info"
+                  icon="i-tabler-info-circle"
                   :description="t('worldstate.shops.bonusUnavailable')"
                   data-testid="shop-bonus-note"
                 />

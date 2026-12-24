@@ -96,7 +96,7 @@ async function submit() {
     toast.add({
       title: t('settings.messages.feedback.success'),
       color: 'success',
-      icon: 'i-lucide-circle-check',
+      icon: 'i-tabler-circle-check',
     })
     await queryClient.invalidateQueries({ queryKey: ['my-feedback'] })
     await queryClient.invalidateQueries({ queryKey: ['my-feedback-detail'] })
@@ -129,7 +129,7 @@ function goPage(next: number) {
         </p>
       </div>
       <UButton
-        icon="i-lucide-message-circle-plus"
+        icon="i-tabler-message-circle-plus"
         data-testid="feedback-open-create"
         @click="openCreate"
       >
@@ -146,9 +146,9 @@ function goPage(next: number) {
     </div>
     <UCard v-else-if="items.length === 0" data-testid="feedback-empty">
       <div class="space-y-3 py-6 text-center">
-        <UIcon name="i-lucide-inbox" class="mx-auto size-10 text-muted" />
+        <UIcon name="i-tabler-inbox" class="mx-auto size-10 text-muted" />
         <p class="text-sm text-muted">{{ t('settings.messages.feedback.empty') }}</p>
-        <UButton icon="i-lucide-message-circle-plus" @click="openCreate">
+        <UButton icon="i-tabler-message-circle-plus" @click="openCreate">
           {{ t('settings.messages.feedback.button') }}
         </UButton>
       </div>
@@ -338,7 +338,7 @@ function goPage(next: number) {
             </UButton>
             <UButton
               type="submit"
-              icon="i-lucide-send"
+              icon="i-tabler-send"
               :loading="submitting"
               :disabled="submitting"
               data-testid="feedback-submit"

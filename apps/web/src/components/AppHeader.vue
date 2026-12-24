@@ -276,7 +276,7 @@ async function handleSignOut() {
             >
               {{ codexNavLabel }}
               <UIcon
-                name="i-lucide-chevron-down"
+                name="i-tabler-chevron-down"
                 class="size-3.5 transition-transform duration-200"
                 :class="codexMenuOpen ? 'rotate-180' : ''"
               />
@@ -439,7 +439,7 @@ async function handleSignOut() {
               data-testid="header-user-avatar"
               @click="toggleUserMenu"
             >
-              <UIcon name="i-lucide-user-round" class="size-5" />
+              <UIcon name="i-tabler-user" class="size-5" />
             </button>
 
             <div
@@ -470,7 +470,7 @@ async function handleSignOut() {
                   data-testid="header-menu-profile"
                   @click="closeUserMenu"
                 >
-                  <UIcon name="i-lucide-circle-user-round" class="size-4 text-primary" />
+                  <UIcon name="i-tabler-user-circle" class="size-4 text-primary" />
                   <span>{{ t('nav.personalCenter') }}</span>
                 </RouterLink>
                 <RouterLink
@@ -480,7 +480,7 @@ async function handleSignOut() {
                   data-testid="header-menu-spaces"
                   @click="closeUserMenu"
                 >
-                  <UIcon name="i-lucide-database" class="size-4" />
+                  <UIcon name="i-tabler-database" class="size-4" />
                   <span>{{ t('settings.tabSpaces') }}</span>
                 </RouterLink>
                 <RouterLink
@@ -490,7 +490,7 @@ async function handleSignOut() {
                   data-testid="header-menu-security"
                   @click="closeUserMenu"
                 >
-                  <UIcon name="i-lucide-shield-check" class="size-4" />
+                  <UIcon name="i-tabler-shield-check" class="size-4" />
                   <span>{{ t('settings.tabSecurity') }}</span>
                 </RouterLink>
                 <RouterLink
@@ -500,7 +500,7 @@ async function handleSignOut() {
                   data-testid="header-menu-messages"
                   @click="closeUserMenu"
                 >
-                  <UIcon name="i-lucide-mail" class="size-4" />
+                  <UIcon name="i-tabler-mail" class="size-4" />
                   <span>{{ t('settings.tabMessages') }}</span>
                 </RouterLink>
                 <RouterLink
@@ -511,7 +511,7 @@ async function handleSignOut() {
                   data-testid="header-menu-feedback"
                   @click="closeUserMenu"
                 >
-                  <UIcon name="i-lucide-life-buoy" class="size-4" />
+                  <UIcon name="i-tabler-lifebuoy" class="size-4" />
                   <span>{{ t('settings.tabFeedback') }}</span>
                 </RouterLink>
                 <RouterLink
@@ -522,7 +522,7 @@ async function handleSignOut() {
                   data-testid="header-menu-admin"
                   @click="closeUserMenu"
                 >
-                  <UIcon name="i-lucide-shield-check" class="size-4" />
+                  <UIcon name="i-tabler-shield-check" class="size-4" />
                   <span>{{ t('adminCenter.navLabel') }}</span>
                 </RouterLink>
                 <div class="mx-1 my-1 border-t border-default" />
@@ -534,7 +534,7 @@ async function handleSignOut() {
                   data-testid="header-menu-logout"
                   @click="handleSignOut"
                 >
-                  <UIcon name="i-lucide-log-out" class="size-4" />
+                  <UIcon name="i-tabler-logout" class="size-4" />
                   <span>{{ signingOut ? t('nav.signingOut') : t('nav.logout') }}</span>
                 </button>
               </div>
@@ -556,7 +556,7 @@ async function handleSignOut() {
           variant="ghost"
           color="neutral"
           size="sm"
-          icon="i-lucide-menu"
+          icon="i-tabler-menu-2"
           class="lg:hidden"
           :aria-label="t('nav.menuLabel')"
           :aria-expanded="mobileMenuOpen"
@@ -587,7 +587,7 @@ async function handleSignOut() {
             :data-testid="`mobile-nav-${item.name}`"
           >
             <span>{{ item.label }}</span>
-            <UIcon v-if="isNavActive(item.name)" name="i-lucide-check" class="size-4" />
+            <UIcon v-if="isNavActive(item.name)" name="i-tabler-check" class="size-4" />
           </RouterLink>
 
           <div
@@ -637,7 +637,7 @@ async function handleSignOut() {
               color="primary"
               size="sm"
               class="mb-2 w-full"
-              icon="i-lucide-shield-check"
+              icon="i-tabler-shield-check"
               data-testid="mobile-admin-center"
               @click="mobileMenuOpen = false"
             >

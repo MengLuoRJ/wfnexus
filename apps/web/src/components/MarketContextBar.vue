@@ -41,7 +41,7 @@ const { realm, source, orderType, setSource, setOrderType } = useMarketContext()
           data-testid="market-source-wfn"
           @click="setSource('wfn')"
         >
-          <UIcon name="i-lucide-store" class="size-3.5" />
+          <UIcon name="i-tabler-building-store" class="size-3.5" />
           {{ t('market.sourceWfn') }}
         </button>
         <button
@@ -57,7 +57,7 @@ const { realm, source, orderType, setSource, setOrderType } = useMarketContext()
           data-testid="market-source-wm"
           @click="setSource('wm')"
         >
-          <UIcon name="i-lucide-globe" class="size-3.5" />
+          <UIcon name="i-tabler-world" class="size-3.5" />
           {{ t('market.sourceWm') }}
         </button>
       </div>
@@ -81,7 +81,7 @@ const { realm, source, orderType, setSource, setOrderType } = useMarketContext()
           data-testid="market-order-type-sell"
           @click="setOrderType('sell')"
         >
-          <UIcon name="i-lucide-upload" class="size-3.5" />
+          <UIcon name="i-tabler-upload" class="size-3.5" />
           {{ t('market.orderTypeSell') }}
         </button>
         <button
@@ -96,7 +96,7 @@ const { realm, source, orderType, setSource, setOrderType } = useMarketContext()
           data-testid="market-order-type-buy"
           @click="setOrderType('buy')"
         >
-          <UIcon name="i-lucide-download" class="size-3.5" />
+          <UIcon name="i-tabler-download" class="size-3.5" />
           {{ t('market.orderTypeBuy') }}
         </button>
       </div>

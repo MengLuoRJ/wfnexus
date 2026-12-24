@@ -41,17 +41,17 @@ const activeTab = computed<AccountTab>(() => {
 
 const tabs = computed<Array<{ key: AccountTab; label: string; icon: string }>>(() => {
   const items: Array<{ key: AccountTab; label: string; icon: string }> = [
-    { key: 'profile', label: t('settings.tabProfile'), icon: 'i-lucide-circle-user-round' },
+    { key: 'profile', label: t('settings.tabProfile'), icon: 'i-tabler-user-circle' },
   ]
   if (!isAdmin.value) {
-    items.push({ key: 'spaces', label: t('settings.tabSpaces'), icon: 'i-lucide-database' })
+    items.push({ key: 'spaces', label: t('settings.tabSpaces'), icon: 'i-tabler-database' })
   }
   items.push(
-    { key: 'security', label: t('settings.tabSecurity'), icon: 'i-lucide-shield-check' },
-    { key: 'messages', label: t('settings.tabMessages'), icon: 'i-lucide-mail' },
+    { key: 'security', label: t('settings.tabSecurity'), icon: 'i-tabler-shield-check' },
+    { key: 'messages', label: t('settings.tabMessages'), icon: 'i-tabler-mail' },
   )
   if (!isAdmin.value) {
-    items.push({ key: 'feedback', label: t('settings.tabFeedback'), icon: 'i-lucide-life-buoy' })
+    items.push({ key: 'feedback', label: t('settings.tabFeedback'), icon: 'i-tabler-lifebuoy' })
   }
   return items
 })
@@ -84,7 +84,7 @@ function realmDescription(space: PlayerSpace) {
         class="flex size-12 shrink-0 items-center justify-center rounded-full border border-default bg-elevated/70 text-toned"
         aria-hidden="true"
       >
-        <UIcon name="i-lucide-user-round" class="size-6" />
+        <UIcon name="i-tabler-user" class="size-6" />
       </span>
       <div class="min-w-0">
         <h1 class="truncate text-xl font-bold tracking-tight text-highlighted">
@@ -131,7 +131,7 @@ function realmDescription(space: PlayerSpace) {
             <UAlert
               color="error"
               variant="subtle"
-              icon="i-lucide-circle-alert"
+              icon="i-tabler-alert-circle"
               :title="t('settings.loadFailedTitle')"
               :description="t('settings.loadFailedDescription')"
             />

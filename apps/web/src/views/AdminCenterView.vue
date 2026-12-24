@@ -30,12 +30,12 @@ const { data: me, isPending: mePending } = useQuery({
 const isAdmin = computed(() => me.value?.user.role === 'admin')
 
 const tabs = computed<Array<{ key: AdminTab; label: string; icon: string }>>(() => [
-  { key: 'realtime', label: t('adminCenter.tabs.realtime'), icon: 'i-lucide-activity' },
-  { key: 'users', label: t('adminCenter.tabs.users'), icon: 'i-lucide-users-round' },
-  { key: 'audit', label: t('adminCenter.tabs.audit'), icon: 'i-lucide-scroll-text' },
-  { key: 'messages', label: t('adminCenter.tabs.messages'), icon: 'i-lucide-send' },
-  { key: 'moderation', label: t('adminCenter.tabs.moderation'), icon: 'i-lucide-shield-alert' },
-  { key: 'tickets', label: t('adminCenter.tabs.tickets'), icon: 'i-lucide-life-buoy' },
+  { key: 'realtime', label: t('adminCenter.tabs.realtime'), icon: 'i-tabler-activity' },
+  { key: 'users', label: t('adminCenter.tabs.users'), icon: 'i-tabler-users' },
+  { key: 'audit', label: t('adminCenter.tabs.audit'), icon: 'i-tabler-script' },
+  { key: 'messages', label: t('adminCenter.tabs.messages'), icon: 'i-tabler-send' },
+  { key: 'moderation', label: t('adminCenter.tabs.moderation'), icon: 'i-tabler-shield-exclamation' },
+  { key: 'tickets', label: t('adminCenter.tabs.tickets'), icon: 'i-tabler-lifebuoy' },
 ])
 
 const activeTab = computed<AdminTab>(() => {
@@ -66,7 +66,7 @@ async function selectTab(tab: AdminTab) {
           class="flex size-12 shrink-0 items-center justify-center rounded-full border border-primary/30 bg-primary/10 text-primary"
           aria-hidden="true"
         >
-          <UIcon name="i-lucide-shield-check" class="size-6" />
+          <UIcon name="i-tabler-shield-check" class="size-6" />
         </span>
         <div>
           <h1 class="text-xl font-bold tracking-tight text-highlighted">
@@ -75,7 +75,7 @@ async function selectTab(tab: AdminTab) {
           <p class="mt-0.5 text-sm text-muted">{{ t('adminCenter.subtitle') }}</p>
         </div>
       </div>
-      <UButton :to="{ name: 'home' }" variant="outline" color="neutral" size="sm" icon="i-lucide-arrow-left">
+      <UButton :to="{ name: 'home' }" variant="outline" color="neutral" size="sm" icon="i-tabler-arrow-left">
         {{ t('adminCenter.backToSite') }}
       </UButton>
     </div>
@@ -86,7 +86,7 @@ async function selectTab(tab: AdminTab) {
 
     <UCard v-else-if="!isAdmin" data-testid="admin-forbidden">
       <div class="space-y-4 text-center">
-        <UIcon name="i-lucide-lock-keyhole" class="mx-auto size-10 text-muted" />
+        <UIcon name="i-tabler-lock" class="mx-auto size-10 text-muted" />
         <div>
           <h2 class="font-semibold text-highlighted">{{ t('adminCenter.forbiddenTitle') }}</h2>
           <p class="mt-1 text-sm text-muted">{{ t('adminCenter.forbiddenDescription') }}</p>

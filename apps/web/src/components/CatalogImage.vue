@@ -7,7 +7,7 @@ const props = withDefaults(
     alt: string
     icon?: string
   }>(),
-  { icon: 'i-lucide-image' },
+  { icon: 'i-tabler-photo' },
 )
 
 const failed = ref(false)

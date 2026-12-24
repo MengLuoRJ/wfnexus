@@ -236,7 +236,7 @@ const sections = computed(() => {
 
         <ul class="mt-4 space-y-1.5 text-sm text-toned">
           <li v-for="feature in section.features" :key="feature" class="flex items-start gap-2">
-            <UIcon name="i-lucide-check" class="mt-0.5 size-4 shrink-0 text-primary" />
+            <UIcon name="i-tabler-check" class="mt-0.5 size-4 shrink-0 text-primary" />
             <span>{{ feature }}</span>
           </li>
         </ul>
@@ -244,7 +244,7 @@ const sections = computed(() => {
         <span class="mt-5 inline-flex items-center gap-1 text-sm font-medium text-primary">
           {{ t('codexHub.enter') }}
           <UIcon
-            name="i-lucide-arrow-right"
+            name="i-tabler-arrow-right"
             class="size-4 transition-transform group-hover:translate-x-0.5"
           />
         </span>

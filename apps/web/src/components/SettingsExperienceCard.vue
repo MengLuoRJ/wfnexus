@@ -187,7 +187,7 @@ function experienceKey(item: ExperienceItemDto) {
 
         <div class="mt-4 flex flex-wrap items-center gap-3">
           <UButton
-            icon="i-lucide-calendar-check"
+            icon="i-tabler-calendar-check"
             :loading="checkinPending"
             :disabled="!checkins || checkedIn || checkinPending"
             data-testid="checkin-button"
@@ -287,7 +287,7 @@ function experienceKey(item: ExperienceItemDto) {
         <section class="rounded-xl border border-default p-4" data-testid="checkin-history">
           <div class="flex items-center justify-between gap-2">
             <h3 class="flex items-center gap-2 text-sm font-semibold text-highlighted">
-              <UIcon name="i-lucide-history" class="size-4 text-primary" />
+              <UIcon name="i-tabler-history" class="size-4 text-primary" />
               {{ t('settings.experience.checkinHistoryTitle') }}
             </h3>
             <span v-if="checkins" class="text-xs text-muted">
@@ -362,7 +362,7 @@ function experienceKey(item: ExperienceItemDto) {
         <section class="rounded-xl border border-default p-4" data-testid="experience-history">
           <div class="flex items-center justify-between gap-2">
             <h3 class="flex items-center gap-2 text-sm font-semibold text-highlighted">
-              <UIcon name="i-lucide-sparkles" class="size-4 text-primary" />
+              <UIcon name="i-tabler-sparkles" class="size-4 text-primary" />
               {{ t('settings.experience.experienceHistoryTitle') }}
             </h3>
             <span v-if="experience" class="text-xs text-muted">

@@ -289,7 +289,7 @@ async function backToLogin() {
         <UAlert
           color="info"
           variant="subtle"
-          icon="i-lucide-mail-check"
+          icon="i-tabler-mail-check"
           :description="t('auth.verifySentDescription', { email: sentEmail })"
         />
 
@@ -388,7 +388,7 @@ async function backToLogin() {
           variant="subtle"
           :title="t('auth.verifiedTitle')"
           :description="t('auth.verifiedDescription')"
-          icon="i-lucide-circle-check"
+          icon="i-tabler-circle-check"
         />
 
         <UAlert
@@ -397,7 +397,7 @@ async function backToLogin() {
           variant="subtle"
           :title="unverifiedEmail ? t('auth.notVerifiedTitle') : t('auth.loginFailedTitle')"
           :description="formError"
-          icon="i-lucide-circle-alert"
+          icon="i-tabler-alert-circle"
         />
 
         <form

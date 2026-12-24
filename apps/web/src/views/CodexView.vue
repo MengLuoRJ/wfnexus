@@ -398,7 +398,7 @@ function progressLabel(progress: CodexProgress, scansRequired: number | null): s
               variant="ghost"
               color="neutral"
               size="sm"
-              icon="i-lucide-x"
+              icon="i-tabler-x"
               :aria-label="t('database.entity.close')"
               data-testid="codex-detail-close"
               @click="closeEntry()"
@@ -418,7 +418,7 @@ function progressLabel(progress: CodexProgress, scansRequired: number | null): s
           <UAlert
             color="error"
             variant="subtle"
-            icon="i-lucide-circle-alert"
+            icon="i-tabler-alert-circle"
             :title="
               detailNotFound ? t('codex.detail.notFound') : t('codex.detail.loadFailed')
             "
@@ -563,7 +563,7 @@ function progressLabel(progress: CodexProgress, scansRequired: number | null): s
         <UAlert
           color="error"
           variant="subtle"
-          icon="i-lucide-circle-alert"
+          icon="i-tabler-alert-circle"
           :title="t('codex.loadFailedTitle')"
           :description="t('codex.loadFailedDescription')"
           data-testid="codex-error"
@@ -632,7 +632,7 @@ function progressLabel(progress: CodexProgress, scansRequired: number | null): s
                   :title="progressLabel(cardProgress(entry.id)!, entry.scansRequired)"
                   data-testid="codex-card-unlocked"
                 >
-                  <UIcon name="i-lucide-bookmark-check" class="size-3.5" />
+                  <UIcon name="i-tabler-bookmark-check" class="size-3.5" />
                 </UBadge>
               </span>
               <span

@@ -188,7 +188,7 @@ async function handleAddToCraftingPlan() {
     toast.add({
       title: t('crafting.calculator.addExisting'),
       color: 'info',
-      icon: 'i-lucide-info',
+      icon: 'i-tabler-info-circle',
     })
     return
   }
@@ -196,7 +196,7 @@ async function handleAddToCraftingPlan() {
     toast.add({
       title: t('crafting.calculator.addLimit', { max: MAX_ACTIVE_CRAFTING_GOALS }),
       color: 'warning',
-      icon: 'i-lucide-triangle-alert',
+      icon: 'i-tabler-alert-triangle',
     })
     return
   }
@@ -208,13 +208,13 @@ async function handleAddToCraftingPlan() {
       toast.add({
         title: t('crafting.calculator.addSuccess'),
         color: 'success',
-        icon: 'i-lucide-circle-check',
+        icon: 'i-tabler-circle-check',
       })
     } catch {
       toast.add({
         title: t('crafting.calculator.addFailed'),
         color: 'error',
-        icon: 'i-lucide-circle-alert',
+        icon: 'i-tabler-alert-circle',
       })
     } finally {
       addingCrafting.value = false
@@ -227,7 +227,7 @@ async function handleAddToCraftingPlan() {
   toast.add({
     title: t('crafting.calculator.addSuccess'),
     color: 'success',
-    icon: 'i-lucide-circle-check',
+    icon: 'i-tabler-circle-check',
   })
 }
 
@@ -256,7 +256,7 @@ function formatBuildTime(totalSeconds: number): string {
       class="inline-flex items-center gap-1.5 text-sm font-medium text-muted transition-colors hover:text-primary"
       data-testid="codex-entity-back"
     >
-      <UIcon name="i-lucide-arrow-left" class="size-4" />
+      <UIcon name="i-tabler-arrow-left" class="size-4" />
       {{ t('codexHub.detail.back', { section: boardLabel }) }}
     </RouterLink>
 
@@ -273,7 +273,7 @@ function formatBuildTime(totalSeconds: number): string {
         <UAlert
           color="error"
           variant="subtle"
-          icon="i-lucide-circle-alert"
+          icon="i-tabler-alert-circle"
           :title="notFound ? t('codexHub.detail.notFound') : t('codexHub.detail.loadFailed')"
           :description="notFound ? '' : t('codexHub.detail.loadFailedDescription')"
           data-testid="codex-entity-error"
@@ -297,7 +297,7 @@ function formatBuildTime(totalSeconds: number): string {
             :src="detail.imageUrl"
             :alt="detail.name"
             class="size-28 shrink-0 sm:size-32"
-            :icon="kind === 'item' ? 'i-lucide-package' : 'i-lucide-gem'"
+            :icon="kind === 'item' ? 'i-tabler-package' : 'i-tabler-diamond'"
           />
           <div class="min-w-0 flex-1 space-y-3">
             <div>
@@ -351,7 +351,7 @@ function formatBuildTime(totalSeconds: number): string {
                 :variant="itemInCraftingPlan ? 'outline' : 'soft'"
                 :color="itemInCraftingPlan ? 'neutral' : 'primary'"
                 size="sm"
-                :icon="itemInCraftingPlan ? 'i-lucide-check' : 'i-lucide-hammer'"
+                :icon="itemInCraftingPlan ? 'i-tabler-check' : 'i-tabler-hammer'"
                 :loading="addingCrafting"
                 :disabled="itemInCraftingPlan || addingCrafting"
                 :aria-label="t('crafting.calculator.addToPlan')"
@@ -370,7 +370,7 @@ function formatBuildTime(totalSeconds: number): string {
                 variant="soft"
                 color="primary"
                 size="sm"
-                icon="i-lucide-calculator"
+                icon="i-tabler-calculator"
                 data-testid="item-open-riven"
               >
                 {{ t('riven.openFromItem') }}
@@ -515,7 +515,7 @@ function formatBuildTime(totalSeconds: number): string {
                 v-if="itemDetail.recipe.buildTime !== null"
                 class="inline-flex items-center gap-1.5 rounded-full border border-default bg-elevated/40 px-2.5 py-1 text-toned"
               >
-                <UIcon name="i-lucide-clock" class="size-4 shrink-0 text-primary" data-testid="recipe-time-icon" />
+                <UIcon name="i-tabler-clock" class="size-4 shrink-0 text-primary" data-testid="recipe-time-icon" />
                 <span>
                   {{
                     t('database.entity.buildTime', {
@@ -541,7 +541,7 @@ function formatBuildTime(totalSeconds: number): string {
                 :src="part.iconUrl"
                 :alt="part.name"
                 class="size-9 shrink-0"
-                icon="i-lucide-package"
+                icon="i-tabler-package"
               />
               <span class="min-w-0 flex-1 break-words text-toned">{{ part.name }}</span>
               <span class="shrink-0 rounded-md bg-elevated px-1.5 py-0.5 font-mono text-xs tabular-nums text-highlighted">

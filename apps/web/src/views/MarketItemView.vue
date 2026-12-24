@@ -405,7 +405,7 @@ function itemTags(tags: string[]): string[] {
           variant="ghost"
           color="neutral"
           size="xs"
-          icon="i-lucide-arrow-left"
+          icon="i-tabler-arrow-left"
         >
           {{ t('market.item.back') }}
         </UButton>
@@ -420,7 +420,7 @@ function itemTags(tags: string[]): string[] {
       v-if="sourceRequestedButUnsupported"
       color="warning"
       variant="subtle"
-      icon="i-lucide-info"
+      icon="i-tabler-info-circle"
       :title="t('market.wmUnsupportedCn')"
     />
 
@@ -436,7 +436,7 @@ function itemTags(tags: string[]): string[] {
         <UAlert
           color="error"
           variant="subtle"
-          icon="i-lucide-circle-alert"
+          icon="i-tabler-alert-circle"
           :title="marketErrorMessage(itemQuery.error.value, (key) => t(key), t('market.item.loadFailed'))"
         />
         <UButton variant="outline" color="neutral" @click="itemQuery.refetch()">
@@ -489,17 +489,17 @@ function itemTags(tags: string[]): string[] {
             <UButton
               v-if="libraryRoute"
               :to="libraryRoute"
-              icon="i-lucide-book-open"
+              icon="i-tabler-book-2"
               variant="outline"
               color="neutral"
               data-testid="market-view-in-library"
             >
               {{ t('market.viewInLibrary') }}
             </UButton>
-            <UButton icon="i-lucide-upload" color="primary" @click="openPublish('sell')">
+            <UButton icon="i-tabler-upload" color="primary" @click="openPublish('sell')">
               {{ t('market.publishSell') }}
             </UButton>
-            <UButton icon="i-lucide-download" variant="outline" color="neutral" @click="openPublish('buy')">
+            <UButton icon="i-tabler-download" variant="outline" color="neutral" @click="openPublish('buy')">
               {{ t('market.publishBuy') }}
             </UButton>
           </div>
@@ -512,7 +512,7 @@ function itemTags(tags: string[]): string[] {
           <template #header>
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
-                <UIcon name="i-lucide-store" class="size-4 text-primary" />
+                <UIcon name="i-tabler-building-store" class="size-4 text-primary" />
                 <h2 class="font-semibold text-highlighted">{{ t('market.sourceWfn') }}</h2>
                 <UBadge color="neutral" variant="soft" size="sm">
                   {{ realm === 'cn' ? t('market.realmCn') : t('market.realmGlobal') }}
@@ -525,7 +525,7 @@ function itemTags(tags: string[]): string[] {
                 size="xs"
                 variant="ghost"
                 color="neutral"
-                icon="i-lucide-refresh-cw"
+                icon="i-tabler-refresh"
                 @click="itemQuery.refetch()"
               >
                 {{ t('market.refresh') }}
@@ -670,7 +670,7 @@ function itemTags(tags: string[]): string[] {
           <template #header>
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-2">
-                <UIcon name="i-lucide-globe" class="size-4 text-primary" />
+                <UIcon name="i-tabler-world" class="size-4 text-primary" />
                 <h2 class="font-semibold text-highlighted">{{ t('market.sourceWm') }}</h2>
                 <UBadge color="neutral" variant="soft" size="sm">{{ t('market.realmGlobal') }}</UBadge>
                 <UBadge color="neutral" variant="soft" size="sm">
@@ -706,7 +706,7 @@ function itemTags(tags: string[]): string[] {
 
           <template v-if="!user">
             <div class="flex flex-col items-center gap-3 py-8 text-center">
-              <UIcon name="i-lucide-lock" class="size-8 text-muted" />
+              <UIcon name="i-tabler-lock" class="size-8 text-muted" />
               <p class="text-sm text-muted">{{ t('market.wmLoginRequired') }}</p>
               <UButton @click="goLogin">{{ t('market.login') }}</UButton>
             </div>
@@ -722,7 +722,7 @@ function itemTags(tags: string[]): string[] {
                 class="inline-flex items-center gap-1 text-primary hover:underline"
               >
                 {{ t('market.viewOnWm') }}
-                <UIcon name="i-lucide-external-link" class="size-3" />
+                <UIcon name="i-tabler-external-link" class="size-3" />
               </a>
               <span v-if="wmOrders">
                 · {{ t('market.updatedAt', { date: formatMarketTime(wmOrders.meta.updatedAt, locale) }) }}
@@ -734,7 +734,7 @@ function itemTags(tags: string[]): string[] {
             </div>
 
             <div v-else-if="wmQuery.isError.value" class="space-y-3">
-              <UAlert color="error" variant="subtle" icon="i-lucide-circle-alert" :title="wmErrorText" />
+              <UAlert color="error" variant="subtle" icon="i-tabler-alert-circle" :title="wmErrorText" />
               <UButton size="sm" variant="outline" color="neutral" @click="wmQuery.refetch()">
                 {{ t('market.refresh') }}
               </UButton>
@@ -843,7 +843,7 @@ function itemTags(tags: string[]): string[] {
         <template #header>
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
-              <UIcon name="i-lucide-chart-line" class="size-4 text-primary" />
+              <UIcon name="i-tabler-chart-line" class="size-4 text-primary" />
               <h2 class="font-semibold text-highlighted">{{ t('market.historyTitle') }}</h2>
               <span class="text-xs text-muted">
                 {{ source === 'wm' ? t('market.sourceWm') : t('market.sourceWfn') }}
@@ -856,7 +856,7 @@ function itemTags(tags: string[]): string[] {
         </template>
 
         <div v-if="!user" class="flex flex-col items-center gap-3 py-6 text-center">
-          <UIcon name="i-lucide-lock" class="size-7 text-muted" />
+          <UIcon name="i-tabler-lock" class="size-7 text-muted" />
           <p class="text-sm text-muted">{{ t('market.historyLoginRequired') }}</p>
           <UButton size="sm" @click="goLogin">{{ t('market.login') }}</UButton>
         </div>
@@ -866,7 +866,7 @@ function itemTags(tags: string[]): string[] {
             v-else-if="historyQuery.isError.value"
             color="warning"
             variant="subtle"
-            icon="i-lucide-triangle-alert"
+            icon="i-tabler-alert-triangle"
             :title="marketErrorMessage(historyQuery.error.value, (key) => t(key), t('market.historyUnavailable'))"
           />
           <template v-else-if="historyData?.source === 'wm'">

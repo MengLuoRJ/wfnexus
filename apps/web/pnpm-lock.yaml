@@ -54,6 +54,9 @@ importers:
       '@iconify-json/lucide':
         specifier: ^1.2.168
         version: 1.2.168
+      '@iconify-json/tabler':
+        specifier: ^1.2.54
+        version: 1.2.54
       '@tsconfig/node26':
         specifier: ^26.0.2
         version: 26.0.2
@@ -328,6 +331,9 @@ packages:
 
   '@iconify-json/lucide@1.2.168':
     resolution: {integrity: sha512-wxyPaFU/mjTz+3AKZN+bgXshr1bV/t+sHOz4F84NeKDB8w6zkVQPTTefnHuT08DaJL/xWbZGbXPjZ6jc8etIfA==}
+
+  '@iconify-json/tabler@1.2.54':
+    resolution: {integrity: sha512-OqT3AIC8/WYh4EuqRjDllVa43d1FRfoo5v5RjYICEA5BajuBMAf+SPLU8VXOGmRrFVMlzn+vAWuoe0KlDOQnMA==}
 
   '@iconify/collections@1.0.780':
     resolution: {integrity: sha512-6mm7UeQkNwnqosh7iDrhDoFg2RDsvuMMfzsBHD1JA5mAbRglqE/Famaxvwx7u6jpn4gOzi4VJd5J1OsbrRJZNg==}
@@ -3720,6 +3726,10 @@ snapshots:
   '@humanwhocodes/retry@0.4.3': {}
 
   '@iconify-json/lucide@1.2.168':
+    dependencies:
+      '@iconify/types': 2.0.0
+
+  '@iconify-json/tabler@1.2.54':
     dependencies:
       '@iconify/types': 2.0.0
 

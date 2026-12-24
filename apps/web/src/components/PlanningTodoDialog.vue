@@ -8,16 +8,16 @@ type DialogTab = TodoCategory | 'custom'
 type CustomCycle = 'none' | 'daily' | 'weekly'
 
 const TABS: Array<{ key: DialogTab; icon: string }> = [
-  { key: 'daily', icon: 'i-lucide-sun' },
-  { key: 'weekly', icon: 'i-lucide-calendar-days' },
-  { key: 'limited', icon: 'i-lucide-hourglass' },
-  { key: 'custom', icon: 'i-lucide-square-pen' },
+  { key: 'daily', icon: 'i-tabler-sun' },
+  { key: 'weekly', icon: 'i-tabler-calendar' },
+  { key: 'limited', icon: 'i-tabler-hourglass' },
+  { key: 'custom', icon: 'i-tabler-edit' },
 ]
 
 const CUSTOM_CYCLES: Array<{ key: CustomCycle; icon: string }> = [
-  { key: 'none', icon: 'i-lucide-circle-slash' },
-  { key: 'daily', icon: 'i-lucide-sun' },
-  { key: 'weekly', icon: 'i-lucide-calendar-days' },
+  { key: 'none', icon: 'i-tabler-ban' },
+  { key: 'daily', icon: 'i-tabler-sun' },
+  { key: 'weekly', icon: 'i-tabler-calendar' },
 ]
 
 const props = defineProps<{
@@ -148,7 +148,7 @@ function handleAddCustom() {
                 size="xs"
                 :variant="systemRecurring ? 'solid' : 'outline'"
                 :color="systemRecurring ? 'primary' : 'neutral'"
-                icon="i-lucide-repeat"
+                icon="i-tabler-repeat"
                 :aria-pressed="systemRecurring"
                 data-testid="planning-todo-system-repeat-recurring"
                 @click="systemRecurring = true"
@@ -159,7 +159,7 @@ function handleAddCustom() {
                 size="xs"
                 :variant="!systemRecurring ? 'solid' : 'outline'"
                 :color="!systemRecurring ? 'primary' : 'neutral'"
-                icon="i-lucide-circle-dot"
+                icon="i-tabler-circle-dot"
                 :aria-pressed="!systemRecurring"
                 data-testid="planning-todo-system-repeat-once"
                 @click="systemRecurring = false"
@@ -218,7 +218,7 @@ function handleAddCustom() {
                   size="xs"
                   :variant="addedSet.has(task.sourceKey) ? 'outline' : 'solid'"
                   :color="addedSet.has(task.sourceKey) ? 'neutral' : 'primary'"
-                  :icon="addedSet.has(task.sourceKey) ? 'i-lucide-check' : 'i-lucide-plus'"
+                  :icon="addedSet.has(task.sourceKey) ? 'i-tabler-check' : 'i-tabler-plus'"
                   :loading="addingSourceKey === task.sourceKey"
                   :disabled="addedSet.has(task.sourceKey) || addingSourceKey !== null"
                   :data-testid="`planning-todo-add-system-${task.sourceKey}`"
@@ -297,7 +297,7 @@ function handleAddCustom() {
                   size="xs"
                   :variant="customRecurring ? 'solid' : 'outline'"
                   :color="customRecurring ? 'primary' : 'neutral'"
-                  icon="i-lucide-repeat"
+                  icon="i-tabler-repeat"
                   :aria-pressed="customRecurring"
                   data-testid="planning-todo-repeat-recurring"
                   @click="customRecurring = true"
@@ -308,7 +308,7 @@ function handleAddCustom() {
                   size="xs"
                   :variant="!customRecurring ? 'solid' : 'outline'"
                   :color="!customRecurring ? 'primary' : 'neutral'"
-                  icon="i-lucide-circle-dot"
+                  icon="i-tabler-circle-dot"
                   :aria-pressed="!customRecurring"
                   data-testid="planning-todo-repeat-once"
                   @click="customRecurring = false"
@@ -324,7 +324,7 @@ function handleAddCustom() {
             <div class="flex justify-end">
               <UButton
                 type="submit"
-                icon="i-lucide-plus"
+                icon="i-tabler-plus"
                 :loading="addingCustom"
                 data-testid="planning-todo-add-custom"
               >

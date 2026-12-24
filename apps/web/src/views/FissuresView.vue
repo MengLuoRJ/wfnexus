@@ -225,7 +225,7 @@ const updatedLabel = computed(() =>
         <UAlert
           color="error"
           variant="subtle"
-          icon="i-lucide-circle-alert"
+          icon="i-tabler-alert-circle"
           :title="t('fissures.loadFailedTitle')"
           :description="t('fissures.loadFailedDescription')"
           data-testid="fissures-error"
@@ -241,7 +241,7 @@ const updatedLabel = computed(() =>
         v-if="data.meta.stale"
         color="warning"
         variant="subtle"
-        icon="i-lucide-triangle-alert"
+        icon="i-tabler-alert-triangle"
         :title="t('fissures.staleTitle')"
         :description="t('fissures.staleDescription')"
         data-testid="fissures-stale-alert"

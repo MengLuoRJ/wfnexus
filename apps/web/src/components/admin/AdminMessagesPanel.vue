@@ -60,7 +60,7 @@ async function submit() {
     toast.add({
       title: t('adminCenter.messages.sentToast', { count: result.recipientCount }),
       color: 'success',
-      icon: 'i-lucide-circle-check',
+      icon: 'i-tabler-circle-check',
     })
     form.title = ''
     form.body = ''
@@ -78,7 +78,7 @@ async function submit() {
             ? t('adminCenter.messages.errors.invalidRecipient')
             : t('adminCenter.messages.errors.failed'),
       color: 'error',
-      icon: 'i-lucide-circle-alert',
+      icon: 'i-tabler-alert-circle',
     })
   } finally {
     sending.value = false
@@ -168,7 +168,7 @@ function goPage(next: number) {
         <div class="flex justify-end">
           <UButton
             type="submit"
-            icon="i-lucide-send"
+            icon="i-tabler-send"
             :loading="sending"
             :disabled="sending"
             data-testid="admin-message-send"

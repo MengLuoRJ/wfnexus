@@ -49,7 +49,7 @@ useHead({
       class="inline-flex items-center gap-1.5 text-sm font-medium text-muted transition-colors hover:text-primary"
       data-testid="codex-mod-back"
     >
-      <UIcon name="i-lucide-arrow-left" class="size-4" />
+      <UIcon name="i-tabler-arrow-left" class="size-4" />
       {{ t('codexHub.detail.back', { section: t('codexHub.sections.mods') }) }}
     </RouterLink>
 
@@ -66,7 +66,7 @@ useHead({
         <UAlert
           color="error"
           variant="subtle"
-          icon="i-lucide-circle-alert"
+          icon="i-tabler-alert-circle"
           :title="notFound ? t('database.mods.detailNotFound') : t('database.mods.detailLoadFailed')"
           :description="notFound ? '' : t('database.mods.detailLoadFailedDescription')"
           data-testid="mod-detail-error"

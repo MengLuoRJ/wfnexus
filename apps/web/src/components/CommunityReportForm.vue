@@ -86,7 +86,7 @@ async function submit() {
       size="xs"
       variant="ghost"
       color="neutral"
-      icon="i-lucide-flag"
+      icon="i-tabler-flag"
       :data-testid="`${testIdPrefix}-trigger`"
       @click="open = true"
     >
@@ -105,7 +105,7 @@ async function submit() {
           size="xs"
           variant="ghost"
           color="neutral"
-          icon="i-lucide-x"
+          icon="i-tabler-x"
           :aria-label="t('community.report.cancel')"
           @click="close"
         />

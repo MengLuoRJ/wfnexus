@@ -405,7 +405,7 @@ async function handleReportAction(
         <UButton
           :to="{ name: 'community-build-new' }"
           size="sm"
-          icon="i-lucide-plus"
+          icon="i-tabler-plus"
           data-testid="community-new-build"
         >
           {{ t('community.newBuild') }}
@@ -415,7 +415,7 @@ async function handleReportAction(
           size="sm"
           variant="outline"
           color="neutral"
-          icon="i-lucide-pen-line"
+          icon="i-tabler-pencil"
           data-testid="community-new-guide"
         >
           {{ t('community.newGuide') }}
@@ -434,7 +434,7 @@ async function handleReportAction(
       data-testid="community-guest-gate"
     >
       <span class="mx-auto flex size-12 items-center justify-center rounded-2xl bg-info/15 text-info">
-        <UIcon name="i-lucide-users" class="size-6" />
+        <UIcon name="i-tabler-users" class="size-6" />
       </span>
       <div>
         <h2 class="text-lg font-semibold text-highlighted">{{ t('community.guestTitle') }}</h2>
@@ -445,7 +445,7 @@ async function handleReportAction(
       <div class="flex flex-wrap justify-center gap-2">
         <UButton
           :to="{ name: 'login', query: { redirect: route.fullPath } }"
-          icon="i-lucide-log-in"
+          icon="i-tabler-login"
           data-testid="community-login-link"
         >
           {{ t('community.login') }}
@@ -488,7 +488,7 @@ async function handleReportAction(
         <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
           <UInput
             v-model="searchInput"
-            icon="i-lucide-search"
+            icon="i-tabler-search"
             :placeholder="t('community.searchPlaceholder')"
             class="w-full lg:max-w-sm"
             autocomplete="off"
@@ -551,7 +551,7 @@ async function handleReportAction(
                 :src="build.targetImageUrl"
                 :alt="build.targetName"
                 class="size-14 shrink-0"
-                icon="i-lucide-shield"
+                icon="i-tabler-shield"
               />
               <div class="min-w-0">
                 <p class="text-xs text-muted">
@@ -608,7 +608,7 @@ async function handleReportAction(
       <div v-else-if="activeTab === 'guides'" class="space-y-4" data-testid="community-guides-tab">
         <UInput
           v-model="searchInput"
-          icon="i-lucide-search"
+          icon="i-tabler-search"
           :placeholder="t('community.guideSearchPlaceholder')"
           class="w-full lg:max-w-sm"
           autocomplete="off"
@@ -761,7 +761,7 @@ async function handleReportAction(
                     size="xs"
                     variant="outline"
                     color="neutral"
-                    icon="i-lucide-pencil"
+                    icon="i-tabler-pencil"
                     :data-testid="`my-build-edit-${build.id}`"
                   >
                     {{ t('community.card.edit') }}
@@ -771,7 +771,7 @@ async function handleReportAction(
                     size="xs"
                     variant="outline"
                     color="neutral"
-                    icon="i-lucide-pencil"
+                    icon="i-tabler-pencil"
                     disabled
                     :data-testid="`my-build-edit-${build.id}`"
                   >
@@ -781,7 +781,7 @@ async function handleReportAction(
                     size="xs"
                     variant="outline"
                     color="error"
-                    icon="i-lucide-trash-2"
+                    icon="i-tabler-trash"
                     :loading="deletingKey === `build:${build.id}`"
                     :data-testid="`my-build-delete-${build.id}`"
                     @click="removeMyBuild(build)"
@@ -851,7 +851,7 @@ async function handleReportAction(
                     size="xs"
                     variant="outline"
                     color="neutral"
-                    icon="i-lucide-pencil"
+                    icon="i-tabler-pencil"
                     :data-testid="`my-guide-edit-${guide.id}`"
                   >
                     {{ t('community.card.edit') }}
@@ -861,7 +861,7 @@ async function handleReportAction(
                     size="xs"
                     variant="outline"
                     color="neutral"
-                    icon="i-lucide-pencil"
+                    icon="i-tabler-pencil"
                     disabled
                     :data-testid="`my-guide-edit-${guide.id}`"
                   >
@@ -871,7 +871,7 @@ async function handleReportAction(
                     size="xs"
                     variant="outline"
                     color="error"
-                    icon="i-lucide-trash-2"
+                    icon="i-tabler-trash"
                     :loading="deletingKey === `guide:${guide.id}`"
                     :data-testid="`my-guide-delete-${guide.id}`"
                     @click="removeMyGuide(guide)"
@@ -1048,7 +1048,7 @@ async function handleReportAction(
                 size="xs"
                 variant="outline"
                 color="neutral"
-                icon="i-lucide-x"
+                icon="i-tabler-x"
                 :loading="actingReportId === report.id"
                 :data-testid="`admin-report-dismiss-${report.id}`"
                 @click="handleReportAction(report, 'dismiss')"
@@ -1059,7 +1059,7 @@ async function handleReportAction(
                 size="xs"
                 variant="outline"
                 color="warning"
-                icon="i-lucide-eye-off"
+                icon="i-tabler-eye-off"
                 :loading="actingReportId === report.id"
                 :data-testid="`admin-report-hide-${report.id}`"
                 @click="handleReportAction(report, 'hide')"
@@ -1070,7 +1070,7 @@ async function handleReportAction(
                 size="xs"
                 variant="outline"
                 color="error"
-                icon="i-lucide-trash-2"
+                icon="i-tabler-trash"
                 :loading="actingReportId === report.id"
                 :data-testid="`admin-report-delete-${report.id}`"
                 @click="handleReportAction(report, 'delete')"

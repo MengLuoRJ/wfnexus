@@ -298,7 +298,7 @@ const totalPages = computed(() => Math.max(1, Math.ceil(currentTotal.value / 20)
         <UAlert
           color="error"
           variant="subtle"
-          icon="i-lucide-circle-alert"
+          icon="i-tabler-alert-circle"
           :title="marketErrorMessage(summaryQuery.error.value, (key) => t(key), t('market.me.loadFailed'))"
         />
         <UButton variant="outline" color="neutral" @click="summaryQuery.refetch()">
@@ -434,7 +434,7 @@ const totalPages = computed(() => Math.max(1, Math.ceil(currentTotal.value / 20)
           <UAlert
             color="error"
             variant="subtle"
-            icon="i-lucide-circle-alert"
+            icon="i-tabler-alert-circle"
             :title="marketErrorMessage(currentQuery.error.value, (key) => t(key))"
           />
           <UButton size="sm" variant="outline" color="neutral" @click="currentQuery.refetch()">
@@ -495,7 +495,7 @@ const totalPages = computed(() => Math.max(1, Math.ceil(currentTotal.value / 20)
                     </div>
                   </div>
                   <div class="flex flex-wrap items-center gap-1.5">
-                    <UButton size="xs" variant="outline" color="neutral" icon="i-lucide-copy" @click="copyAd(order)">
+                    <UButton size="xs" variant="outline" color="neutral" icon="i-tabler-copy" @click="copyAd(order)">
                       {{ t('market.me.copyAd') }}
                     </UButton>
                     <template v-if="order.status === 'active'">
@@ -664,7 +664,7 @@ const totalPages = computed(() => Math.max(1, Math.ceil(currentTotal.value / 20)
               :placeholder="t('market.me.counterpartyPlaceholder')"
             />
           </div>
-          <UAlert v-if="completeError" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="completeError" />
+          <UAlert v-if="completeError" color="error" variant="subtle" icon="i-tabler-alert-circle" :title="completeError" />
           <div class="flex justify-end gap-2">
             <UButton variant="outline" color="neutral" :disabled="completing" @click="completeOpen = false">
               {{ t('market.cancel') }}

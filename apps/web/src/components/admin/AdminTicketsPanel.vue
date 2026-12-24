@@ -52,7 +52,7 @@ async function reply(ticket: FeedbackItem) {
     toast.add({
       title: t('adminCenter.tickets.replyRequired'),
       color: 'error',
-      icon: 'i-lucide-circle-alert',
+      icon: 'i-tabler-alert-circle',
     })
     return
   }
@@ -64,14 +64,14 @@ async function reply(ticket: FeedbackItem) {
     toast.add({
       title: t('adminCenter.tickets.repliedToast'),
       color: 'success',
-      icon: 'i-lucide-circle-check',
+      icon: 'i-tabler-circle-check',
     })
     await queryClient.invalidateQueries({ queryKey: ['admin-feedback'] })
   } catch {
     toast.add({
       title: t('adminCenter.tickets.failed'),
       color: 'error',
-      icon: 'i-lucide-circle-alert',
+      icon: 'i-tabler-alert-circle',
     })
   } finally {
     actingId.value = null
@@ -86,14 +86,14 @@ async function toggleStatus(ticket: FeedbackItem) {
     toast.add({
       title: t('adminCenter.tickets.statusUpdated'),
       color: 'success',
-      icon: 'i-lucide-circle-check',
+      icon: 'i-tabler-circle-check',
     })
     await queryClient.invalidateQueries({ queryKey: ['admin-feedback'] })
   } catch {
     toast.add({
       title: t('adminCenter.tickets.failed'),
       color: 'error',
-      icon: 'i-lucide-circle-alert',
+      icon: 'i-tabler-alert-circle',
     })
   } finally {
     actingId.value = null
@@ -227,7 +227,7 @@ function goPage(next: number) {
             </label>
             <UButton
               size="sm"
-              icon="i-lucide-send"
+              icon="i-tabler-send"
               :loading="actingId === ticket.id"
               :disabled="Boolean(actingId)"
               data-testid="admin-ticket-reply-send"

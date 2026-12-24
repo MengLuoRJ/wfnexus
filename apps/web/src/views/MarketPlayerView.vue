@@ -73,7 +73,7 @@ async function giveCredit() {
           variant="ghost"
           color="neutral"
           size="xs"
-          icon="i-lucide-arrow-left"
+          icon="i-tabler-arrow-left"
         >
           {{ t('market.item.back') }}
         </UButton>
@@ -96,7 +96,7 @@ async function giveCredit() {
         <UAlert
           color="error"
           variant="subtle"
-          icon="i-lucide-circle-alert"
+          icon="i-tabler-alert-circle"
           :title="marketErrorMessage(playerQuery.error.value, (key) => t(key), t('market.player.notFound'))"
         />
         <UButton variant="outline" color="neutral" @click="playerQuery.refetch()">
@@ -141,7 +141,7 @@ async function giveCredit() {
 
           <div class="flex flex-col items-start gap-2 sm:items-end">
             <div class="flex items-center gap-1.5 text-primary">
-              <UIcon name="i-lucide-thumbs-up" class="size-5" />
+              <UIcon name="i-tabler-thumb-up" class="size-5" />
               <span class="text-2xl font-bold">{{ player.credit }}</span>
               <span class="text-sm text-muted">{{ t('market.stats.credit') }}</span>
             </div>

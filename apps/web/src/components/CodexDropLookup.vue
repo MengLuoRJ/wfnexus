@@ -191,7 +191,7 @@ function visibleDrops(group: DropGroup) {
         <UAlert
           color="error"
           variant="subtle"
-          icon="i-lucide-circle-alert"
+          icon="i-tabler-alert-circle"
           :title="t('database.drops.loadFailedTitle')"
           :description="t('database.drops.loadFailedDescription')"
           data-testid="drops-error"

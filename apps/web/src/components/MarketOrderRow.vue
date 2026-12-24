@@ -93,7 +93,7 @@ function secondaryRankLabel(): string | null {
         {{ t('market.columns.reputation') }}
       </span>
       <span class="inline-flex items-center gap-1 text-sm text-highlighted">
-        <UIcon name="i-lucide-thumbs-up" class="size-3.5 text-muted" />
+        <UIcon name="i-tabler-thumb-up" class="size-3.5 text-muted" />
         {{ row.reputation }}
       </span>
     </div>
@@ -148,7 +148,7 @@ function secondaryRankLabel(): string | null {
         >
           {{ t('market.edit') }}
         </UButton>
-        <UButton size="xs" icon="i-lucide-copy" @click="emit('copy')">
+        <UButton size="xs" icon="i-tabler-copy" @click="emit('copy')">
           {{ t('market.copyWhisper') }}
         </UButton>
       </div>

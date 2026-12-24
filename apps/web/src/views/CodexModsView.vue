@@ -278,7 +278,7 @@ const rarityPillOptions = computed(() =>
           <UAlert
             color="error"
             variant="subtle"
-            icon="i-lucide-circle-alert"
+            icon="i-tabler-alert-circle"
             :title="t('database.mods.loadFailedTitle')"
             :description="t('database.mods.loadFailedDescription')"
             data-testid="mods-error"

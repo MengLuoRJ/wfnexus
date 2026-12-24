@@ -327,7 +327,7 @@ function moreRewardCount(relic: RelicSummary) {
                 variant="ghost"
                 color="neutral"
                 size="sm"
-                icon="i-lucide-x"
+                icon="i-tabler-x"
                 :aria-label="t('relics.detail.close')"
                 data-testid="relic-detail-close"
                 @click="closeRelic()"
@@ -348,7 +348,7 @@ function moreRewardCount(relic: RelicSummary) {
           <UAlert
             color="error"
             variant="subtle"
-            icon="i-lucide-circle-alert"
+            icon="i-tabler-alert-circle"
             :title="detailNotFound ? t('relics.detail.notFound') : t('relics.detail.loadFailed')"
             :description="detailNotFound ? '' : t('relics.detail.loadFailedDescription')"
             data-testid="relic-detail-error"
@@ -458,7 +458,7 @@ function moreRewardCount(relic: RelicSummary) {
               <UAlert
                 color="info"
                 variant="subtle"
-                icon="i-lucide-info"
+                icon="i-tabler-info-circle"
                 :title="t('relics.detail.vaultedNoLocationsTitle')"
                 :description="t('relics.detail.vaultedNoLocationsDescription')"
                 data-testid="relic-no-locations"
@@ -514,7 +514,7 @@ function moreRewardCount(relic: RelicSummary) {
         <UAlert
           color="error"
           variant="subtle"
-          icon="i-lucide-circle-alert"
+          icon="i-tabler-alert-circle"
           :title="t('relics.loadFailedTitle')"
           :description="t('relics.loadFailedDescription')"
           data-testid="relics-error"

@@ -95,7 +95,7 @@ async function handleSubmit() {
         <UAlert
           color="success"
           variant="subtle"
-          icon="i-lucide-circle-check"
+          icon="i-tabler-circle-check"
           :title="t('auth.resetSuccessTitle')"
           :description="t('auth.resetSuccessDescription')"
         />
@@ -108,7 +108,7 @@ async function handleSubmit() {
         <UAlert
           color="error"
           variant="subtle"
-          icon="i-lucide-link-2-off"
+          icon="i-tabler-unlink"
           :title="t('auth.resetInvalidTitle')"
           :description="t('auth.resetInvalidDescription')"
         />
@@ -131,7 +131,7 @@ async function handleSubmit() {
           color="error"
           variant="subtle"
           :description="formError"
-          icon="i-lucide-circle-alert"
+          icon="i-tabler-alert-circle"
         />
 
         <UFormField

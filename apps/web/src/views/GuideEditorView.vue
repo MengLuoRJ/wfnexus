@@ -276,10 +276,10 @@ function targetKindLabel(kind: CommunityTargetKind): string {
 }
 
 function targetKindIcon(kind: CommunityTargetKind): string {
-  if (kind === 'item') return 'i-lucide-package'
-  if (kind === 'mod') return 'i-lucide-sparkles'
-  if (kind === 'resource') return 'i-lucide-boxes'
-  return 'i-lucide-book-open'
+  if (kind === 'item') return 'i-tabler-package'
+  if (kind === 'mod') return 'i-tabler-sparkles'
+  if (kind === 'resource') return 'i-tabler-packages'
+  return 'i-tabler-book-2'
 }
 
 function describeLoadError(): { title: string; message: string } {
@@ -377,7 +377,7 @@ async function removeGuide() {
         :to="backLink"
         class="inline-flex items-center gap-1 text-sm text-muted transition hover:text-highlighted"
       >
-        <UIcon name="i-lucide-arrow-left" class="size-4" />
+        <UIcon name="i-tabler-arrow-left" class="size-4" />
         {{ t('community.back') }}
       </RouterLink>
       <h1 class="mt-1 text-2xl font-semibold text-highlighted">{{ headerTitle }}</h1>
@@ -397,7 +397,7 @@ async function removeGuide() {
         <span
           class="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-info/15 text-info"
         >
-          <UIcon name="i-lucide-lock-keyhole" class="size-5" />
+          <UIcon name="i-tabler-lock" class="size-5" />
         </span>
         <div>
           <p class="font-medium text-highlighted">{{ t('community.guestTitle') }}</p>
@@ -408,7 +408,7 @@ async function removeGuide() {
         <UButton
           :to="{ name: 'login', query: { redirect: route.fullPath } }"
           size="sm"
-          icon="i-lucide-log-in"
+          icon="i-tabler-login"
         >
           {{ t('community.login') }}
         </UButton>
@@ -469,7 +469,7 @@ async function removeGuide() {
         <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
           <UInput
             v-model="targetSearchInput"
-            icon="i-lucide-search"
+            icon="i-tabler-search"
             :placeholder="t('community.editor.guideTargetPlaceholder')"
             class="w-full lg:max-w-sm"
             autocomplete="off"
@@ -591,7 +591,7 @@ async function removeGuide() {
               size="sm"
               variant="outline"
               color="neutral"
-              icon="i-lucide-repeat"
+              icon="i-tabler-repeat"
               data-testid="guide-target-change"
               @click="clearTarget"
             >
@@ -693,7 +693,7 @@ async function removeGuide() {
                   <UButton
                     :loading="savingStatus === 'published'"
                     :disabled="!canPublish"
-                    icon="i-lucide-globe"
+                    icon="i-tabler-world"
                     data-testid="guide-publish"
                     @click="submit('published')"
                   >
@@ -708,7 +708,7 @@ async function removeGuide() {
                     color="neutral"
                     :loading="savingStatus === 'draft'"
                     :disabled="!canSaveDraft"
-                    icon="i-lucide-save"
+                    icon="i-tabler-device-floppy"
                     data-testid="guide-save-draft"
                     @click="submit('draft')"
                   >
@@ -723,7 +723,7 @@ async function removeGuide() {
                   <UButton
                     :loading="savingStatus === 'published'"
                     :disabled="!canPublish"
-                    icon="i-lucide-save"
+                    icon="i-tabler-device-floppy"
                     data-testid="guide-update"
                     @click="submit('published')"
                   >
@@ -738,7 +738,7 @@ async function removeGuide() {
                     color="neutral"
                     :loading="savingStatus === 'draft'"
                     :disabled="!canSaveDraft"
-                    icon="i-lucide-file-pen-line"
+                    icon="i-tabler-file-pencil"
                     data-testid="guide-revert-draft"
                     @click="submit('draft')"
                   >
@@ -753,7 +753,7 @@ async function removeGuide() {
                   v-if="isEdit"
                   variant="outline"
                   color="error"
-                  icon="i-lucide-trash-2"
+                  icon="i-tabler-trash"
                   :loading="deleting"
                   :disabled="savingStatus !== null || deleting"
                   data-testid="guide-delete"

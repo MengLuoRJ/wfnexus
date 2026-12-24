@@ -606,7 +606,7 @@ async function removeBuild() {
           :to="backLink"
           class="inline-flex items-center gap-1 text-sm text-muted transition hover:text-highlighted"
         >
-          <UIcon name="i-lucide-arrow-left" class="size-4" />
+          <UIcon name="i-tabler-arrow-left" class="size-4" />
           {{ t('community.back') }}
         </RouterLink>
         <h1 class="mt-1 text-2xl font-semibold text-highlighted">{{ headerTitle }}</h1>
@@ -627,7 +627,7 @@ async function removeBuild() {
         <span
           class="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-info/15 text-info"
         >
-          <UIcon name="i-lucide-lock-keyhole" class="size-5" />
+          <UIcon name="i-tabler-lock" class="size-5" />
         </span>
         <div>
           <p class="font-medium text-highlighted">{{ t('community.guestTitle') }}</p>
@@ -638,7 +638,7 @@ async function removeBuild() {
         <UButton
           :to="{ name: 'login', query: { redirect: route.fullPath } }"
           size="sm"
-          icon="i-lucide-log-in"
+          icon="i-tabler-login"
         >
           {{ t('community.login') }}
         </UButton>
@@ -699,7 +699,7 @@ async function removeBuild() {
         <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
           <UInput
             v-model="targetSearchInput"
-            icon="i-lucide-search"
+            icon="i-tabler-search"
             :placeholder="t('community.editor.targetSearchPlaceholder')"
             class="w-full lg:max-w-sm"
             autocomplete="off"
@@ -761,7 +761,7 @@ async function removeBuild() {
               :src="item.imageUrl"
               :alt="item.name"
               class="size-12 shrink-0"
-              icon="i-lucide-shield"
+              icon="i-tabler-shield"
             />
             <div class="min-w-0">
               <p class="truncate font-medium text-highlighted">{{ item.name }}</p>
@@ -828,7 +828,7 @@ async function removeBuild() {
               :src="target.imageUrl"
               :alt="target.name"
               class="size-14 shrink-0"
-              icon="i-lucide-shield"
+              icon="i-tabler-shield"
             />
             <div>
               <p class="text-xs text-muted">{{ target.categoryName }} · {{ target.typeName }}</p>
@@ -841,7 +841,7 @@ async function removeBuild() {
               size="sm"
               variant="outline"
               color="neutral"
-              icon="i-lucide-repeat"
+              icon="i-tabler-repeat"
               data-testid="build-change-target"
               @click="clearTarget"
             >
@@ -981,7 +981,7 @@ async function removeBuild() {
                         :src="view.mod.imageUrl"
                         :alt="view.mod.name"
                         class="size-10 shrink-0"
-                        icon="i-lucide-sparkles"
+                        icon="i-tabler-sparkles"
                       />
                       <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-1.5">
@@ -1001,7 +1001,7 @@ async function removeBuild() {
                             size="xs"
                             variant="ghost"
                             color="neutral"
-                            icon="i-lucide-minus"
+                            icon="i-tabler-minus"
                             :disabled="locked || view.state.rank <= 0"
                             :aria-label="t('community.editor.rankLabel')"
                             :data-testid="`build-slot-rank-down-${view.slot.key}`"
@@ -1022,7 +1022,7 @@ async function removeBuild() {
                             size="xs"
                             variant="ghost"
                             color="neutral"
-                            icon="i-lucide-plus"
+                            icon="i-tabler-plus"
                             :disabled="locked || view.state.rank >= view.mod.fusionLimit"
                             :aria-label="t('community.editor.rankLabel')"
                             :data-testid="`build-slot-rank-up-${view.slot.key}`"
@@ -1036,7 +1036,7 @@ async function removeBuild() {
                         size="xs"
                         variant="outline"
                         color="neutral"
-                        icon="i-lucide-repeat"
+                        icon="i-tabler-repeat"
                         :disabled="locked"
                         :data-testid="`build-slot-replace-${view.slot.key}`"
                         @click="openPicker(view.slot.key)"
@@ -1047,7 +1047,7 @@ async function removeBuild() {
                         size="xs"
                         variant="ghost"
                         color="error"
-                        icon="i-lucide-x"
+                        icon="i-tabler-x"
                         :disabled="locked"
                         :data-testid="`build-slot-remove-${view.slot.key}`"
                         @click="unequip(view.slot.key)"
@@ -1063,7 +1063,7 @@ async function removeBuild() {
                         :src="view.arcane.imageUrl"
                         :alt="view.arcane.name"
                         class="size-10 shrink-0"
-                        icon="i-lucide-gem"
+                        icon="i-tabler-diamond"
                       />
                       <div class="min-w-0 flex-1">
                         <p
@@ -1077,7 +1077,7 @@ async function removeBuild() {
                             size="xs"
                             variant="ghost"
                             color="neutral"
-                            icon="i-lucide-minus"
+                            icon="i-tabler-minus"
                             :disabled="locked || view.state.rank <= 0"
                             :aria-label="t('community.editor.rankLabel')"
                             :data-testid="`build-slot-rank-down-${view.slot.key}`"
@@ -1098,7 +1098,7 @@ async function removeBuild() {
                             size="xs"
                             variant="ghost"
                             color="neutral"
-                            icon="i-lucide-plus"
+                            icon="i-tabler-plus"
                             :disabled="locked || view.state.rank >= view.arcane.maxRank"
                             :aria-label="t('community.editor.rankLabel')"
                             :data-testid="`build-slot-rank-up-${view.slot.key}`"
@@ -1112,7 +1112,7 @@ async function removeBuild() {
                         size="xs"
                         variant="outline"
                         color="neutral"
-                        icon="i-lucide-repeat"
+                        icon="i-tabler-repeat"
                         :disabled="locked"
                         :data-testid="`build-slot-replace-${view.slot.key}`"
                         @click="openPicker(view.slot.key)"
@@ -1123,7 +1123,7 @@ async function removeBuild() {
                         size="xs"
                         variant="ghost"
                         color="error"
-                        icon="i-lucide-x"
+                        icon="i-tabler-x"
                         :disabled="locked"
                         :data-testid="`build-slot-remove-${view.slot.key}`"
                         @click="unequip(view.slot.key)"
@@ -1141,7 +1141,7 @@ async function removeBuild() {
                     :data-testid="`build-slot-equip-${view.slot.key}`"
                     @click="openPicker(view.slot.key)"
                   >
-                    <UIcon name="i-lucide-plus" class="size-4" />
+                    <UIcon name="i-tabler-plus" class="size-4" />
                     {{ t('community.editor.equip') }}
                   </button>
                 </div>
@@ -1268,7 +1268,7 @@ async function removeBuild() {
                   <UButton
                     :loading="savingStatus === 'published'"
                     :disabled="!canPublish"
-                    icon="i-lucide-globe"
+                    icon="i-tabler-world"
                     data-testid="build-publish"
                     @click="submit('published')"
                   >
@@ -1283,7 +1283,7 @@ async function removeBuild() {
                     color="neutral"
                     :loading="savingStatus === 'draft'"
                     :disabled="!canSaveDraft"
-                    icon="i-lucide-save"
+                    icon="i-tabler-device-floppy"
                     data-testid="build-save-draft"
                     @click="submit('draft')"
                   >
@@ -1298,7 +1298,7 @@ async function removeBuild() {
                   <UButton
                     :loading="savingStatus === 'published'"
                     :disabled="!canPublish"
-                    icon="i-lucide-save"
+                    icon="i-tabler-device-floppy"
                     data-testid="build-update"
                     @click="submit('published')"
                   >
@@ -1313,7 +1313,7 @@ async function removeBuild() {
                     color="neutral"
                     :loading="savingStatus === 'draft'"
                     :disabled="!canSaveDraft"
-                    icon="i-lucide-file-pen-line"
+                    icon="i-tabler-file-pencil"
                     data-testid="build-revert-draft"
                     @click="submit('draft')"
                   >
@@ -1328,7 +1328,7 @@ async function removeBuild() {
                   v-if="isEdit"
                   variant="outline"
                   color="error"
-                  icon="i-lucide-trash-2"
+                  icon="i-tabler-trash"
                   :loading="deleting"
                   :disabled="savingStatus !== null || deleting"
                   data-testid="build-delete"
@@ -1373,7 +1373,7 @@ async function removeBuild() {
               size="xs"
               variant="ghost"
               color="neutral"
-              icon="i-lucide-x"
+              icon="i-tabler-x"
               :aria-label="t('community.editor.pickerClose')"
               data-testid="build-picker-close"
               @click="closePicker"
@@ -1382,7 +1382,7 @@ async function removeBuild() {
           <div class="border-b border-default px-4 py-3">
             <UInput
               v-model="pickerSearch"
-              icon="i-lucide-search"
+              icon="i-tabler-search"
               :placeholder="t('community.editor.pickerSearchPlaceholder')"
               class="w-full"
               autocomplete="off"
@@ -1411,7 +1411,7 @@ async function removeBuild() {
                   :src="item.imageUrl"
                   :alt="item.name"
                   class="size-10 shrink-0"
-                  icon="i-lucide-sparkles"
+                  icon="i-tabler-sparkles"
                 />
                 <div class="min-w-0 flex-1">
                   <div class="flex flex-wrap items-center gap-2">

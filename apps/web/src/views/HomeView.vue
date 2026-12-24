@@ -151,7 +151,7 @@ const slides = computed<HomeLiveSlide[]>(() => [
     id: 'fissures',
     title: t('home.liveSlideFissures'),
     subtitle: t('home.liveSlideFissuresSubtitle'),
-    icon: 'i-lucide-zap',
+    icon: 'i-tabler-bolt',
     to: { name: 'fissures' },
     updated: liveUpdatedLabel.value,
   },
@@ -159,7 +159,7 @@ const slides = computed<HomeLiveSlide[]>(() => [
     id: 'sortie',
     title: t('worldstate.sections.sortie'),
     subtitle: t('home.liveSlideSortieSubtitle'),
-    icon: 'i-lucide-swords',
+    icon: 'i-tabler-swords',
     to: { name: 'world-state' },
     updated: worldUpdatedLabel.value,
   },
@@ -167,7 +167,7 @@ const slides = computed<HomeLiveSlide[]>(() => [
     id: 'archon',
     title: t('worldstate.sections.archonHunt'),
     subtitle: t('home.liveSlideArchonSubtitle'),
-    icon: 'i-lucide-skull',
+    icon: 'i-tabler-skull',
     to: { name: 'world-state' },
     updated: worldUpdatedLabel.value,
   },
@@ -175,7 +175,7 @@ const slides = computed<HomeLiveSlide[]>(() => [
     id: 'arbitration',
     title: t('worldstate.sections.arbitration'),
     subtitle: t('home.liveSlideArbitrationSubtitle'),
-    icon: 'i-lucide-scale',
+    icon: 'i-tabler-scale',
     to: { name: 'world-state' },
     updated: worldUpdatedLabel.value,
   },
@@ -183,7 +183,7 @@ const slides = computed<HomeLiveSlide[]>(() => [
     id: 'cycles',
     title: t('worldstate.sections.cycles'),
     subtitle: t('home.liveSlideCyclesSubtitle'),
-    icon: 'i-lucide-sun-moon',
+    icon: 'i-tabler-sun-moon',
     to: { name: 'world-state' },
     updated: worldUpdatedLabel.value,
   },
@@ -207,15 +207,15 @@ function cycleStateLabel(state: string): string {
 useHead({ title: computed(() => t('meta.homeTitle')) })
 
 const moduleIcons: Record<string, string> = {
-  worldState: 'i-lucide-globe',
-  fissure: 'i-lucide-zap',
-  database: 'i-lucide-database',
-  riven: 'i-lucide-calculator',
-  codex: 'i-lucide-book-open',
-  planning: 'i-lucide-list-checks',
-  market: 'i-lucide-store',
-  community: 'i-lucide-users',
-  extras: 'i-lucide-sparkles',
+  worldState: 'i-tabler-world',
+  fissure: 'i-tabler-bolt',
+  database: 'i-tabler-database',
+  riven: 'i-tabler-calculator',
+  codex: 'i-tabler-book-2',
+  planning: 'i-tabler-list-check',
+  market: 'i-tabler-building-store',
+  community: 'i-tabler-users',
+  extras: 'i-tabler-sparkles',
 }
 
 const modules = computed(() => [
@@ -433,7 +433,7 @@ const modules = computed(() => [
                         class="flex h-[236px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-default text-center text-sm text-muted"
                         data-testid="home-live-error"
                       >
-                        <UIcon name="i-lucide-cloud-off" class="size-6" aria-hidden="true" />
+                        <UIcon name="i-tabler-cloud-off" class="size-6" aria-hidden="true" />
                         <p>{{ t('home.liveError') }}</p>
                       </div>
 
@@ -521,7 +521,7 @@ const modules = computed(() => [
                         class="flex h-[236px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-default text-center text-sm text-muted"
                         data-testid="home-world-error"
                       >
-                        <UIcon name="i-lucide-cloud-off" class="size-6" aria-hidden="true" />
+                        <UIcon name="i-tabler-cloud-off" class="size-6" aria-hidden="true" />
                         <p>{{ t('home.liveWorldError') }}</p>
                       </div>
 
@@ -541,7 +541,7 @@ const modules = computed(() => [
                               </UBadge>
                               <span class="inline-flex items-center gap-1.5 text-xs text-muted">
                                 <UIcon
-                                  name="i-lucide-skull"
+                                  name="i-tabler-skull"
                                   class="size-3.5"
                                   aria-hidden="true"
                                 />

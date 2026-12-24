@@ -155,7 +155,7 @@ function platformLabel(platform: ClientPlatform) {
           variant="outline"
           color="neutral"
           size="sm"
-          icon="i-lucide-refresh-cw"
+          icon="i-tabler-refresh"
           :loading="overviewQuery.isFetching.value"
           data-testid="admin-analytics-refresh"
           @click="overviewQuery.refetch()"

@@ -142,7 +142,7 @@ const guideNewLink = computed(() => ({
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div>
         <h2 class="flex items-center gap-2 text-lg font-semibold text-highlighted">
-          <UIcon name="i-lucide-message-square-text" class="size-5 text-primary" />
+          <UIcon name="i-tabler-message-2" class="size-5 text-primary" />
           {{ panelTitle }}
         </h2>
         <p class="mt-0.5 text-sm text-muted">{{ panelSubtitle }}</p>
@@ -163,7 +163,7 @@ const guideNewLink = computed(() => ({
         <span
           class="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-info/15 text-info"
         >
-          <UIcon name="i-lucide-lock-keyhole" class="size-5" />
+          <UIcon name="i-tabler-lock" class="size-5" />
         </span>
         <div>
           <p class="font-medium text-highlighted">{{ t('community.entity.loginTitle') }}</p>
@@ -174,7 +174,7 @@ const guideNewLink = computed(() => ({
         <UButton
           :to="{ name: 'login', query: { redirect: route.fullPath } }"
           size="sm"
-          icon="i-lucide-log-in"
+          icon="i-tabler-login"
           data-testid="entity-community-login"
         >
           {{ t('community.entity.login') }}
@@ -237,7 +237,7 @@ const guideNewLink = computed(() => ({
           <UButton
             :to="{ name: 'community-build-new', query: { target: targetId } }"
             size="sm"
-            icon="i-lucide-plus"
+            icon="i-tabler-plus"
             data-testid="entity-community-new-build"
           >
             {{ t('community.entity.newBuild') }}
@@ -281,7 +281,7 @@ const guideNewLink = computed(() => ({
                 :src="build.targetImageUrl"
                 :alt="build.targetName"
                 class="size-12 shrink-0"
-                icon="i-lucide-shield"
+                icon="i-tabler-shield"
               />
               <div class="min-w-0">
                 <p class="truncate font-medium text-highlighted group-hover:text-primary">
@@ -359,7 +359,7 @@ const guideNewLink = computed(() => ({
             v-if="activeTab === 'guides'"
             :to="guideNewLink"
             size="sm"
-            icon="i-lucide-pen-line"
+            icon="i-tabler-pencil"
             data-testid="entity-community-new-guide"
           >
             {{ t('community.entity.newGuide') }}

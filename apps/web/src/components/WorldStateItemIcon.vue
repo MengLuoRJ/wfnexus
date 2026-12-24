@@ -46,6 +46,6 @@ const iconClass = {
       class="h-full w-full object-contain p-0.5"
       @error="failed = true"
     />
-    <UIcon v-else name="i-lucide-image" class="opacity-40" :class="iconClass" />
+    <UIcon v-else name="i-tabler-photo" class="opacity-40" :class="iconClass" />
   </span>
 </template>

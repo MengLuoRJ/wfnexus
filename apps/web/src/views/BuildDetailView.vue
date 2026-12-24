@@ -225,7 +225,7 @@ const targetLink = computed(() =>
         :to="{ name: 'community' }"
         class="inline-flex items-center gap-1 text-sm text-muted transition hover:text-highlighted"
       >
-        <UIcon name="i-lucide-arrow-left" class="size-4" />
+        <UIcon name="i-tabler-arrow-left" class="size-4" />
         {{ t('community.backToCommunity') }}
       </RouterLink>
     </div>
@@ -244,7 +244,7 @@ const targetLink = computed(() =>
         <span
           class="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-info/15 text-info"
         >
-          <UIcon name="i-lucide-lock-keyhole" class="size-5" />
+          <UIcon name="i-tabler-lock" class="size-5" />
         </span>
         <div>
           <p class="font-medium text-highlighted">{{ t('community.guestTitle') }}</p>
@@ -255,7 +255,7 @@ const targetLink = computed(() =>
         <UButton
           :to="{ name: 'login', query: { redirect: route.fullPath } }"
           size="sm"
-          icon="i-lucide-log-in"
+          icon="i-tabler-login"
         >
           {{ t('community.login') }}
         </UButton>
@@ -280,7 +280,7 @@ const targetLink = computed(() =>
       class="rounded-2xl border border-default bg-elevated/20 p-6 text-center"
       data-testid="build-not-found"
     >
-      <UIcon name="i-lucide-file-question-mark" class="mx-auto size-8 text-muted" />
+      <UIcon name="i-tabler-file-unknown" class="mx-auto size-8 text-muted" />
       <p class="mt-2 font-medium text-highlighted">{{ t('community.detail.notFoundTitle') }}</p>
       <p class="mt-1 text-sm text-muted">{{ t('community.detail.notFoundDescription') }}</p>
       <UButton :to="{ name: 'community' }" class="mt-4" size="sm" variant="outline" color="neutral">
@@ -316,7 +316,7 @@ const targetLink = computed(() =>
               :src="target.imageUrl"
               :alt="target.name"
               class="size-16 shrink-0"
-              icon="i-lucide-shield"
+              icon="i-tabler-shield"
             />
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-2">
@@ -333,7 +333,7 @@ const targetLink = computed(() =>
                   class="inline-flex items-center gap-1 text-xs text-primary hover:underline"
                 >
                   {{ target.name }} · {{ target.categoryName }}
-                  <UIcon name="i-lucide-external-link" class="size-3.5" />
+                  <UIcon name="i-tabler-external-link" class="size-3.5" />
                 </RouterLink>
               </div>
               <h1
@@ -360,7 +360,7 @@ const targetLink = computed(() =>
                 size="sm"
                 variant="outline"
                 color="neutral"
-                icon="i-lucide-pencil"
+                icon="i-tabler-pencil"
                 data-testid="build-edit-link"
               >
                 {{ t('community.detail.edit') }}
@@ -370,7 +370,7 @@ const targetLink = computed(() =>
                 size="sm"
                 variant="outline"
                 color="neutral"
-                icon="i-lucide-pencil"
+                icon="i-tabler-pencil"
                 disabled
                 data-testid="build-edit-link"
               >
@@ -380,7 +380,7 @@ const targetLink = computed(() =>
                 size="sm"
                 variant="outline"
                 color="error"
-                icon="i-lucide-trash-2"
+                icon="i-tabler-trash"
                 :loading="deleting"
                 data-testid="build-delete"
                 @click="removeBuild"
@@ -547,7 +547,7 @@ const targetLink = computed(() =>
                           :src="view.mod.imageUrl"
                           :alt="view.mod.name"
                           class="size-10 shrink-0"
-                          icon="i-lucide-sparkles"
+                          icon="i-tabler-sparkles"
                         />
                         <div class="min-w-0 flex-1">
                           <p class="truncate text-sm font-medium text-highlighted">
@@ -570,7 +570,7 @@ const targetLink = computed(() =>
                           :src="view.arcane.imageUrl"
                           :alt="view.arcane.name"
                           class="size-10 shrink-0"
-                          icon="i-lucide-gem"
+                          icon="i-tabler-diamond"
                         />
                         <div class="min-w-0 flex-1">
                           <p class="truncate text-sm font-medium text-highlighted">
@@ -617,7 +617,7 @@ const targetLink = computed(() =>
                   :src="target.imageUrl"
                   :alt="target.name"
                   class="size-12 shrink-0"
-                  icon="i-lucide-shield"
+                  icon="i-tabler-shield"
                 />
                 <div class="min-w-0">
                   <p class="truncate font-medium text-highlighted">{{ target.name }}</p>
@@ -632,7 +632,7 @@ const targetLink = computed(() =>
                 size="sm"
                 variant="outline"
                 color="neutral"
-                icon="i-lucide-external-link"
+                icon="i-tabler-external-link"
               >
                 {{ t('community.detail.viewTarget') }}
               </UButton>

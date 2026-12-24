@@ -102,7 +102,7 @@ const statusLabel = computed(() => {
   <section class="rounded-xl border border-default p-4" data-testid="codex-progress">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h3 class="flex items-center gap-2 text-sm font-semibold text-highlighted">
-        <UIcon name="i-lucide-bookmark-check" class="size-4 text-primary" />
+        <UIcon name="i-tabler-bookmark-check" class="size-4 text-primary" />
         {{ t('codex.progress.title') }}
       </h3>
       <UBadge
@@ -166,7 +166,7 @@ const statusLabel = computed(() => {
         <UButton
           size="sm"
           variant="soft"
-          icon="i-lucide-plus"
+          icon="i-tabler-plus"
           :disabled="pending || savedCount >= MAX_SCANNED_COUNT"
           data-testid="codex-scan-add"
           @click="submit('increment')"
@@ -177,7 +177,7 @@ const statusLabel = computed(() => {
           size="sm"
           :color="unlocked ? 'neutral' : 'success'"
           variant="soft"
-          :icon="unlocked ? 'i-lucide-lock-open' : 'i-lucide-lock'"
+          :icon="unlocked ? 'i-tabler-lock-open' : 'i-tabler-lock'"
           :disabled="pending"
           data-testid="codex-unlock-toggle"
           @click="submit('toggleUnlock')"
@@ -188,7 +188,7 @@ const statusLabel = computed(() => {
           size="sm"
           variant="ghost"
           color="error"
-          icon="i-lucide-trash-2"
+          icon="i-tabler-trash"
           :disabled="pending || !progress"
           data-testid="codex-progress-clear"
           @click="submit('clear')"

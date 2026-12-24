@@ -390,7 +390,7 @@ function shapeShort(key: RivenShapeKey): string {
         <UAlert
           color="error"
           variant="subtle"
-          icon="i-lucide-circle-alert"
+          icon="i-tabler-alert-circle"
           :title="t('riven.loadOptionsFailedTitle')"
           :description="t('riven.loadOptionsFailedDescription')"
           data-testid="riven-options-error"
@@ -426,7 +426,7 @@ function shapeShort(key: RivenShapeKey): string {
                   :src="selectedWeapon.imageUrl"
                   :alt="selectedWeapon.name"
                   class="size-14 shrink-0"
-                  icon="i-lucide-swords"
+                  icon="i-tabler-swords"
                 />
                 <div class="min-w-0 flex-1 space-y-1">
                   <div class="flex flex-wrap items-center gap-1.5">
@@ -615,7 +615,7 @@ function shapeShort(key: RivenShapeKey): string {
           <UAlert
             color="warning"
             variant="subtle"
-            icon="i-lucide-circle-alert"
+            icon="i-tabler-alert-circle"
             :title="t('riven.weaponNotFound')"
             data-testid="riven-weapon-not-found"
           />
@@ -653,7 +653,7 @@ function shapeShort(key: RivenShapeKey): string {
             <UAlert
               color="error"
               variant="subtle"
-              icon="i-lucide-circle-alert"
+              icon="i-tabler-alert-circle"
               :title="t('riven.loadRangeFailedTitle')"
               :description="t('riven.loadRangeFailedDescription')"
               data-testid="riven-range-error"
@@ -764,7 +764,7 @@ function shapeShort(key: RivenShapeKey): string {
                 :key="notice.key"
                 class="flex items-start gap-1.5"
               >
-                <UIcon name="i-lucide-info" class="mt-0.5 size-3.5 shrink-0 text-primary" />
+                <UIcon name="i-tabler-info-circle" class="mt-0.5 size-3.5 shrink-0 text-primary" />
                 <span>{{ notice.text }}</span>
               </li>
             </ul>
@@ -784,7 +784,7 @@ function shapeShort(key: RivenShapeKey): string {
               <p class="mt-1 text-xs text-muted">{{ t('riven.tableHint') }}</p>
             </div>
             <UIcon
-              name="i-lucide-chevron-down"
+              name="i-tabler-chevron-down"
               class="size-5 shrink-0 text-muted transition-transform group-open:rotate-180"
             />
           </summary>
@@ -893,27 +893,27 @@ function shapeShort(key: RivenShapeKey): string {
         </template>
         <ul class="grid gap-2 text-sm leading-6 text-toned sm:grid-cols-2">
           <li class="flex items-start gap-2">
-            <UIcon name="i-lucide-circle-check" class="mt-1 size-4 shrink-0 text-success" />
+            <UIcon name="i-tabler-circle-check" class="mt-1 size-4 shrink-0 text-success" />
             <span>{{ t('riven.rules.disposition') }}</span>
           </li>
           <li class="flex items-start gap-2">
-            <UIcon name="i-lucide-circle-check" class="mt-1 size-4 shrink-0 text-success" />
+            <UIcon name="i-tabler-circle-check" class="mt-1 size-4 shrink-0 text-success" />
             <span>{{ t('riven.rules.ips') }}</span>
           </li>
           <li class="flex items-start gap-2">
-            <UIcon name="i-lucide-circle-check" class="mt-1 size-4 shrink-0 text-success" />
+            <UIcon name="i-tabler-circle-check" class="mt-1 size-4 shrink-0 text-success" />
             <span>{{ t('riven.rules.spliced') }}</span>
           </li>
           <li class="flex items-start gap-2">
-            <UIcon name="i-lucide-circle-check" class="mt-1 size-4 shrink-0 text-success" />
+            <UIcon name="i-tabler-circle-check" class="mt-1 size-4 shrink-0 text-success" />
             <span>{{ t('riven.rules.ammo') }}</span>
           </li>
           <li class="flex items-start gap-2">
-            <UIcon name="i-lucide-circle-check" class="mt-1 size-4 shrink-0 text-success" />
+            <UIcon name="i-tabler-circle-check" class="mt-1 size-4 shrink-0 text-success" />
             <span>{{ t('riven.rules.heavy') }}</span>
           </li>
           <li class="flex items-start gap-2">
-            <UIcon name="i-lucide-circle-check" class="mt-1 size-4 shrink-0 text-success" />
+            <UIcon name="i-tabler-circle-check" class="mt-1 size-4 shrink-0 text-success" />
             <span>{{ t('riven.rules.eligibility') }}</span>
           </li>
         </ul>

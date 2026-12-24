@@ -656,7 +656,7 @@ async function handleAddSystemTask(task: SystemTask, recurring: boolean) {
     toast.add({
       title: t('todos.errors.saveFailed'),
       color: 'error',
-      icon: 'i-lucide-circle-alert',
+      icon: 'i-tabler-alert-circle',
     })
   } finally {
     addingSystemSourceKey.value = null
@@ -689,7 +689,7 @@ async function handleToggleSystemItem(item: SystemTodoView, completed: boolean) 
       toast.add({
         title: t('todos.errors.toggleFailed'),
         color: 'error',
-        icon: 'i-lucide-circle-alert',
+        icon: 'i-tabler-alert-circle',
       })
     } finally {
       setSystemPending(item.sourceKey, false)
@@ -716,7 +716,7 @@ async function handleRemoveSystemItem(item: SystemTodoView) {
       toast.add({
         title: t('todos.errors.deleteFailed'),
         color: 'error',
-        icon: 'i-lucide-circle-alert',
+        icon: 'i-tabler-alert-circle',
       })
     } finally {
       setSystemPending(item.sourceKey, false)
@@ -761,7 +761,7 @@ async function handleAddCustomTodo(input: {
     toast.add({
       title: t('todos.errors.saveFailed'),
       color: 'error',
-      icon: 'i-lucide-circle-alert',
+      icon: 'i-tabler-alert-circle',
     })
   } finally {
     addingCustomTodo.value = false
@@ -785,7 +785,7 @@ async function patchCustomProgress(todo: CustomTodoView, nextProgress: number) {
       toast.add({
         title: t('todos.errors.toggleFailed'),
         color: 'error',
-        icon: 'i-lucide-circle-alert',
+        icon: 'i-tabler-alert-circle',
       })
     } finally {
       setCustomPending(todo.id, false)
@@ -854,7 +854,7 @@ async function handleSaveEdit(todo: CustomTodoView) {
       toast.add({
         title: t('todos.errors.saveFailed'),
         color: 'error',
-        icon: 'i-lucide-circle-alert',
+        icon: 'i-tabler-alert-circle',
       })
     } finally {
       setCustomPending(todo.id, false)
@@ -885,7 +885,7 @@ async function handleDeleteCustom(todo: CustomTodoView) {
       toast.add({
         title: t('todos.errors.deleteFailed'),
         color: 'error',
-        icon: 'i-lucide-circle-alert',
+        icon: 'i-tabler-alert-circle',
       })
     } finally {
       setCustomPending(todo.id, false)
@@ -1063,7 +1063,7 @@ async function handleUpdateGoal(goal: GoalView, patch: CraftingGoalPatch): Promi
     toast.add({
       title: t('crafting.plan.updateFailed'),
       color: 'error',
-      icon: 'i-lucide-circle-alert',
+      icon: 'i-tabler-alert-circle',
     })
     return false
   } finally {
@@ -1085,7 +1085,7 @@ function onQuantityChange(goal: GoalView, event: Event) {
     toast.add({
       title: t('crafting.plan.quantityInvalid'),
       color: 'error',
-      icon: 'i-lucide-circle-alert',
+      icon: 'i-tabler-alert-circle',
     })
     return
   }
@@ -1110,7 +1110,7 @@ async function handleStartCrafting(goal: GoalView) {
     toast.add({
       title: t('crafting.plan.materialsNotEnough'),
       color: 'warning',
-      icon: 'i-lucide-triangle-alert',
+      icon: 'i-tabler-alert-triangle',
     })
     return
   }
@@ -1124,7 +1124,7 @@ async function handleStartCrafting(goal: GoalView) {
         toast.add({
           title: t('crafting.plan.materialsNotEnough'),
           color: 'warning',
-          icon: 'i-lucide-triangle-alert',
+          icon: 'i-tabler-alert-triangle',
         })
         return
       }
@@ -1136,7 +1136,7 @@ async function handleStartCrafting(goal: GoalView) {
     toast.add({
       title: t('crafting.plan.craftStarted'),
       color: 'success',
-      icon: 'i-lucide-circle-check',
+      icon: 'i-tabler-circle-check',
     })
     return
   }
@@ -1166,7 +1166,7 @@ async function handleStartCrafting(goal: GoalView) {
     toast.add({
       title: t('crafting.plan.craftStarted'),
       color: 'success',
-      icon: 'i-lucide-circle-check',
+      icon: 'i-tabler-circle-check',
     })
   } catch {
     if (consumed && items.length) {
@@ -1185,7 +1185,7 @@ async function handleStartCrafting(goal: GoalView) {
     toast.add({
       title: t('crafting.plan.startFailed'),
       color: 'error',
-      icon: 'i-lucide-circle-alert',
+      icon: 'i-tabler-alert-circle',
     })
   } finally {
     setGoalPending(goal.id, false)
@@ -1203,7 +1203,7 @@ async function handleResetTimer(goal: GoalView) {
     toast.add({
       title: t('crafting.plan.timerReset'),
       color: 'success',
-      icon: 'i-lucide-circle-check',
+      icon: 'i-tabler-circle-check',
     })
   }
 }
@@ -1226,7 +1226,7 @@ async function handleDeleteGoal(goal: GoalView) {
     toast.add({
       title: t('crafting.plan.deleteFailed'),
       color: 'error',
-      icon: 'i-lucide-circle-alert',
+      icon: 'i-tabler-alert-circle',
     })
   } finally {
     setGoalPending(goal.id, false)
@@ -1495,7 +1495,7 @@ async function handleUpdateMaterial(goal: MaterialGoalView, patch: MaterialGoalP
     toast.add({
       title: t('planning.materials.updateFailed'),
       color: 'error',
-      icon: 'i-lucide-circle-alert',
+      icon: 'i-tabler-alert-circle',
     })
     return false
   } finally {
@@ -1517,7 +1517,7 @@ function onMaterialQuantityChange(goal: MaterialGoalView, event: Event) {
     toast.add({
       title: t('planning.materials.quantityInvalid'),
       color: 'error',
-      icon: 'i-lucide-circle-alert',
+      icon: 'i-tabler-alert-circle',
     })
     return
   }
@@ -1542,7 +1542,7 @@ async function handleSetCollected(uniqueName: string, quantity: number): Promise
     toast.add({
       title: t('planning.materials.collectedInvalid'),
       color: 'error',
-      icon: 'i-lucide-circle-alert',
+      icon: 'i-tabler-alert-circle',
     })
     return false
   }
@@ -1563,7 +1563,7 @@ async function handleSetCollected(uniqueName: string, quantity: number): Promise
     toast.add({
       title: t('planning.materials.collectedUpdateFailed'),
       color: 'error',
-      icon: 'i-lucide-circle-alert',
+      icon: 'i-tabler-alert-circle',
     })
     return false
   } finally {
@@ -1580,7 +1580,7 @@ function onCollectedChange(row: SummaryMaterialRow, event: Event) {
     toast.add({
       title: t('planning.materials.collectedInvalid'),
       color: 'error',
-      icon: 'i-lucide-circle-alert',
+      icon: 'i-tabler-alert-circle',
     })
     return
   }
@@ -1657,13 +1657,13 @@ async function handleConvertMaterialToCrafting(goal: MaterialGoalView) {
       toast.add({
         title: t('planning.materials.convertSuccess'),
         color: 'success',
-        icon: 'i-lucide-circle-check',
+        icon: 'i-tabler-circle-check',
       })
     } catch {
       toast.add({
         title: t('planning.materials.convertFailed'),
         color: 'error',
-        icon: 'i-lucide-circle-alert',
+        icon: 'i-tabler-alert-circle',
       })
     }
     return
@@ -1693,13 +1693,13 @@ async function handleConvertMaterialToCrafting(goal: MaterialGoalView) {
     toast.add({
       title: t('planning.materials.convertSuccess'),
       color: 'success',
-      icon: 'i-lucide-circle-check',
+      icon: 'i-tabler-circle-check',
     })
   } catch {
     toast.add({
       title: t('planning.materials.convertFailed'),
       color: 'error',
-      icon: 'i-lucide-circle-alert',
+      icon: 'i-tabler-alert-circle',
     })
   } finally {
     setMaterialPending(goal.id, false)
@@ -1724,7 +1724,7 @@ async function handleDeleteMaterial(goal: MaterialGoalView) {
     toast.add({
       title: t('planning.materials.deleteFailed'),
       color: 'error',
-      icon: 'i-lucide-circle-alert',
+      icon: 'i-tabler-alert-circle',
     })
   } finally {
     setMaterialPending(goal.id, false)
@@ -1819,7 +1819,7 @@ async function handleMerge() {
       toast.add({
         title: mergeError.value,
         color: 'error',
-        icon: 'i-lucide-circle-alert',
+        icon: 'i-tabler-alert-circle',
       })
       return
     }
@@ -1827,7 +1827,7 @@ async function handleMerge() {
     toast.add({
       title: t('planning.merge.success'),
       color: 'success',
-      icon: 'i-lucide-circle-check',
+      icon: 'i-tabler-circle-check',
     })
   } finally {
     merging.value = false
@@ -1956,7 +1956,7 @@ async function refreshAll() {
           variant="outline"
           color="neutral"
           size="sm"
-          icon="i-lucide-globe"
+          icon="i-tabler-world"
         >
           {{ t('todos.openWorldState') }}
         </UButton>
@@ -1964,7 +1964,7 @@ async function refreshAll() {
           variant="outline"
           color="neutral"
           size="sm"
-          icon="i-lucide-refresh-cw"
+          icon="i-tabler-refresh"
           :loading="isRefreshing"
           data-testid="planning-refresh"
           @click="refreshAll"
@@ -1981,7 +1981,7 @@ async function refreshAll() {
     >
       <div class="flex items-start gap-3">
         <span class="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-info/15 text-info">
-          <UIcon name="i-lucide-hard-drive-download" class="size-5" />
+          <UIcon name="i-tabler-download" class="size-5" />
         </span>
         <div>
           <p class="font-medium text-highlighted">{{ t('planning.guest.title') }}</p>
@@ -1991,7 +1991,7 @@ async function refreshAll() {
       <UButton
         :to="{ name: 'login', query: { redirect: '/planning' } }"
         size="sm"
-        icon="i-lucide-log-in"
+        icon="i-tabler-login"
         class="shrink-0"
         data-testid="planning-login-link"
       >
@@ -2007,7 +2007,7 @@ async function refreshAll() {
       <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex items-start gap-3">
           <span class="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
-            <UIcon name="i-lucide-cloud-upload" class="size-5" />
+            <UIcon name="i-tabler-cloud-upload" class="size-5" />
           </span>
           <div>
             <p class="font-medium text-highlighted">{{ t('planning.merge.title') }}</p>
@@ -2026,7 +2026,7 @@ async function refreshAll() {
         <div class="flex shrink-0 flex-wrap items-center gap-2">
           <UButton
             size="sm"
-            icon="i-lucide-cloud-upload"
+            icon="i-tabler-cloud-upload"
             :loading="merging"
             data-testid="planning-merge-button"
             @click="handleMerge"
@@ -2069,7 +2069,7 @@ async function refreshAll() {
         data-testid="planning-tab-todos"
         @click="setTab('todos')"
       >
-        <UIcon name="i-lucide-list-checks" class="size-4" />
+        <UIcon name="i-tabler-list-check" class="size-4" />
         {{ t('planning.tabs.todos') }}
       </button>
       <button
@@ -2085,7 +2085,7 @@ async function refreshAll() {
         data-testid="planning-tab-plan"
         @click="setTab('plan')"
       >
-        <UIcon name="i-lucide-hammer" class="size-4" />
+        <UIcon name="i-tabler-hammer" class="size-4" />
         {{ t('planning.tabs.plan') }}
       </button>
     </div>
@@ -2108,7 +2108,7 @@ async function refreshAll() {
             <p class="mt-1 text-sm text-muted">{{ t('planning.sections.todosDescription') }}</p>
           </div>
           <UButton
-            icon="i-lucide-plus"
+            icon="i-tabler-plus"
             size="sm"
             data-testid="planning-todo-add-button"
             @click="openTodoAdd('daily')"
@@ -2130,7 +2130,7 @@ async function refreshAll() {
               <UAlert
                 color="error"
                 variant="subtle"
-                icon="i-lucide-circle-alert"
+                icon="i-tabler-alert-circle"
                 :title="t('todos.system.worldStateFailed')"
                 :description="t('todos.system.worldStateFailedDescription')"
               />
@@ -2145,7 +2145,7 @@ async function refreshAll() {
               v-if="todosError && !serverTodos"
               color="error"
               variant="subtle"
-              icon="i-lucide-circle-alert"
+              icon="i-tabler-alert-circle"
               :title="t('todos.errors.loadFailed')"
               :description="t('todos.loadFailedDescription')"
             />
@@ -2167,10 +2167,10 @@ async function refreshAll() {
                       <UIcon
                         :name="
                           group.category === 'daily'
-                            ? 'i-lucide-sun'
+                            ? 'i-tabler-sun'
                             : group.category === 'weekly'
-                              ? 'i-lucide-calendar-days'
-                              : 'i-lucide-hourglass'
+                              ? 'i-tabler-calendar'
+                              : 'i-tabler-hourglass'
                         "
                         class="size-4"
                       />
@@ -2201,7 +2201,7 @@ async function refreshAll() {
                       size="xs"
                       variant="outline"
                       color="neutral"
-                      icon="i-lucide-plus"
+                      icon="i-tabler-plus"
                       :data-testid="`todo-add-${group.category}`"
                       @click="openTodoAdd(group.category)"
                     >
@@ -2284,7 +2284,7 @@ async function refreshAll() {
                     variant="ghost"
                     color="error"
                     size="xs"
-                    icon="i-lucide-trash-2"
+                    icon="i-tabler-trash"
                     :aria-label="t('planning.todo.removeSystem')"
                     :disabled="isSystemPending(item.sourceKey)"
                     :data-testid="`todo-system-delete-${item.sourceKey}`"
@@ -2301,7 +2301,7 @@ async function refreshAll() {
                     <span
                       class="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary"
                     >
-                      <UIcon name="i-lucide-square-pen" class="size-4" />
+                      <UIcon name="i-tabler-edit" class="size-4" />
                     </span>
                     <h3 class="font-semibold text-highlighted">
                       {{ t('planning.todo.customTitle') }}
@@ -2325,7 +2325,7 @@ async function refreshAll() {
                       size="xs"
                       variant="outline"
                       color="neutral"
-                      icon="i-lucide-plus"
+                      icon="i-tabler-plus"
                       data-testid="todo-add-custom"
                       @click="openTodoAdd('custom')"
                     >
@@ -2380,7 +2380,7 @@ async function refreshAll() {
                     <div class="flex flex-wrap gap-2">
                       <UButton
                         size="xs"
-                        icon="i-lucide-check"
+                        icon="i-tabler-check"
                         :loading="isCustomPending(todo.id)"
                         data-testid="todo-edit-save"
                         @click="handleSaveEdit(todo)"
@@ -2455,7 +2455,7 @@ async function refreshAll() {
                           variant="ghost"
                           color="neutral"
                           size="xs"
-                          icon="i-lucide-minus"
+                          icon="i-tabler-minus"
                           :aria-label="t('planning.todo.decreaseProgress')"
                           :disabled="isCustomPending(todo.id)"
                           :data-testid="`todo-custom-dec-${todo.id}`"
@@ -2472,7 +2472,7 @@ async function refreshAll() {
                         variant="ghost"
                         color="neutral"
                         size="xs"
-                        icon="i-lucide-pencil"
+                        icon="i-tabler-pencil"
                         :aria-label="t('todos.custom.edit')"
                         :disabled="isCustomPending(todo.id)"
                         @click="startEdit(todo)"
@@ -2481,7 +2481,7 @@ async function refreshAll() {
                         variant="ghost"
                         color="error"
                         size="xs"
-                        icon="i-lucide-trash-2"
+                        icon="i-tabler-trash"
                         :aria-label="t('todos.custom.delete')"
                         :disabled="isCustomPending(todo.id)"
                         @click="handleDeleteCustom(todo)"
@@ -2510,7 +2510,7 @@ async function refreshAll() {
             <p class="mt-1 text-sm text-muted">{{ t('planning.sections.planDescription') }}</p>
           </div>
           <UButton
-            icon="i-lucide-plus"
+            icon="i-tabler-plus"
             size="sm"
             data-testid="planning-add-button"
             @click="openAddDialog('crafting')"
@@ -2558,7 +2558,7 @@ async function refreshAll() {
               <UAlert
                 color="error"
                 variant="subtle"
-                icon="i-lucide-circle-alert"
+                icon="i-tabler-alert-circle"
                 :title="t('crafting.errors.loadGoalsFailed')"
               />
               <UButton variant="outline" color="neutral" size="sm" @click="refetchServerGoals()">
@@ -2586,7 +2586,7 @@ async function refreshAll() {
                         :src="goal.imageUrl"
                         :alt="goal.name"
                         class="size-12 shrink-0"
-                        icon="i-lucide-hammer"
+                        icon="i-tabler-hammer"
                       />
                       <div class="min-w-0 flex-1 space-y-1.5">
                         <div class="flex flex-wrap items-center gap-1.5">
@@ -2606,7 +2606,7 @@ async function refreshAll() {
                           :data-testid="`crafting-goal-view-${goal.id}`"
                           @click="openGoalTarget(goal)"
                         >
-                          <UIcon name="i-lucide-list-tree" class="size-3.5" />
+                          <UIcon name="i-tabler-list-tree" class="size-3.5" />
                           {{ t('crafting.plan.openTarget') }}
                         </button>
                         <div
@@ -2634,7 +2634,7 @@ async function refreshAll() {
                           variant="outline"
                           color="neutral"
                           size="xs"
-                          icon="i-lucide-minus"
+                          icon="i-tabler-minus"
                           :aria-label="t('crafting.plan.quantityDecrease')"
                           :disabled="goal.quantity <= 1 || isGoalPending(goal.id)"
                           :data-testid="`crafting-goal-dec-${goal.id}`"
@@ -2655,7 +2655,7 @@ async function refreshAll() {
                           variant="outline"
                           color="neutral"
                           size="xs"
-                          icon="i-lucide-plus"
+                          icon="i-tabler-plus"
                           :aria-label="t('crafting.plan.quantityIncrease')"
                           :disabled="goal.quantity >= 999 || isGoalPending(goal.id)"
                           :data-testid="`crafting-goal-inc-${goal.id}`"
@@ -2679,7 +2679,7 @@ async function refreshAll() {
                         size="xs"
                         :color="goalMaterialsReady(goal) ? 'success' : 'neutral'"
                         :variant="goalMaterialsReady(goal) ? 'solid' : 'outline'"
-                        icon="i-lucide-hammer"
+                        icon="i-tabler-hammer"
                         :loading="isGoalPending(goal.id)"
                         :disabled="!goalMaterialsReady(goal)"
                         :title="
@@ -2701,7 +2701,7 @@ async function refreshAll() {
                           variant="outline"
                           color="neutral"
                           size="xs"
-                          icon="i-lucide-rotate-ccw"
+                          icon="i-tabler-rotate-clockwise-2"
                           :loading="isGoalPending(goal.id)"
                           :data-testid="`crafting-goal-reset-${goal.id}`"
                           @click="handleResetTimer(goal)"
@@ -2711,7 +2711,7 @@ async function refreshAll() {
                         <UButton
                           size="xs"
                           color="success"
-                          icon="i-lucide-circle-check"
+                          icon="i-tabler-circle-check"
                           :loading="isGoalPending(goal.id)"
                           :data-testid="`crafting-goal-finish-${goal.id}`"
                           @click="handleFinishCrafting(goal)"
@@ -2723,7 +2723,7 @@ async function refreshAll() {
                         v-if="goal.status === 'done'"
                         color="success"
                         size="xs"
-                        icon="i-lucide-circle-check"
+                        icon="i-tabler-circle-check"
                         :aria-label="t('crafting.plan.completeGoal')"
                         :disabled="isGoalPending(goal.id)"
                         :data-testid="`crafting-goal-complete-${goal.id}`"
@@ -2734,7 +2734,7 @@ async function refreshAll() {
                         variant="ghost"
                         color="error"
                         size="xs"
-                        icon="i-lucide-trash-2"
+                        icon="i-tabler-trash"
                         :aria-label="t('crafting.plan.deleteGoal')"
                         :disabled="isGoalPending(goal.id)"
                         :data-testid="`crafting-goal-delete-${goal.id}`"
@@ -2790,8 +2790,8 @@ async function refreshAll() {
                         size="xs"
                         :icon="
                           isGoalMaterialsCollapsed(goal.id)
-                            ? 'i-lucide-chevron-down'
-                            : 'i-lucide-chevron-up'
+                            ? 'i-tabler-chevron-down'
+                            : 'i-tabler-chevron-up'
                         "
                         :aria-expanded="!isGoalMaterialsCollapsed(goal.id)"
                         :data-testid="`crafting-goal-materials-toggle-${goal.id}`"
@@ -2827,7 +2827,7 @@ async function refreshAll() {
                             :src="material.imageUrl"
                             :alt="material.name"
                             class="size-5 shrink-0"
-                            icon="i-lucide-box"
+                            icon="i-tabler-box"
                           />
                           <span class="min-w-0 flex-1 break-words">{{ material.name }}</span>
                           <span class="shrink-0 font-mono tabular-nums">
@@ -2835,7 +2835,7 @@ async function refreshAll() {
                           </span>
                           <UIcon
                             v-if="goalMaterialCollected(material)"
-                            name="i-lucide-circle-check"
+                            name="i-tabler-circle-check"
                             class="size-3.5 shrink-0"
                             :aria-label="t('planning.materials.collectedEnough')"
                           />
@@ -2878,7 +2878,7 @@ async function refreshAll() {
                 variant="outline"
                 color="neutral"
                 size="xs"
-                icon="i-lucide-plus"
+                icon="i-tabler-plus"
                 data-testid="planning-add-material-button"
                 @click="openAddDialog('material')"
               >
@@ -2899,7 +2899,7 @@ async function refreshAll() {
               <UAlert
                 color="error"
                 variant="subtle"
-                icon="i-lucide-circle-alert"
+                icon="i-tabler-alert-circle"
                 :title="t('planning.materials.loadFailed')"
               />
               <UButton variant="outline" color="neutral" size="sm" @click="refetchServerMaterials()">
@@ -2934,7 +2934,7 @@ async function refreshAll() {
                         :src="material.imageUrl"
                         :alt="material.name"
                         class="size-12 shrink-0"
-                        icon="i-lucide-boxes"
+                        icon="i-tabler-packages"
                       />
                       <div class="min-w-0 flex-1 space-y-1.5">
                         <div class="flex flex-wrap items-center gap-1.5">
@@ -2966,14 +2966,14 @@ async function refreshAll() {
                             :to="{ name: 'codex-resource-detail', params: { id: material.resourceId } }"
                             class="inline-flex items-center gap-1 text-primary hover:underline"
                           >
-                            <UIcon name="i-lucide-external-link" class="size-3.5" />
+                            <UIcon name="i-tabler-external-link" class="size-3.5" />
                             {{ t('planning.materials.openResource') }}
                           </RouterLink>
                           <RouterLink
                             :to="{ name: 'codex-items', query: { tab: 'drops', dropQ: material.name } }"
                             class="inline-flex items-center gap-1 text-primary hover:underline"
                           >
-                            <UIcon name="i-lucide-search" class="size-3.5" />
+                            <UIcon name="i-tabler-search" class="size-3.5" />
                             {{ t('crafting.calculator.openDrops') }}
                           </RouterLink>
                           <UButton
@@ -2981,7 +2981,7 @@ async function refreshAll() {
                             variant="ghost"
                             color="primary"
                             size="xs"
-                            icon="i-lucide-hammer"
+                            icon="i-tabler-hammer"
                             :disabled="isMaterialPending(material.id)"
                             :data-testid="`planning-material-convert-${material.id}`"
                             @click="handleConvertMaterialToCrafting(material)"
@@ -3011,7 +3011,7 @@ async function refreshAll() {
                           variant="outline"
                           color="neutral"
                           size="xs"
-                          icon="i-lucide-minus"
+                          icon="i-tabler-minus"
                           :aria-label="t('crafting.plan.quantityDecrease')"
                           :disabled="material.quantity <= 1 || isMaterialPending(material.id)"
                           :data-testid="`planning-material-dec-${material.id}`"
@@ -3032,7 +3032,7 @@ async function refreshAll() {
                           variant="outline"
                           color="neutral"
                           size="xs"
-                          icon="i-lucide-plus"
+                          icon="i-tabler-plus"
                           :aria-label="t('crafting.plan.quantityIncrease')"
                           :disabled="
                             material.quantity >= MAX_MATERIAL_AMOUNT ||
@@ -3046,7 +3046,7 @@ async function refreshAll() {
                         v-if="material.completed"
                         color="success"
                         size="xs"
-                        icon="i-lucide-circle-check"
+                        icon="i-tabler-circle-check"
                         :aria-label="t('planning.materials.completePlan')"
                         :disabled="isMaterialPending(material.id)"
                         :data-testid="`planning-material-complete-${material.id}`"
@@ -3057,7 +3057,7 @@ async function refreshAll() {
                         variant="ghost"
                         color="error"
                         size="xs"
-                        icon="i-lucide-trash-2"
+                        icon="i-tabler-trash"
                         :aria-label="t('planning.materials.delete')"
                         :disabled="isMaterialPending(material.id)"
                         :data-testid="`planning-material-delete-${material.id}`"
@@ -3090,7 +3090,7 @@ async function refreshAll() {
             <UAlert
               color="error"
               variant="subtle"
-              icon="i-lucide-circle-alert"
+              icon="i-tabler-alert-circle"
               :title="t('crafting.plan.loadPlanFailed')"
             />
             <UButton variant="outline" color="neutral" size="sm" @click="retrySummary()">
@@ -3101,7 +3101,7 @@ async function refreshAll() {
             <div class="grid gap-3 sm:grid-cols-3">
               <div class="rounded-xl border border-default bg-elevated/30 p-3">
                 <div class="flex items-center gap-1.5 text-xs font-medium text-muted">
-                  <UIcon name="i-lucide-coins" class="size-4 text-primary" />
+                  <UIcon name="i-tabler-coins" class="size-4 text-primary" />
                   {{ t('crafting.calculator.summaryCredits') }}
                 </div>
                 <p class="mt-1.5 text-lg font-semibold tabular-nums text-highlighted" data-testid="crafting-plan-credits">
@@ -3110,7 +3110,7 @@ async function refreshAll() {
               </div>
               <div class="rounded-xl border border-default bg-elevated/30 p-3">
                 <div class="flex items-center gap-1.5 text-xs font-medium text-muted">
-                  <UIcon name="i-lucide-clock" class="size-4 text-info" />
+                  <UIcon name="i-tabler-clock" class="size-4 text-info" />
                   {{ t('crafting.calculator.summarySerial') }}
                 </div>
                 <p class="mt-1.5 text-lg font-semibold tabular-nums text-highlighted" data-testid="crafting-plan-serial">
@@ -3119,7 +3119,7 @@ async function refreshAll() {
               </div>
               <div class="rounded-xl border border-default bg-elevated/30 p-3">
                 <div class="flex items-center gap-1.5 text-xs font-medium text-muted">
-                  <UIcon name="i-lucide-timer" class="size-4 text-success" />
+                  <UIcon name="i-tabler-hourglass" class="size-4 text-success" />
                   {{ t('crafting.calculator.summaryParallel') }}
                 </div>
                 <p class="mt-1.5 text-lg font-semibold tabular-nums text-highlighted" data-testid="crafting-plan-parallel">
@@ -3153,7 +3153,7 @@ async function refreshAll() {
                       :src="row.imageUrl"
                       :alt="row.name"
                       class="size-8 shrink-0"
-                      icon="i-lucide-box"
+                      icon="i-tabler-box"
                     />
                     <div class="min-w-0">
                       <div class="flex flex-wrap items-center gap-1.5">
@@ -3200,7 +3200,7 @@ async function refreshAll() {
                       variant="outline"
                       color="neutral"
                       size="xs"
-                      icon="i-lucide-minus"
+                      icon="i-tabler-minus"
                       :aria-label="t('planning.materials.decreaseCollected')"
                       :disabled="isCollectedPending(row.uniqueName) || row.collected <= 0"
                       :data-testid="`planning-summary-dec-${row.uniqueName}`"
@@ -3227,7 +3227,7 @@ async function refreshAll() {
                       variant="outline"
                       color="neutral"
                       size="xs"
-                      icon="i-lucide-plus"
+                      icon="i-tabler-plus"
                       :aria-label="t('planning.materials.increaseCollected')"
                       :disabled="isCollectedPending(row.uniqueName)"
                       :data-testid="`planning-summary-inc-${row.uniqueName}`"
@@ -3247,7 +3247,7 @@ async function refreshAll() {
                 :key="`${warning.code}-${warning.uniqueName}`"
                 color="warning"
                 variant="subtle"
-                icon="i-lucide-triangle-alert"
+                icon="i-tabler-alert-triangle"
                 :title="warningLabel(warning)"
               />
             </div>

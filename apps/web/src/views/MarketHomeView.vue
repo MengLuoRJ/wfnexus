@@ -120,7 +120,7 @@ function groupLabel(group: MarketItemDto['group']): string {
               data-testid="market-home-intent-sell"
               @click="setOrderType('sell')"
             >
-              <UIcon name="i-lucide-upload" class="size-3.5" />
+              <UIcon name="i-tabler-upload" class="size-3.5" />
               {{ t('market.browseSell') }}
             </button>
             <button
@@ -136,7 +136,7 @@ function groupLabel(group: MarketItemDto['group']): string {
               data-testid="market-home-intent-buy"
               @click="setOrderType('buy')"
             >
-              <UIcon name="i-lucide-download" class="size-3.5" />
+              <UIcon name="i-tabler-download" class="size-3.5" />
               {{ t('market.browseBuy') }}
             </button>
           </div>
@@ -146,7 +146,7 @@ function groupLabel(group: MarketItemDto['group']): string {
         </div>
 
         <div class="flex items-center gap-2 rounded-2xl border border-default bg-elevated/30 p-2">
-          <UIcon name="i-lucide-search" class="ms-2 size-6 shrink-0 text-muted" />
+          <UIcon name="i-tabler-search" class="ms-2 size-6 shrink-0 text-muted" />
           <input
             v-model="searchInput"
             type="search"
@@ -167,7 +167,7 @@ function groupLabel(group: MarketItemDto['group']): string {
             v-else-if="searchError"
             color="error"
             variant="subtle"
-            icon="i-lucide-circle-alert"
+            icon="i-tabler-alert-circle"
             :title="t('market.searchFailed')"
           >
             <template #actions>
@@ -199,7 +199,7 @@ function groupLabel(group: MarketItemDto['group']): string {
               <UBadge v-if="item.vaulted" color="warning" variant="soft" size="sm" class="hidden sm:inline-flex">
                 {{ t('market.vaulted') }}
               </UBadge>
-              <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-muted" />
+              <UIcon name="i-tabler-chevron-right" class="size-4 shrink-0 text-muted" />
             </button>
           </div>
           <p v-else class="py-6 text-center text-sm text-muted">{{ t('market.noItems') }}</p>

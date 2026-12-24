@@ -293,7 +293,7 @@ async function handleAddTarget() {
     toast.add({
       title: t('crafting.calculator.addExisting'),
       color: 'info',
-      icon: 'i-lucide-info',
+      icon: 'i-tabler-info-circle',
     })
     return
   }
@@ -301,7 +301,7 @@ async function handleAddTarget() {
     toast.add({
       title: t('crafting.calculator.addLimit', { max: MAX_ACTIVE_CRAFTING_GOALS }),
       color: 'warning',
-      icon: 'i-lucide-triangle-alert',
+      icon: 'i-tabler-alert-triangle',
     })
     return
   }
@@ -323,13 +323,13 @@ async function handleAddTarget() {
       toast.add({
         title: t('crafting.calculator.addSuccess'),
         color: 'success',
-        icon: 'i-lucide-circle-check',
+        icon: 'i-tabler-circle-check',
       })
     } catch {
       toast.add({
         title: t('crafting.calculator.addFailed'),
         color: 'error',
-        icon: 'i-lucide-circle-alert',
+        icon: 'i-tabler-alert-circle',
       })
     } finally {
       addingTargetId.value = null
@@ -342,7 +342,7 @@ async function handleAddTarget() {
   toast.add({
     title: t('crafting.calculator.addSuccess'),
     color: 'success',
-    icon: 'i-lucide-circle-check',
+    icon: 'i-tabler-circle-check',
   })
 }
 
@@ -446,7 +446,7 @@ function onMaterialQuantityChange(resource: MaterialOption, event: Event) {
         ? t('crafting.plan.quantityInvalid')
         : t('planning.materials.quantityInvalid'),
       color: 'error',
-      icon: 'i-lucide-circle-alert',
+      icon: 'i-tabler-alert-circle',
     })
     return
   }
@@ -470,7 +470,7 @@ async function handleAddCraftingResource(resource: MaterialOption, quantity: num
     toast.add({
       title: t('crafting.calculator.addExisting'),
       color: 'info',
-      icon: 'i-lucide-info',
+      icon: 'i-tabler-info-circle',
     })
     return
   }
@@ -478,7 +478,7 @@ async function handleAddCraftingResource(resource: MaterialOption, quantity: num
     toast.add({
       title: t('crafting.calculator.addLimit', { max: MAX_ACTIVE_CRAFTING_GOALS }),
       color: 'warning',
-      icon: 'i-lucide-triangle-alert',
+      icon: 'i-tabler-alert-triangle',
     })
     return
   }
@@ -497,13 +497,13 @@ async function handleAddCraftingResource(resource: MaterialOption, quantity: num
       toast.add({
         title: t('planning.addDialog.addCraftingSuccess'),
         color: 'success',
-        icon: 'i-lucide-circle-check',
+        icon: 'i-tabler-circle-check',
       })
     } catch {
       toast.add({
         title: t('planning.addDialog.addCraftingFailed'),
         color: 'error',
-        icon: 'i-lucide-circle-alert',
+        icon: 'i-tabler-alert-circle',
       })
     } finally {
       addingResourceId.value = null
@@ -522,13 +522,13 @@ async function handleAddCraftingResource(resource: MaterialOption, quantity: num
     toast.add({
       title: t('planning.addDialog.addCraftingSuccess'),
       color: 'success',
-      icon: 'i-lucide-circle-check',
+      icon: 'i-tabler-circle-check',
     })
   } catch {
     toast.add({
       title: t('planning.addDialog.addCraftingFailed'),
       color: 'error',
-      icon: 'i-lucide-circle-alert',
+      icon: 'i-tabler-alert-circle',
     })
   } finally {
     addingResourceId.value = null
@@ -546,7 +546,7 @@ async function handleAddMaterial(resource: MaterialOption) {
     toast.add({
       title: t('planning.materials.addExisting'),
       color: 'info',
-      icon: 'i-lucide-info',
+      icon: 'i-tabler-info-circle',
     })
     return
   }
@@ -571,13 +571,13 @@ async function handleAddMaterial(resource: MaterialOption) {
       toast.add({
         title: t('planning.materials.addSuccess'),
         color: 'success',
-        icon: 'i-lucide-circle-check',
+        icon: 'i-tabler-circle-check',
       })
     } catch {
       toast.add({
         title: t('planning.materials.addFailed'),
         color: 'error',
-        icon: 'i-lucide-circle-alert',
+        icon: 'i-tabler-alert-circle',
       })
     } finally {
       addingResourceId.value = null
@@ -602,7 +602,7 @@ async function handleAddMaterial(resource: MaterialOption) {
   toast.add({
     title: t('planning.materials.addSuccess'),
     color: 'success',
-    icon: 'i-lucide-circle-check',
+    icon: 'i-tabler-circle-check',
   })
 }
 
@@ -657,7 +657,7 @@ function warningLabel(warning: CraftingNotice): string {
             data-testid="planning-add-tab-crafting"
             @click="tab = 'crafting'"
           >
-            <UIcon name="i-lucide-hammer" class="size-4" />
+            <UIcon name="i-tabler-hammer" class="size-4" />
             {{ t('planning.addDialog.tabs.crafting') }}
           </button>
           <button
@@ -673,7 +673,7 @@ function warningLabel(warning: CraftingNotice): string {
             data-testid="planning-add-tab-material"
             @click="tab = 'material'"
           >
-            <UIcon name="i-lucide-boxes" class="size-4" />
+            <UIcon name="i-tabler-packages" class="size-4" />
             {{ t('planning.addDialog.tabs.material') }}
           </button>
         </div>
@@ -688,7 +688,7 @@ function warningLabel(warning: CraftingNotice): string {
               id="planning-crafting-search"
               v-model="searchInput"
               :placeholder="t('crafting.calculator.searchPlaceholder')"
-              icon="i-lucide-search"
+              icon="i-tabler-search"
               class="w-full"
               size="lg"
               autocomplete="off"
@@ -723,7 +723,7 @@ function warningLabel(warning: CraftingNotice): string {
                       :src="detail.target.imageUrl"
                       :alt="detail.target.name"
                       class="size-14 shrink-0"
-                      icon="i-lucide-hammer"
+                      icon="i-tabler-hammer"
                     />
                     <div v-if="detail" class="min-w-0 space-y-1">
                       <div class="flex flex-wrap items-center gap-2">
@@ -755,7 +755,7 @@ function warningLabel(warning: CraftingNotice): string {
                       variant="outline"
                       color="neutral"
                       size="sm"
-                      icon="i-lucide-external-link"
+                      icon="i-tabler-external-link"
                     >
                       {{
                         detail.tree.entity.kind === 'resource'
@@ -768,7 +768,7 @@ function warningLabel(warning: CraftingNotice): string {
                       :variant="currentTargetInPlan ? 'outline' : 'solid'"
                       :color="currentTargetInPlan ? 'neutral' : 'primary'"
                       size="sm"
-                      :icon="currentTargetInPlan ? 'i-lucide-check' : 'i-lucide-list-plus'"
+                      :icon="currentTargetInPlan ? 'i-tabler-check' : 'i-tabler-list-details'"
                       :loading="addingTargetId === detail.target.id"
                       :disabled="currentTargetInPlan || addingTargetId !== null"
                       data-testid="crafting-add-target"
@@ -786,7 +786,7 @@ function warningLabel(warning: CraftingNotice): string {
                       variant="ghost"
                       color="neutral"
                       size="sm"
-                      icon="i-lucide-x"
+                      icon="i-tabler-x"
                       :aria-label="t('crafting.calculator.closeDetail')"
                       data-testid="crafting-detail-close"
                       @click="closeTarget()"
@@ -807,7 +807,7 @@ function warningLabel(warning: CraftingNotice): string {
                 <UAlert
                   color="error"
                   variant="subtle"
-                  icon="i-lucide-circle-alert"
+                  icon="i-tabler-alert-circle"
                   :title="
                     detailNotFound
                       ? t('crafting.calculator.targetNotFound')
@@ -832,7 +832,7 @@ function warningLabel(warning: CraftingNotice): string {
                 <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   <div class="rounded-xl border border-default bg-elevated/30 p-3">
                     <div class="flex items-center gap-1.5 text-xs font-medium text-muted">
-                      <UIcon name="i-lucide-coins" class="size-4 text-primary" />
+                      <UIcon name="i-tabler-coins" class="size-4 text-primary" />
                       {{ t('crafting.calculator.summaryCredits') }}
                     </div>
                     <p class="mt-1.5 text-lg font-semibold tabular-nums text-highlighted" data-testid="crafting-detail-credits">
@@ -841,7 +841,7 @@ function warningLabel(warning: CraftingNotice): string {
                   </div>
                   <div class="rounded-xl border border-default bg-elevated/30 p-3">
                     <div class="flex items-center gap-1.5 text-xs font-medium text-muted">
-                      <UIcon name="i-lucide-clock" class="size-4 text-info" />
+                      <UIcon name="i-tabler-clock" class="size-4 text-info" />
                       {{ t('crafting.calculator.summarySerial') }}
                     </div>
                     <p class="mt-1.5 text-lg font-semibold tabular-nums text-highlighted" data-testid="crafting-detail-serial">
@@ -850,7 +850,7 @@ function warningLabel(warning: CraftingNotice): string {
                   </div>
                   <div class="rounded-xl border border-default bg-elevated/30 p-3">
                     <div class="flex items-center gap-1.5 text-xs font-medium text-muted">
-                      <UIcon name="i-lucide-timer" class="size-4 text-success" />
+                      <UIcon name="i-tabler-hourglass" class="size-4 text-success" />
                       {{ t('crafting.calculator.summaryParallel') }}
                     </div>
                     <p class="mt-1.5 text-lg font-semibold tabular-nums text-highlighted" data-testid="crafting-detail-parallel">
@@ -859,7 +859,7 @@ function warningLabel(warning: CraftingNotice): string {
                   </div>
                   <div class="rounded-xl border border-default bg-elevated/30 p-3">
                     <div class="flex items-center gap-1.5 text-xs font-medium text-muted">
-                      <UIcon name="i-lucide-boxes" class="size-4 text-warning" />
+                      <UIcon name="i-tabler-packages" class="size-4 text-warning" />
                       {{ t('crafting.calculator.summaryMaterials') }}
                     </div>
                     <p class="mt-1.5 text-lg font-semibold tabular-nums text-highlighted" data-testid="crafting-detail-material-count">
@@ -878,7 +878,7 @@ function warningLabel(warning: CraftingNotice): string {
                     :key="`${warning.code}-${warning.uniqueName}`"
                     color="warning"
                     variant="subtle"
-                    icon="i-lucide-triangle-alert"
+                    icon="i-tabler-alert-triangle"
                     :title="warningLabel(warning)"
                     :data-testid="`crafting-warning-${warning.code}`"
                   />
@@ -903,7 +903,7 @@ function warningLabel(warning: CraftingNotice): string {
                           :src="material.imageUrl"
                           :alt="material.name"
                           class="size-10 shrink-0"
-                          icon="i-lucide-box"
+                          icon="i-tabler-box"
                         />
                         <div class="min-w-0 flex-1">
                           <div class="flex flex-wrap items-center gap-1.5">
@@ -951,7 +951,7 @@ function warningLabel(warning: CraftingNotice): string {
                             variant="ghost"
                             color="primary"
                             size="xs"
-                            icon="i-lucide-search"
+                            icon="i-tabler-search"
                             :data-testid="`crafting-material-drops-link-${material.uniqueName}`"
                           >
                             {{ t('crafting.calculator.openDrops') }}
@@ -967,7 +967,7 @@ function warningLabel(warning: CraftingNotice): string {
                     variant="outline"
                     color="neutral"
                     size="sm"
-                    :icon="showTree ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
+                    :icon="showTree ? 'i-tabler-chevron-up' : 'i-tabler-chevron-down'"
                     data-testid="crafting-tree-toggle"
                     @click="showTree = !showTree"
                   >
@@ -998,7 +998,7 @@ function warningLabel(warning: CraftingNotice): string {
                             :src="row.node.imageUrl"
                             :alt="row.node.name"
                             class="size-8 shrink-0"
-                            icon="i-lucide-box"
+                            icon="i-tabler-box"
                           />
                           <span
                             class="min-w-0 flex-1 break-words text-sm"
@@ -1055,7 +1055,7 @@ function warningLabel(warning: CraftingNotice): string {
               <UAlert
                 color="error"
                 variant="subtle"
-                icon="i-lucide-circle-alert"
+                icon="i-tabler-alert-circle"
                 :title="t('crafting.calculator.loadFailedTitle')"
                 :description="t('crafting.calculator.loadFailedDescription')"
               />
@@ -1099,7 +1099,7 @@ function warningLabel(warning: CraftingNotice): string {
                     :src="target.imageUrl"
                     :alt="target.name"
                     class="size-14 shrink-0"
-                    icon="i-lucide-hammer"
+                    icon="i-tabler-hammer"
                   />
                   <span class="min-w-0 flex-1 space-y-1.5">
                     <span class="flex flex-wrap items-center gap-1.5">
@@ -1145,7 +1145,7 @@ function warningLabel(warning: CraftingNotice): string {
               id="planning-material-search"
               v-model="materialSearchInput"
               :placeholder="t('planning.addDialog.materialSearchPlaceholder')"
-              icon="i-lucide-search"
+              icon="i-tabler-search"
               class="w-full"
               size="lg"
               autocomplete="off"
@@ -1182,7 +1182,7 @@ function warningLabel(warning: CraftingNotice): string {
               <UAlert
                 color="error"
                 variant="subtle"
-                icon="i-lucide-circle-alert"
+                icon="i-tabler-alert-circle"
                 :title="t('planning.addDialog.materialLoadFailedTitle')"
                 :description="t('planning.addDialog.materialLoadFailedDescription')"
               />
@@ -1219,7 +1219,7 @@ function warningLabel(warning: CraftingNotice): string {
                       :src="resource.imageUrl"
                       :alt="resource.name"
                       class="size-12 shrink-0"
-                      icon="i-lucide-boxes"
+                      icon="i-tabler-packages"
                     />
                     <div class="min-w-0 flex-1 space-y-1">
                       <div class="flex flex-wrap items-center gap-1.5">
@@ -1257,7 +1257,7 @@ function warningLabel(warning: CraftingNotice): string {
                         variant="outline"
                         color="neutral"
                         size="xs"
-                        icon="i-lucide-minus"
+                        icon="i-tabler-minus"
                         :aria-label="t('crafting.plan.quantityDecrease')"
                         :disabled="materialQuantity(resource) <= 1 || addingResourceId !== null"
                         :data-testid="`planning-material-qty-dec-${resource.id}`"
@@ -1278,7 +1278,7 @@ function warningLabel(warning: CraftingNotice): string {
                         variant="outline"
                         color="neutral"
                         size="xs"
-                        icon="i-lucide-plus"
+                        icon="i-tabler-plus"
                         :aria-label="t('crafting.plan.quantityIncrease')"
                         :disabled="
                           materialQuantity(resource) >= maxQuantityForResource(resource) ||
@@ -1294,10 +1294,10 @@ function warningLabel(warning: CraftingNotice): string {
                       :color="isResourceInPlan(resource) ? 'neutral' : 'primary'"
                       :icon="
                         isResourceInPlan(resource)
-                          ? 'i-lucide-check'
+                          ? 'i-tabler-check'
                           : resource.craftingTargetId
-                            ? 'i-lucide-hammer'
-                            : 'i-lucide-list-plus'
+                            ? 'i-tabler-hammer'
+                            : 'i-tabler-list-details'
                       "
                       :loading="addingResourceId === resource.id"
                       :disabled="isResourceInPlan(resource) || addingResourceId !== null"

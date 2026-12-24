@@ -43,11 +43,11 @@ export const CODEX_SECTION_ROUTES: Record<CodexSectionKey, CodexSectionRouteName
 }
 
 export const CODEX_SECTION_ICONS: Record<CodexSectionKey, string> = {
-  arsenal: 'i-lucide-swords',
-  items: 'i-lucide-package-search',
-  mods: 'i-lucide-sparkles',
-  compendium: 'i-lucide-book-open-text',
-  quests: 'i-lucide-scroll-text',
+  arsenal: 'i-tabler-swords',
+  items: 'i-tabler-packages',
+  mods: 'i-tabler-sparkles',
+  compendium: 'i-tabler-book-2',
+  quests: 'i-tabler-script',
 }
 
 export function codexCategorySection(category: CodexCategory): CodexSectionKey {
@@ -76,12 +76,12 @@ export const CODEX_CATEGORY_ROUTES: Record<CodexCategory, CodexRouteName> = {
 }
 
 export const CODEX_CATEGORY_ICONS: Record<CodexCategory, string> = {
-  enemies: 'i-lucide-swords',
-  fish: 'i-lucide-fish',
-  conservation: 'i-lucide-bird',
-  objects: 'i-lucide-box',
-  lore: 'i-lucide-book-open-text',
-  quests: 'i-lucide-scroll-text',
+  enemies: 'i-tabler-swords',
+  fish: 'i-tabler-fish',
+  conservation: 'i-tabler-feather',
+  objects: 'i-tabler-box',
+  lore: 'i-tabler-book-2',
+  quests: 'i-tabler-script',
 }
 
 export function isCodexRouteName(name: unknown): name is CodexRouteName {

@@ -307,7 +307,7 @@ function goMyMarket() {
       <div class="space-y-4">
         <template v-if="createdOrder">
           <div class="flex items-start gap-3 rounded-xl border border-success/30 bg-success/10 p-4">
-            <UIcon name="i-lucide-circle-check" class="mt-0.5 size-5 shrink-0 text-success" />
+            <UIcon name="i-tabler-circle-check" class="mt-0.5 size-5 shrink-0 text-success" />
             <div class="min-w-0 space-y-1">
               <p class="font-medium text-highlighted">{{ t('market.dialog.createdTitle') }}</p>
               <p class="text-sm text-muted">
@@ -369,7 +369,7 @@ function goMyMarket() {
               @click="orderType = 'sell'"
             >
               <span class="inline-flex items-center justify-center gap-1.5">
-                <UIcon name="i-lucide-upload" class="size-4" />
+                <UIcon name="i-tabler-upload" class="size-4" />
                 {{ t('market.typeSell') }}
               </span>
             </button>
@@ -384,7 +384,7 @@ function goMyMarket() {
               @click="orderType = 'buy'"
             >
               <span class="inline-flex items-center justify-center gap-1.5">
-                <UIcon name="i-lucide-download" class="size-4" />
+                <UIcon name="i-tabler-download" class="size-4" />
                 {{ t('market.typeBuy') }}
               </span>
             </button>
@@ -397,7 +397,7 @@ function goMyMarket() {
             v-else-if="editItemFailed"
             color="error"
             variant="subtle"
-            icon="i-lucide-circle-alert"
+            icon="i-tabler-alert-circle"
             :title="t('market.dialog.itemLoadFailed')"
           />
 
@@ -423,7 +423,7 @@ function goMyMarket() {
               <UInput
                 v-model="searchInput"
                 :placeholder="t('market.searchPlaceholder')"
-                icon="i-lucide-search"
+                icon="i-tabler-search"
                 size="md"
                 class="w-full"
                 autofocus
@@ -568,7 +568,7 @@ function goMyMarket() {
                 v-if="submitError"
                 color="error"
                 variant="subtle"
-                icon="i-lucide-circle-alert"
+                icon="i-tabler-alert-circle"
                 :title="submitError"
               />
 

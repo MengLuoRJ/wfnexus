@@ -84,10 +84,10 @@ function targetKindLabel(kind: CommunityTargetKind): string {
 }
 
 function targetKindIcon(kind: CommunityTargetKind): string {
-  if (kind === 'item') return 'i-lucide-package'
-  if (kind === 'mod') return 'i-lucide-sparkles'
-  if (kind === 'resource') return 'i-lucide-boxes'
-  return 'i-lucide-book-open'
+  if (kind === 'item') return 'i-tabler-package'
+  if (kind === 'mod') return 'i-tabler-sparkles'
+  if (kind === 'resource') return 'i-tabler-packages'
+  return 'i-tabler-book-2'
 }
 
 const targetLink = computed(() =>
@@ -128,7 +128,7 @@ const isNotFound = computed(
         :to="{ name: 'community' }"
         class="inline-flex items-center gap-1 text-sm text-muted transition hover:text-highlighted"
       >
-        <UIcon name="i-lucide-arrow-left" class="size-4" />
+        <UIcon name="i-tabler-arrow-left" class="size-4" />
         {{ t('community.backToCommunity') }}
       </RouterLink>
     </div>
@@ -147,7 +147,7 @@ const isNotFound = computed(
         <span
           class="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-info/15 text-info"
         >
-          <UIcon name="i-lucide-lock-keyhole" class="size-5" />
+          <UIcon name="i-tabler-lock" class="size-5" />
         </span>
         <div>
           <p class="font-medium text-highlighted">{{ t('community.guestTitle') }}</p>
@@ -158,7 +158,7 @@ const isNotFound = computed(
         <UButton
           :to="{ name: 'login', query: { redirect: route.fullPath } }"
           size="sm"
-          icon="i-lucide-log-in"
+          icon="i-tabler-login"
         >
           {{ t('community.login') }}
         </UButton>
@@ -183,7 +183,7 @@ const isNotFound = computed(
       class="rounded-2xl border border-default bg-elevated/20 p-6 text-center"
       data-testid="guide-not-found"
     >
-      <UIcon name="i-lucide-file-question-mark" class="mx-auto size-8 text-muted" />
+      <UIcon name="i-tabler-file-unknown" class="mx-auto size-8 text-muted" />
       <p class="mt-2 font-medium text-highlighted">{{ t('community.detail.notFoundTitle') }}</p>
       <p class="mt-1 text-sm text-muted">{{ t('community.detail.notFoundDescription') }}</p>
       <UButton :to="{ name: 'community' }" class="mt-4" size="sm" variant="outline" color="neutral">
@@ -264,7 +264,7 @@ const isNotFound = computed(
                 size="sm"
                 variant="outline"
                 color="neutral"
-                icon="i-lucide-pencil"
+                icon="i-tabler-pencil"
                 data-testid="guide-edit-link"
               >
                 {{ t('community.detail.edit') }}
@@ -274,7 +274,7 @@ const isNotFound = computed(
                 size="sm"
                 variant="outline"
                 color="neutral"
-                icon="i-lucide-pencil"
+                icon="i-tabler-pencil"
                 disabled
                 data-testid="guide-edit-link"
               >
@@ -284,7 +284,7 @@ const isNotFound = computed(
                 size="sm"
                 variant="outline"
                 color="error"
-                icon="i-lucide-trash-2"
+                icon="i-tabler-trash"
                 :loading="deleting"
                 data-testid="guide-delete"
                 @click="removeGuide"
@@ -358,7 +358,7 @@ const isNotFound = computed(
                 size="sm"
                 variant="outline"
                 color="neutral"
-                icon="i-lucide-external-link"
+                icon="i-tabler-external-link"
                 data-testid="guide-target-link"
               >
                 {{ t('community.detail.viewTarget') }}

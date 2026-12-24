@@ -66,7 +66,7 @@ async function toggleRead(item: MessageItem) {
     toast.add({
       title: t('settings.messages.loadFailed'),
       color: 'error',
-      icon: 'i-lucide-circle-alert',
+      icon: 'i-tabler-alert-circle',
     })
   } finally {
     const next = new Set(pendingIds.value)
@@ -85,7 +85,7 @@ async function markAllRead() {
     toast.add({
       title: t('settings.messages.loadFailed'),
       color: 'error',
-      icon: 'i-lucide-circle-alert',
+      icon: 'i-tabler-alert-circle',
     })
   } finally {
     markingAll.value = false

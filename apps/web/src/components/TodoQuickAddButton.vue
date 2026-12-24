@@ -86,7 +86,7 @@ async function handleAdd() {
     toast.add({
       title: t('todos.quickAddFailed'),
       color: 'error',
-      icon: 'i-lucide-circle-alert',
+      icon: 'i-tabler-alert-circle',
     })
   } finally {
     pending.value = false
@@ -103,7 +103,7 @@ async function handleSetCompleted(next: boolean) {
     toast.add({
       title: t('todos.quickUpdateFailed'),
       color: 'error',
-      icon: 'i-lucide-circle-alert',
+      icon: 'i-tabler-alert-circle',
     })
   } finally {
     pending.value = false
@@ -128,7 +128,7 @@ async function handleRemove() {
     toast.add({
       title: t('todos.quickRemoveFailed'),
       color: 'error',
-      icon: 'i-lucide-circle-alert',
+      icon: 'i-tabler-alert-circle',
     })
   } finally {
     pending.value = false
@@ -143,7 +143,7 @@ async function handleRemove() {
       size="xs"
       variant="outline"
       color="neutral"
-      icon="i-lucide-plus"
+      icon="i-tabler-plus"
       :loading="pending || waitingForServer"
       :disabled="waitingForServer || pending"
       :title="t('todos.quickRecurringHint')"
@@ -157,7 +157,7 @@ async function handleRemove() {
         size="xs"
         variant="soft"
         :color="completed ? 'success' : 'primary'"
-        :icon="completed ? 'i-lucide-circle-check' : 'i-lucide-check'"
+        :icon="completed ? 'i-tabler-circle-check' : 'i-tabler-check'"
         :loading="pending || waitingForServer"
         :disabled="waitingForServer || pending"
         :title="completed ? t('todos.quickUndoComplete') : t('todos.quickCompleteHint')"
@@ -170,7 +170,7 @@ async function handleRemove() {
         size="xs"
         variant="ghost"
         color="error"
-        icon="i-lucide-x"
+        icon="i-tabler-x"
         :loading="pending || waitingForServer"
         :disabled="waitingForServer || pending"
         :title="t('todos.quickRemove')"

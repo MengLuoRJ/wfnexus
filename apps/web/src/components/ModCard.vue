@@ -325,7 +325,7 @@ const showEffect = computed(() => props.size !== 'xs' && props.size !== 'sm' && 
             @error="failed = true"
           />
           <span v-else class="flex h-full w-full items-center justify-center text-muted">
-            <UIcon name="i-lucide-sparkles" class="size-6 opacity-50" />
+            <UIcon name="i-tabler-sparkles" class="size-6 opacity-50" />
           </span>
           <div
             class="pointer-events-none absolute inset-0"

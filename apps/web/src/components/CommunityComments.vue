@@ -195,7 +195,7 @@ async function remove(comment: CommunityCommentDto) {
   >
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h3 class="flex items-center gap-2 text-base font-semibold text-highlighted">
-        <UIcon name="i-lucide-message-square" class="size-4 text-primary" />
+        <UIcon name="i-tabler-message" class="size-4 text-primary" />
         {{ t('community.comments.title') }}
       </h3>
       <span v-if="commentsData" class="text-xs text-muted" data-testid="comments-count">
@@ -213,7 +213,7 @@ async function remove(comment: CommunityCommentDto) {
       <UButton
         :to="{ name: 'login', query: { redirect: route.fullPath } }"
         size="sm"
-        icon="i-lucide-log-in"
+        icon="i-tabler-login"
         class="shrink-0"
         data-testid="comments-login-link"
       >
@@ -238,7 +238,7 @@ async function remove(comment: CommunityCommentDto) {
           <UButton
             type="submit"
             size="sm"
-            icon="i-lucide-send"
+            icon="i-tabler-send"
             :loading="creating"
             data-testid="comment-submit"
           >
@@ -301,7 +301,7 @@ async function remove(comment: CommunityCommentDto) {
                   size="xs"
                   variant="ghost"
                   color="neutral"
-                  icon="i-lucide-pencil"
+                  icon="i-tabler-pencil"
                   :data-testid="`comment-edit-${comment.id}`"
                   @click="startEdit(comment)"
                 >
@@ -311,7 +311,7 @@ async function remove(comment: CommunityCommentDto) {
                   size="xs"
                   variant="ghost"
                   color="error"
-                  icon="i-lucide-trash-2"
+                  icon="i-tabler-trash"
                   :loading="deletingId === comment.id"
                   :data-testid="`comment-delete-${comment.id}`"
                   @click="remove(comment)"

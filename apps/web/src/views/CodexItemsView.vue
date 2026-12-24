@@ -305,7 +305,7 @@ function entryRoute(entry: { kind: CatalogEntityKind; id: string }) {
 }
 
 function entryIcon(kind: CatalogEntityKind): string {
-  return kind === 'item' ? 'i-lucide-package' : 'i-lucide-gem'
+  return kind === 'item' ? 'i-tabler-package' : 'i-tabler-diamond'
 }
 </script>
 
@@ -497,7 +497,7 @@ function entryIcon(kind: CatalogEntityKind): string {
           <UAlert
             color="error"
             variant="subtle"
-            icon="i-lucide-circle-alert"
+            icon="i-tabler-alert-circle"
             :title="t(`codexHub.${pageKey}.loadFailedTitle`)"
             :description="t(`codexHub.${pageKey}.loadFailedDescription`)"
             data-testid="catalog-error"

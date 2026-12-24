@@ -53,14 +53,14 @@ async function act(report: CommunityReportDto, action: 'dismiss' | 'hide' | 'del
     toast.add({
       title: t(`community.admin.actionSuccess.${action}`),
       color: 'success',
-      icon: 'i-lucide-circle-check',
+      icon: 'i-tabler-circle-check',
     })
     await queryClient.invalidateQueries({ queryKey: ['admin-moderation-reports'] })
   } catch {
     toast.add({
       title: t('community.admin.actionFailed'),
       color: 'error',
-      icon: 'i-lucide-circle-alert',
+      icon: 'i-tabler-alert-circle',
     })
   } finally {
     actingId.value = null

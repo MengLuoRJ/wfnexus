@@ -25,12 +25,12 @@ export const RIVEN_SECTION_ORDER: RivenStatSection[] = [
 ]
 
 export const RIVEN_SECTION_ICONS: Record<RivenStatSection, string> = {
-  damage: 'i-lucide-flame',
-  faction: 'i-lucide-target',
-  other: 'i-lucide-sliders-horizontal',
-  spliced: 'i-lucide-combine',
-  splicedElement: 'i-lucide-atom',
-  splicedFaction: 'i-lucide-crosshair',
+  damage: 'i-tabler-flame',
+  faction: 'i-tabler-target',
+  other: 'i-tabler-adjustments-horizontal',
+  spliced: 'i-tabler-arrows-join',
+  splicedElement: 'i-tabler-atom',
+  splicedFaction: 'i-tabler-crosshair',
 }
 
 export type RivenShapeLabelKey =

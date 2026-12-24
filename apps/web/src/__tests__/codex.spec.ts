@@ -27,7 +27,7 @@ describe('codex helpers', () => {
     ])
     for (const category of CODEX_CATEGORY_KEYS) {
       expect(CODEX_CATEGORY_ROUTES[category]).toBe(`codex-${category}`)
-      expect(CODEX_CATEGORY_ICONS[category]).toMatch(/^i-lucide-/)
+      expect(CODEX_CATEGORY_ICONS[category]).toMatch(/^i-tabler-/)
     }
   })
 
@@ -49,7 +49,7 @@ describe('codex helpers', () => {
     ])
     for (const key of CODEX_SECTION_KEYS) {
       expect(CODEX_SECTION_ROUTES[key]).toBe(`codex-${key}`)
-      expect(CODEX_SECTION_ICONS[key]).toMatch(/^i-lucide-/)
+      expect(CODEX_SECTION_ICONS[key]).toMatch(/^i-tabler-/)
     }
     expect(CODEX_COMPENDIUM_CATEGORY_KEYS).toEqual([
       'enemies',

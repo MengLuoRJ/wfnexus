@@ -64,7 +64,7 @@ async function handleSubmit() {
         <UAlert
           color="success"
           variant="subtle"
-          icon="i-lucide-mail-check"
+          icon="i-tabler-mail-check"
           :title="t('auth.resetSentTitle')"
           :description="t('auth.resetSentDescription')"
         />
@@ -79,7 +79,7 @@ async function handleSubmit() {
           color="error"
           variant="subtle"
           :description="formError"
-          icon="i-lucide-circle-alert"
+          icon="i-tabler-alert-circle"
         />
 
         <UFormField :label="t('auth.emailLabel')" :error="fieldError">

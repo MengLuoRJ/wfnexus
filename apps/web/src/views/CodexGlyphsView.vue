@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useHead } from '@unhead/vue'
-import { keepPreviousData, useQuery } from '@tanstack/vue-query'
+import { useInfiniteQuery, useQuery } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@nuxt/ui/composables'
 import { getHttpStatus } from '@/api/http'
@@ -15,10 +15,9 @@ import { toWorldStateLang } from '@/api/worldstate'
 import CatalogImage from '@/components/CatalogImage.vue'
 import CodexPillFilter from '@/components/CodexPillFilter.vue'
 import CodexSectionTabs from '@/components/CodexSectionTabs.vue'
-import DatabasePagination from '@/components/DatabasePagination.vue'
 import LibraryOwnedToggle from '@/components/LibraryOwnedToggle.vue'
 import { useLibraryCollection } from '@/composables/useLibraryCollection'
-import { normalizeOptionalQuery, parsePageQuery } from '@/lib/database'
+import { normalizeOptionalQuery } from '@/lib/database'
 import { usePreferencesStore } from '@/stores/preferences'
 
 const { t } = useI18n()
@@ -35,7 +34,6 @@ useHead({ title: computed(() => t('meta.codexGlyphsTitle')) })
 
 const queryText = computed(() => normalizeOptionalQuery(route.query.q) ?? '')
 const selectedGroup = computed(() => normalizeOptionalQuery(route.query.group))
-const page = computed(() => parsePageQuery(route.query.page, 1))
 const selectedId = computed(() => normalizeOptionalQuery(route.query.entry))
 
 function updateQuery(patch: Record<string, string | undefined>) {
@@ -71,7 +69,14 @@ onBeforeUnmount(() => {
   if (searchTimer) clearTimeout(searchTimer)
 })
 
-const { data, isPending, isError, isFetching } = useQuery({
+const {
+  data,
+  isPending,
+  isError,
+  isFetchingNextPage,
+  hasNextPage,
+  fetchNextPage,
+} = useInfiniteQuery({
   queryKey: computed(() => [
     'library',
     'glyphs',
@@ -79,19 +84,26 @@ const { data, isPending, isError, isFetching } = useQuery({
     apiLang.value,
     queryText.value,
     selectedGroup.value ?? '',
-    page.value,
   ]),
-  queryFn: () =>
+  queryFn: ({ pageParam }) =>
     fetchLibraryGlyphs(apiLang.value, {
       q: queryText.value || undefined,
       group: selectedGroup.value ?? undefined,
-      page: page.value,
+      page: pageParam,
     }),
+  initialPageParam: 1,
+  getNextPageParam: (lastPage) =>
+    lastPage.page < lastPage.totalPages ? lastPage.page + 1 : undefined,
   enabled: computed(() => !selectedId.value),
-  placeholderData: keepPreviousData,
   staleTime: 5 * 60_000,
   retry: 1,
 })
+
+const pages = computed(() => data.value?.pages ?? [])
+const firstPage = computed(() => pages.value[0] ?? null)
+const glyphItems = computed(() => pages.value.flatMap((page) => page.items))
+const glyphTotal = computed(() => firstPage.value?.total ?? null)
+const isInitialLoading = computed(() => isPending.value && !firstPage.value)
 
 const detailQuery = useQuery({
   queryKey: computed(() => [
@@ -113,15 +125,42 @@ const detailNotFound = computed(() => getHttpStatus(detailQuery.error.value) ===
 const detailPanel = ref<HTMLElement | null>(null)
 
 const groupOptions = computed(() =>
-  (data.value?.groups ?? []).map((group) => ({
+  (firstPage.value?.groups ?? []).map((group) => ({
     key: group.key,
     label: group.name,
     count: group.count,
   })),
 )
 const groupTotal = computed(() =>
-  (data.value?.groups ?? []).reduce((sum, group) => sum + group.count, 0),
+  (firstPage.value?.groups ?? []).reduce((sum, group) => sum + group.count, 0),
 )
+
+const sentinel = ref<HTMLElement | null>(null)
+let observer: IntersectionObserver | null = null
+
+function maybeLoadMore() {
+  if (!hasNextPage.value || isFetchingNextPage.value || isPending.value) return
+  void fetchNextPage()
+}
+
+watch(sentinel, (element, previous) => {
+  if (previous && observer) observer.unobserve(previous)
+  if (!element) return
+  if (!observer) {
+    observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) maybeLoadMore()
+      },
+      { rootMargin: '400px 0px' },
+    )
+  }
+  observer.observe(element)
+})
+
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  observer = null
+})
 
 const { userId, ownedIds, pendingIds, toggle } = useLibraryCollection('glyph')
 
@@ -147,10 +186,6 @@ function closeEntry() {
 
 function setGroup(value: string | null) {
   updateQuery({ group: value ?? undefined, page: undefined })
-}
-
-function setPage(next: number) {
-  updateQuery({ page: next > 1 ? String(next) : undefined })
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
@@ -315,8 +350,8 @@ function formatDropChance(chance: number | null): string {
               />
             </div>
             <div class="flex flex-wrap items-center gap-2 text-xs text-muted">
-              <span v-if="data" class="tabular-nums">
-                {{ t('library.glyphs.total', { total: data.total }) }}
+              <span v-if="glyphTotal !== null" class="tabular-nums">
+                {{ t('library.glyphs.total', { total: glyphTotal }) }}
               </span>
               <template v-if="userId">
                 <span class="tabular-nums">
@@ -337,18 +372,18 @@ function formatDropChance(chance: number | null): string {
     </UCard>
 
     <div v-if="!selectedId">
-      <div v-if="isPending" class="py-10 text-center text-sm text-muted" data-testid="glyph-loading">
+      <div v-if="isInitialLoading" class="py-10 text-center text-sm text-muted" data-testid="glyph-loading">
         {{ t('library.glyphs.loading') }}
       </div>
-      <UCard v-else-if="isError" data-testid="glyph-load-error">
+      <UCard v-else-if="isError && !firstPage" data-testid="glyph-load-error">
         <div class="py-8 text-center">
           <p class="font-medium text-highlighted">{{ t('library.glyphs.loadFailedTitle') }}</p>
           <p class="mt-1 text-sm text-muted">{{ t('library.glyphs.loadFailedDescription') }}</p>
         </div>
       </UCard>
-      <template v-else-if="data">
+      <template v-else-if="firstPage">
         <div
-          v-if="data.items.length === 0"
+          v-if="glyphItems.length === 0"
           class="rounded-xl border border-default bg-default/40 px-4 py-10 text-center"
           data-testid="glyph-empty"
         >
@@ -357,13 +392,13 @@ function formatDropChance(chance: number | null): string {
         </div>
         <div
           v-else
-          class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
+          class="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8"
           data-testid="glyph-grid"
         >
           <div
-            v-for="item in data.items"
+            v-for="item in glyphItems"
             :key="item.id"
-            class="group relative flex flex-col rounded-2xl border border-default bg-default/40 p-3 transition hover:border-primary/50 hover:bg-elevated/30"
+            class="group relative flex flex-col rounded-xl border border-default bg-default/40 p-1.5 transition hover:border-primary/50 hover:bg-elevated/30"
             :data-testid="`glyph-card-${item.id}`"
           >
             <button
@@ -375,48 +410,60 @@ function formatDropChance(chance: number | null): string {
               <CatalogImage
                 :src="item.imageUrl"
                 :alt="item.name"
-                class="aspect-square w-full rounded-xl"
+                class="aspect-square w-full rounded-lg"
               />
-              <span class="mt-2 line-clamp-2 text-sm font-medium text-highlighted group-hover:text-primary">
+              <span class="mt-1.5 line-clamp-2 text-xs font-medium leading-4 text-highlighted group-hover:text-primary">
                 {{ item.name }}
               </span>
-              <span class="mt-0.5 truncate text-xs text-muted">{{ item.groupName }}</span>
+              <span class="mt-0.5 truncate text-[11px] leading-4 text-muted">{{ item.groupName }}</span>
             </button>
-            <div class="mt-2 flex items-center justify-between gap-1">
-              <UBadge v-if="item.dropCount > 0" color="neutral" variant="soft" size="xs">
-                {{ t('library.glyphs.cardDrops', { count: item.dropCount }) }}
-              </UBadge>
-              <span v-else />
-              <button
-                v-if="userId"
-                type="button"
-                class="inline-flex size-7 items-center justify-center rounded-full border transition-colors disabled:opacity-50"
-                :class="
-                  cardOwned(item)
-                    ? 'border-primary bg-primary/15 text-primary'
-                    : 'border-default text-muted hover:border-primary/40 hover:text-highlighted'
-                "
-                :disabled="pendingIds.has(item.id)"
-                :aria-pressed="cardOwned(item)"
-                :aria-label="cardOwned(item) ? t('library.collection.owned') : t('library.collection.markOwned')"
-                :title="cardOwned(item) ? t('library.collection.owned') : t('library.collection.markOwned')"
-                :data-testid="`glyph-card-owned-${item.id}`"
-                @click="toggleOwned(item.id)"
-              >
-                <UIcon
-                  :name="cardOwned(item) ? 'i-tabler-square-check-filled' : 'i-tabler-square-plus'"
-                  class="size-4"
-                />
-              </button>
-            </div>
+            <UBadge
+              v-if="item.dropCount > 0"
+              color="neutral"
+              variant="soft"
+              size="xs"
+              class="absolute bottom-10 left-1.5"
+            >
+              {{ t('library.glyphs.cardDrops', { count: item.dropCount }) }}
+            </UBadge>
+            <button
+              v-if="userId"
+              type="button"
+              class="absolute right-2.5 top-2.5 inline-flex size-6 items-center justify-center rounded-full border bg-default/85 backdrop-blur transition-colors disabled:opacity-50"
+              :class="
+                cardOwned(item)
+                  ? 'border-primary text-primary'
+                  : 'border-default text-muted hover:border-primary/40 hover:text-highlighted'
+              "
+              :disabled="pendingIds.has(item.id)"
+              :aria-pressed="cardOwned(item)"
+              :aria-label="cardOwned(item) ? t('library.collection.owned') : t('library.collection.markOwned')"
+              :title="cardOwned(item) ? t('library.collection.owned') : t('library.collection.markOwned')"
+              :data-testid="`glyph-card-owned-${item.id}`"
+              @click="toggleOwned(item.id)"
+            >
+              <UIcon
+                :name="cardOwned(item) ? 'i-tabler-square-check-filled' : 'i-tabler-square-plus'"
+                class="size-4"
+              />
+            </button>
           </div>
         </div>
 
-        <div class="mt-6">
-          <DatabasePagination :page="data.page" :total-pages="data.totalPages" @update:page="setPage" />
+        <div ref="sentinel" class="h-4" aria-hidden="true" />
+        <div
+          v-if="isFetchingNextPage"
+          class="py-4 text-center text-xs text-muted"
+          data-testid="glyph-loading-more"
+        >
+          {{ t('library.glyphs.loadingMore') }}
         </div>
-        <p v-if="isFetching" class="mt-2 text-center text-xs text-muted">
-          {{ t('library.common.refreshing') }}
+        <p
+          v-else-if="!hasNextPage && glyphItems.length > 0"
+          class="py-4 text-center text-xs text-muted"
+          data-testid="glyph-all-loaded"
+        >
+          {{ t('library.glyphs.allLoaded', { total: glyphTotal ?? glyphItems.length }) }}
         </p>
       </template>
     </div>

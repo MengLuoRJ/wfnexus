@@ -191,9 +191,17 @@ const selectedSwatchInfo = computed(() => {
 })
 
 function openPalette(id: string, swatchCode?: string) {
-  updateQuery({ palette: id, swatch: swatchCode || undefined })
+  updateQuery({ palette: id, swatch: swatchCode || undefined, q: undefined })
+  if (searchTimer) clearTimeout(searchTimer)
+  searchInput.value = ''
   selectedCode.value = swatchCode ?? null
   window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+function selectIndexPalette(id: string) {
+  if (id === selectedPaletteId.value) return
+  updateQuery({ palette: id, swatch: undefined })
+  selectedCode.value = null
 }
 
 function closePalette() {
@@ -293,7 +301,71 @@ const rows = Array.from({ length: 18 }, (_, index) => index + 1)
 
     <CodexSectionTabs active="palettes" />
 
-    <div v-if="selectedPaletteId" data-testid="palette-detail">
+<div v-if="selectedPaletteId" class="grid items-start gap-4 lg:grid-cols-[17rem_minmax(0,1fr)]" data-testid="palette-detail">
+      <aside class="rounded-2xl border border-default bg-default/40 p-3 lg:sticky lg:top-20">
+        <div class="mb-2 flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-muted">{{ t('library.palettes.indexLabel') }}</span>
+          <span class="text-xs tabular-nums text-muted">{{ t('library.palettes.total', { total: paletteList.length }) }}</span>
+        </div>
+        <UInput
+          v-model="searchInput"
+          type="search"
+          size="sm"
+          icon="i-tabler-search"
+          class="w-full"
+          maxlength="100"
+          :placeholder="t('library.palettes.searchPlaceholder')"
+          :aria-label="t('library.palettes.searchLabel')"
+          data-testid="palette-sidebar-search"
+        />
+        <div class="mt-2 max-h-[calc(100vh-16rem)] space-y-1 overflow-y-auto pr-1" data-testid="palette-index">
+          <button
+            v-for="item in paletteList"
+            :key="item.id"
+            type="button"
+            class="flex w-full items-center gap-2 rounded-lg border px-2 py-1.5 text-left transition-colors"
+            :class="
+              item.id === selectedPaletteId
+                ? 'border-primary bg-primary/10'
+                : 'border-transparent hover:border-default hover:bg-elevated/40'
+            "
+            :data-testid="`palette-index-${item.id}`"
+            @click="selectIndexPalette(item.id)"
+          >
+            <span
+              class="grid h-6 w-10 shrink-0 grid-cols-5 grid-rows-3 gap-px overflow-hidden rounded border border-default/60"
+              aria-hidden="true"
+            >
+              <span
+                v-for="(hex, pIndex) in item.preview"
+                :key="`${item.id}-p-${pIndex}`"
+                class="block h-full w-full"
+                :style="{ backgroundColor: hex }"
+              />
+            </span>
+            <span class="min-w-0 flex-1">
+              <span
+                class="block truncate text-xs font-medium"
+                :class="item.id === selectedPaletteId ? 'text-primary' : 'text-highlighted'"
+              >
+                {{ item.name }}
+              </span>
+              <span v-if="item.nameEn !== item.name" class="block truncate text-[11px] text-muted">
+                {{ item.nameEn }}
+              </span>
+            </span>
+            <UIcon
+              v-if="ownedIds.has(item.id)"
+              name="i-tabler-square-check-filled"
+              class="size-4 shrink-0 text-primary"
+            />
+          </button>
+          <p v-if="paletteList.length === 0" class="px-2 py-6 text-center text-xs text-muted">
+            {{ t('library.palettes.emptyTitle') }}
+          </p>
+        </div>
+      </aside>
+
       <UCard>
         <template #header>
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -324,11 +396,13 @@ const rows = Array.from({ length: 18 }, (_, index) => index + 1)
         <div v-else-if="detailQuery.isError.value" class="py-6 text-center text-sm text-muted">
           {{ t('library.common.notFound') }}
         </div>
-        <div v-else-if="paletteDetail" class="space-y-5">
+        <div v-else-if="paletteDetail" class="space-y-4">
           <div class="space-y-1">
             <div class="flex flex-wrap items-center gap-2">
-              <h2 class="text-xl font-semibold text-highlighted">{{ paletteDetail.name }}</h2>
-              <span class="text-sm text-muted">{{ paletteDetail.nameEn }}</span>
+              <h2 class="text-lg font-semibold text-highlighted">{{ paletteDetail.name }}</h2>
+              <span v-if="paletteDetail.nameEn !== paletteDetail.name" class="text-sm text-muted">
+                {{ paletteDetail.nameEn }}
+              </span>
               <UBadge v-if="ownedIds.has(paletteDetail.id)" color="primary" variant="solid" size="sm">
                 {{ t('library.collection.owned') }}
               </UBadge>
@@ -341,10 +415,10 @@ const rows = Array.from({ length: 18 }, (_, index) => index + 1)
             </p>
           </div>
 
-          <div class="flex flex-col gap-5 lg:flex-row lg:items-start">
-            <div class="w-full max-w-md">
+          <div class="flex flex-col gap-4 sm:flex-row sm:items-start">
+            <div class="w-full max-w-[13.5rem] shrink-0">
               <div
-                class="grid grid-cols-[1.5rem_repeat(5,minmax(0,1fr))] items-center gap-1"
+                class="grid grid-cols-[1rem_repeat(5,minmax(0,1fr))] items-center gap-0.5"
                 role="grid"
                 :aria-label="t('library.palettes.gridLabel', { name: paletteDetail.name })"
                 data-testid="palette-grid"
@@ -353,21 +427,21 @@ const rows = Array.from({ length: 18 }, (_, index) => index + 1)
                 <span
                   v-for="column in columns"
                   :key="column"
-                  class="text-center text-[11px] font-semibold text-muted"
+                  class="text-center text-[10px] font-semibold leading-4 text-muted"
                 >
                   {{ column }}
                 </span>
                 <template v-for="row in rows" :key="row">
-                  <span class="text-right text-[11px] tabular-nums text-muted">{{ row }}</span>
+                  <span class="text-right text-[10px] leading-4 tabular-nums text-muted">{{ row }}</span>
                   <button
                     v-for="column in columns"
                     :key="`${column}${row}`"
                     type="button"
-                    class="aspect-square rounded-md border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    class="aspect-square rounded border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     :class="
                       selectedCode === `${column}${row}`
-                        ? 'z-10 scale-105 border-white ring-2 ring-primary'
-                        : 'border-black/15 hover:scale-105 hover:border-white/70'
+                        ? 'z-10 scale-110 border-white ring-2 ring-primary'
+                        : 'border-black/15 hover:scale-110 hover:border-white/70'
                     "
                     :style="{
                       backgroundColor: paletteColorMap.get(`${column}${row}`) ?? '#000',
@@ -381,17 +455,17 @@ const rows = Array.from({ length: 18 }, (_, index) => index + 1)
                   />
                 </template>
               </div>
-              <p class="mt-3 text-xs text-muted">{{ t('library.palettes.gridHint') }}</p>
+              <p class="mt-2 text-[11px] leading-4 text-muted">{{ t('library.palettes.gridHint') }}</p>
             </div>
 
-            <div class="min-w-0 flex-1 space-y-3">
+            <div class="min-w-0 flex-1 space-y-2">
               <div
                 v-if="selectedSwatchInfo"
-                class="rounded-2xl border border-default bg-elevated/20 p-4"
+                class="rounded-2xl border border-default bg-elevated/20 p-3"
                 data-testid="palette-selected-swatch"
               >
                 <div
-                  class="flex h-24 w-full items-end justify-between rounded-xl border border-black/10 p-3"
+                  class="flex h-20 w-full items-end justify-between rounded-xl border border-black/10 p-3"
                   :style="{ backgroundColor: selectedSwatchInfo.hex }"
                 >
                   <span
@@ -483,6 +557,7 @@ const rows = Array.from({ length: 18 }, (_, index) => index + 1)
       </UCard>
     </div>
 
+    <template v-if="!selectedPaletteId">
     <UCard data-testid="palette-match-panel">
       <div class="space-y-3">
         <div>
@@ -677,7 +752,9 @@ const rows = Array.from({ length: 18 }, (_, index) => index + 1)
               <span class="truncate text-sm font-medium text-highlighted group-hover:text-primary">
                 {{ item.name }}
               </span>
-              <span class="truncate text-xs text-muted">{{ item.nameEn }}</span>
+              <span v-if="item.nameEn !== item.name" class="truncate text-xs text-muted">
+                {{ item.nameEn }}
+              </span>
             </span>
             <span class="mt-0.5 line-clamp-2 text-xs leading-5 text-muted">
               {{ item.description }}
@@ -716,6 +793,7 @@ const rows = Array.from({ length: 18 }, (_, index) => index + 1)
           </div>
         </div>
       </div>
+    </template>
     </template>
   </div>
 </template>

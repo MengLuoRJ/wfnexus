@@ -133,7 +133,7 @@ export default {
       },
       extras: {
         title: 'Extras',
-        description: 'Glyphs, titles, color palettes and KIM.',
+        description: 'KIM and more upcoming extras.',
       },
     },
     comingSoon: 'Coming soon',
@@ -1366,7 +1366,7 @@ export default {
       loginRequired: 'Your session expired. Please sign in again.',
     },
     glyphs: {
-      title: 'Glyph Gallery',
+      title: 'Glyphs',
       subtitle:
         'Browse every player profile glyph, filter by source and search by English or Chinese name. Open a glyph for official artwork, details and drops.',
       filterGroup: 'Source',
@@ -1376,6 +1376,8 @@ export default {
       searchHint: 'Search supports English and Chinese names.',
       total: '{total} glyphs',
       loading: 'Loading glyphs…',
+      loadingMore: 'Loading more glyphs…',
+      allLoaded: 'All {total} glyphs loaded',
       loadFailedTitle: 'Unable to load glyphs',
       loadFailedDescription: 'Glyph data is temporarily unavailable. Please try again later.',
       emptyTitle: 'No matching glyphs',
@@ -1390,7 +1392,7 @@ export default {
       cardDrops: '{count} drops',
     },
     palettes: {
-      title: 'Color Palette Gallery',
+      title: 'Color Palettes',
       subtitle:
         'Browse every Warframe color palette on a 5×18 swatch grid (A1–E18). Click a swatch to copy its color, inspect RGB/HSV, or enter any hex color to find the closest palette swatches.',
       searchLabel: 'Search palettes',
@@ -1403,6 +1405,7 @@ export default {
       emptyTitle: 'No matching palettes',
       emptyDescription: 'Try a different keyword.',
       backToList: 'Back to palettes',
+      indexLabel: 'Palettes',
       noDescription: 'No description available.',
       colorsCount: '{count} colors',
       swatchCount: '{count} colors',
@@ -1429,7 +1432,7 @@ export default {
       matchDistance: 'ΔE {distance}',
     },
     titles: {
-      title: 'Title Gallery',
+      title: 'Titles',
       subtitle:
         'Browse every Honoria title, preview prefix/suffix placement, check requirements and prices, and track the titles you have earned.',
       filterAffix: 'Position',

@@ -209,9 +209,8 @@ function closePalette() {
   selectedCode.value = null
 }
 
-function onSwatchClick(code: string, hex: string) {
+function onSwatchClick(code: string) {
   selectedCode.value = code
-  void copyText(hex, t('library.palettes.copied', { hex }))
 }
 
 // Color match
@@ -449,9 +448,7 @@ const rows = Array.from({ length: 18 }, (_, index) => index + 1)
                     :title="`${column}${row} · ${paletteColorMap.get(`${column}${row}`) ?? ''}`"
                     :aria-label="`${column}${row}`"
                     :data-testid="`palette-swatch-${column}${row}`"
-                    @click="
-                      onSwatchClick(`${column}${row}`, paletteColorMap.get(`${column}${row}`) ?? '')
-                    "
+                    @click="onSwatchClick(`${column}${row}`)"
                   />
                 </template>
               </div>

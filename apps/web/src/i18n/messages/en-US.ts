@@ -1394,7 +1394,7 @@ export default {
     palettes: {
       title: 'Color Palettes',
       subtitle:
-        'Browse every Warframe color palette on a 5×18 swatch grid (A1–E18). Click a swatch to copy its color, inspect RGB/HSV, or enter any hex color to find the closest palette swatches.',
+        'Browse every Warframe color palette on a 5×18 swatch grid (A1–E18). Click a swatch to select it and inspect RGB/HSV, copy values with the buttons, or enter any hex color to find the closest palette swatches.',
       searchLabel: 'Search palettes',
       searchPlaceholder: 'Search palette names, e.g. Classic, Fire, Heirloom',
       searchHint: 'Search supports English/Chinese names and descriptions.',
@@ -1411,8 +1411,8 @@ export default {
       swatchCount: '{count} colors',
       gridLabel: '{name} swatch grid',
       gridHint:
-        'Indexed as 5 columns (A–E) × 18 rows. Click a swatch to select it and copy its HEX value.',
-      selectHint: 'Click a swatch to inspect HEX, RGB and HSV and copy the values.',
+        'Indexed as 5 columns (A–E) × 18 rows. Click a swatch to select it; use the buttons next to HEX/RGB/HSV to copy.',
+      selectHint: 'Click a swatch to inspect HEX, RGB and HSV, then copy a value with its button.',
       selectedCode: 'Selected: {code}',
       copyHex: 'Copy HEX',
       copyRgb: 'Copy RGB',

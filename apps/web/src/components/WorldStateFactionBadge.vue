@@ -30,7 +30,7 @@ const COLORS: Record<string, string> = {
 }
 
 const color = computed(() => {
-  const match = /\/(?:factions|syndicates)\/([a-z0-9-]+)\.png/i.exec(props.icon)
+  const match = /\/(?:factions|syndicates)\/([a-z0-9-]+)\.(?:webp|png|svg)/i.exec(props.icon)
   return match ? (COLORS[match[1]!.toLowerCase()] ?? 'currentColor') : 'currentColor'
 })
 

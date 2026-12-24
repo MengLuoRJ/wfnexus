@@ -265,14 +265,14 @@ function matchFaction(...values: (string | null | undefined)[]): string | null {
   if (/crossfire|双方/.test(text)) return 'crossfire'
   if (/grineer|克隆尼/.test(text)) return 'grineer'
   if (/corpus|科普斯/.test(text)) return 'corpus'
-  if (/infestation|infested|感染体/.test(text)) return 'infested'
+  if (/infestation|infested|感染体|异变体/.test(text)) return 'infested'
   if (/narmer|合一众/.test(text)) return 'narmer'
-  if (/corrupted/.test(text)) return 'corrupted'
+  if (/corrupted|堕落者/.test(text)) return 'corrupted'
   if (/orokin|奥罗金/.test(text)) return 'orokin'
   if (/murmur|低语|man in the wall|墙中人/.test(text)) return 'murmur'
-  if (/scaldra/.test(text)) return 'scaldra'
-  if (/techrot/.test(text)) return 'techrot'
-  if (/forax|fornax|终绽/.test(text)) return 'forax'
+  if (/scaldra|炽蛇军/.test(text)) return 'scaldra'
+  if (/techrot|科腐者/.test(text)) return 'techrot'
+  if (/forax|fornax|终绽|熔城/.test(text)) return 'forax'
   if (/sentient|tau|灵煞/.test(text)) return 'sentient'
   return null
 }
@@ -285,7 +285,7 @@ function factionBadgeLabel(...values: (string | null | undefined)[]): string {
 }
 
 function factionIcon(...values: (string | null | undefined)[]): string {
-  return `/worldstate/factions/${matchFaction(...values) ?? 'unknown'}.png`
+  return `/worldstate/factions/${matchFaction(...values) ?? 'unknown'}.webp`
 }
 
 function syndicateIcon(...values: (string | null | undefined)[]): string {

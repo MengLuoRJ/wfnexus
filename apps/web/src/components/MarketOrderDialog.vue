@@ -71,8 +71,8 @@ const editItemQuery = useQuery({
 })
 
 const searchResultsQuery = useQuery({
-  queryKey: computed(() => marketKeys.search(searchQuery.value)),
-  queryFn: ({ signal }) => searchMarketItems(searchQuery.value, signal),
+  queryKey: computed(() => marketKeys.search(searchQuery.value, props.realm)),
+  queryFn: ({ signal }) => searchMarketItems(searchQuery.value, props.realm, signal),
   enabled: computed(
     () =>
       open.value &&

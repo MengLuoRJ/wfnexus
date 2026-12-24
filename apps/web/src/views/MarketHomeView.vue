@@ -51,8 +51,8 @@ const {
   isError: searchError,
   refetch: refetchSearch,
 } = useQuery({
-  queryKey: computed(() => marketKeys.search(queryText.value)),
-  queryFn: ({ signal }) => searchMarketItems(queryText.value, signal),
+  queryKey: computed(() => marketKeys.search(queryText.value, realm.value)),
+  queryFn: ({ signal }) => searchMarketItems(queryText.value, realm.value, signal),
   enabled: computed(() => queryText.value.length > 0),
   placeholderData: keepPreviousData,
   staleTime: 60_000,

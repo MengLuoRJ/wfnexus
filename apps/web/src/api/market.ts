@@ -313,7 +313,7 @@ export interface CompleteOrderInput {
 }
 
 export const marketKeys = {
-  search: (q: string) => ['market', 'search', q] as const,
+  search: (q: string, realm: MarketRealm = 'global') => ['market', 'search', realm, q] as const,
   item: (slug: string, realm: MarketRealm) => ['market', 'item', slug, realm] as const,
   wmOrders: (
     slug: string,
@@ -334,9 +334,13 @@ export const marketKeys = {
     ['market', 'me', 'credits', realm, page] as const,
 }
 
-export async function searchMarketItems(q: string, signal?: AbortSignal): Promise<MarketItemDto[]> {
+export async function searchMarketItems(
+  q: string,
+  realm: MarketRealm = 'global',
+  signal?: AbortSignal,
+): Promise<MarketItemDto[]> {
   const { data } = await http.get<{ items: MarketItemDto[] }>('/api/v1/market/items/search', {
-    params: { q },
+    params: { q, realm },
     signal,
   })
   return data.items

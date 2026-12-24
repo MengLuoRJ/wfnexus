@@ -23,6 +23,9 @@ export const CODEX_SECTION_KEYS = [
   'mods',
   'compendium',
   'quests',
+  'glyphs',
+  'palettes',
+  'titles',
 ] as const
 
 export type CodexSectionKey = (typeof CODEX_SECTION_KEYS)[number]
@@ -33,6 +36,9 @@ export type CodexSectionRouteName =
   | 'codex-mods'
   | 'codex-compendium'
   | 'codex-quests'
+  | 'codex-glyphs'
+  | 'codex-palettes'
+  | 'codex-titles'
 
 export const CODEX_SECTION_ROUTES: Record<CodexSectionKey, CodexSectionRouteName> = {
   arsenal: 'codex-arsenal',
@@ -40,6 +46,9 @@ export const CODEX_SECTION_ROUTES: Record<CodexSectionKey, CodexSectionRouteName
   mods: 'codex-mods',
   compendium: 'codex-compendium',
   quests: 'codex-quests',
+  glyphs: 'codex-glyphs',
+  palettes: 'codex-palettes',
+  titles: 'codex-titles',
 }
 
 export const CODEX_SECTION_ICONS: Record<CodexSectionKey, string> = {
@@ -48,6 +57,9 @@ export const CODEX_SECTION_ICONS: Record<CodexSectionKey, string> = {
   mods: 'i-tabler-sparkles',
   compendium: 'i-tabler-book-2',
   quests: 'i-tabler-script',
+  glyphs: 'i-tabler-photo',
+  palettes: 'i-tabler-palette',
+  titles: 'i-tabler-award',
 }
 
 export function codexCategorySection(category: CodexCategory): CodexSectionKey {

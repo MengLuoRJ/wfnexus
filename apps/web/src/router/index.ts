@@ -166,6 +166,21 @@ const router = createRouter({
       path: '/codex/compendium/quests',
       redirect: { name: 'codex-quests' },
     },
+    {
+      path: '/codex/glyphs',
+      name: 'codex-glyphs',
+      component: () => import('@/views/CodexGlyphsView.vue'),
+    },
+    {
+      path: '/codex/palettes',
+      name: 'codex-palettes',
+      component: () => import('@/views/CodexPalettesView.vue'),
+    },
+    {
+      path: '/codex/titles',
+      name: 'codex-titles',
+      component: () => import('@/views/CodexTitlesView.vue'),
+    },
     { path: '/codex/enemies', redirect: { name: 'codex-enemies' } },
     { path: '/codex/fish', redirect: { name: 'codex-fish' } },
     { path: '/codex/conservation', redirect: { name: 'codex-conservation' } },

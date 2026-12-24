@@ -5,6 +5,11 @@ import { useQuery } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import { fetchCodexCategories } from '@/api/codex'
 import { fetchItemsResources, fetchMods } from '@/api/database'
+import {
+  fetchLibraryGlyphs,
+  fetchLibraryPalettes,
+  fetchLibraryTitles,
+} from '@/api/library'
 import { toWorldStateLang } from '@/api/worldstate'
 import {
   CODEX_COMPENDIUM_CATEGORY_KEYS,
@@ -56,6 +61,31 @@ const compendiumQuery = useQuery({
   staleTime: 5 * 60_000,
   retry: 1,
 })
+
+const glyphsQuery = useQuery({
+  queryKey: computed(() => ['library', 'glyphs', 'overview', apiLang.value]),
+  queryFn: () => fetchLibraryGlyphs(apiLang.value),
+  staleTime: 5 * 60_000,
+  retry: 1,
+})
+
+const palettesQuery = useQuery({
+  queryKey: computed(() => ['library', 'palettes', 'overview', apiLang.value]),
+  queryFn: () => fetchLibraryPalettes(apiLang.value),
+  staleTime: 5 * 60_000,
+  retry: 1,
+})
+
+const titlesQuery = useQuery({
+  queryKey: computed(() => ['library', 'titles', 'overview', apiLang.value]),
+  queryFn: () => fetchLibraryTitles(apiLang.value),
+  staleTime: 5 * 60_000,
+  retry: 1,
+})
+
+const glyphsTotal = computed(() => glyphsQuery.data.value?.total ?? null)
+const palettesTotal = computed(() => palettesQuery.data.value?.total ?? null)
+const titlesTotal = computed(() => titlesQuery.data.value?.total ?? null)
 
 const arsenalCounts = computed(() => {
   const counts = new Map(
@@ -175,6 +205,42 @@ const sections = computed(() => {
         t('codexHub.cards.quests.feature1'),
         t('codexHub.cards.quests.feature2'),
         t('codexHub.cards.quests.feature3'),
+      ],
+    },
+    {
+      key: 'glyphs',
+      stat:
+        glyphsTotal.value === null
+          ? t('codexHub.loading')
+          : t('codexHub.cards.glyphs.stat', { total: glyphsTotal.value }),
+      features: [
+        t('codexHub.cards.glyphs.feature1'),
+        t('codexHub.cards.glyphs.feature2'),
+        t('codexHub.cards.glyphs.feature3'),
+      ],
+    },
+    {
+      key: 'palettes',
+      stat:
+        palettesTotal.value === null
+          ? t('codexHub.loading')
+          : t('codexHub.cards.palettes.stat', { total: palettesTotal.value }),
+      features: [
+        t('codexHub.cards.palettes.feature1'),
+        t('codexHub.cards.palettes.feature2'),
+        t('codexHub.cards.palettes.feature3'),
+      ],
+    },
+    {
+      key: 'titles',
+      stat:
+        titlesTotal.value === null
+          ? t('codexHub.loading')
+          : t('codexHub.cards.titles.stat', { total: titlesTotal.value }),
+      features: [
+        t('codexHub.cards.titles.feature1'),
+        t('codexHub.cards.titles.feature2'),
+        t('codexHub.cards.titles.feature3'),
       ],
     },
   ]

@@ -39,13 +39,16 @@ describe('codex helpers', () => {
     expect(isCodexRouteName(undefined)).toBe(false)
   })
 
-  it('defines the five codex sections and compendium categories', () => {
+  it('defines the eight codex sections and compendium categories', () => {
     expect(CODEX_SECTION_KEYS).toEqual([
       'arsenal',
       'items',
       'mods',
       'compendium',
       'quests',
+      'glyphs',
+      'palettes',
+      'titles',
     ])
     for (const key of CODEX_SECTION_KEYS) {
       expect(CODEX_SECTION_ROUTES[key]).toBe(`codex-${key}`)

@@ -9,6 +9,7 @@ import { getHttpStatus } from '@/api/http'
 import { toWorldStateLang } from '@/api/worldstate'
 import EntityCommunityPanel from '@/components/EntityCommunityPanel.vue'
 import EntityDrops from '@/components/EntityDrops.vue'
+import EntityWikiCard from '@/components/EntityWikiCard.vue'
 import ModCard from '@/components/ModCard.vue'
 import { dropRarityColor } from '@/lib/database'
 import { usePreferencesStore } from '@/stores/preferences'
@@ -195,6 +196,8 @@ useHead({
           </section>
         </div>
       </UCard>
+
+      <EntityWikiCard entity-kind="mod" :entity-id="detail.id" />
 
       <UCard>
         <EntityDrops :drops="detail.drops" />

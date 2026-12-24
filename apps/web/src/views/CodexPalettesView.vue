@@ -14,6 +14,7 @@ import {
 import { toWorldStateLang } from '@/api/worldstate'
 import CodexSectionTabs from '@/components/CodexSectionTabs.vue'
 import LibraryOwnedToggle from '@/components/LibraryOwnedToggle.vue'
+import EntityWikiCard from '@/components/EntityWikiCard.vue'
 import { useLibraryCollection } from '@/composables/useLibraryCollection'
 import { normalizeOptionalQuery } from '@/lib/database'
 import {
@@ -413,6 +414,8 @@ const rows = Array.from({ length: 18 }, (_, index) => index + 1)
               {{ t('library.palettes.colorsCount', { count: paletteDetail.colors.length }) }}
             </p>
           </div>
+
+          <EntityWikiCard entity-kind="palette" :entity-id="paletteDetail.id" />
 
           <div class="flex flex-col gap-4 sm:flex-row sm:items-start">
             <div class="w-full max-w-[13.5rem] shrink-0">

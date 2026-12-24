@@ -21,6 +21,7 @@ import CodexDrops from '@/components/CodexDrops.vue'
 import CodexPillFilter from '@/components/CodexPillFilter.vue'
 import DamageTypeIcon from '@/components/DamageTypeIcon.vue'
 import EntityCommunityPanel from '@/components/EntityCommunityPanel.vue'
+import EntityWikiCard from '@/components/EntityWikiCard.vue'
 import CodexProgressPanel from '@/components/CodexProgressPanel.vue'
 import CodexSectionTabs from '@/components/CodexSectionTabs.vue'
 import CodexTabs from '@/components/CodexTabs.vue'
@@ -536,6 +537,11 @@ function progressLabel(progress: CodexProgress, scansRequired: number | null): s
               </li>
             </ul>
           </section>
+
+          <EntityWikiCard
+            :entity-kind="detail.category === 'quests' ? 'quest' : 'codex'"
+            :entity-id="detail.id"
+          />
 
           <CodexDrops :drops="detail.drops" />
 

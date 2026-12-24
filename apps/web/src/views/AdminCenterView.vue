@@ -11,8 +11,9 @@ import AdminAuditPanel from '@/components/admin/AdminAuditPanel.vue'
 import AdminMessagesPanel from '@/components/admin/AdminMessagesPanel.vue'
 import AdminModerationPanel from '@/components/admin/AdminModerationPanel.vue'
 import AdminTicketsPanel from '@/components/admin/AdminTicketsPanel.vue'
+import AdminWikiPanel from '@/components/admin/AdminWikiPanel.vue'
 
-type AdminTab = 'realtime' | 'users' | 'audit' | 'messages' | 'moderation' | 'tickets'
+type AdminTab = 'realtime' | 'users' | 'audit' | 'messages' | 'moderation' | 'tickets' | 'wiki'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -35,6 +36,7 @@ const tabs = computed<Array<{ key: AdminTab; label: string; icon: string }>>(() 
   { key: 'audit', label: t('adminCenter.tabs.audit'), icon: 'i-tabler-script' },
   { key: 'messages', label: t('adminCenter.tabs.messages'), icon: 'i-tabler-send' },
   { key: 'moderation', label: t('adminCenter.tabs.moderation'), icon: 'i-tabler-shield-exclamation' },
+  { key: 'wiki', label: t('adminCenter.tabs.wiki'), icon: 'i-tabler-book-2' },
   { key: 'tickets', label: t('adminCenter.tabs.tickets'), icon: 'i-tabler-lifebuoy' },
 ])
 
@@ -45,7 +47,8 @@ const activeTab = computed<AdminTab>(() => {
     value === 'audit' ||
     value === 'messages' ||
     value === 'moderation' ||
-    value === 'tickets'
+    value === 'tickets' ||
+    value === 'wiki'
   ) {
     return value
   }
@@ -130,6 +133,7 @@ async function selectTab(tab: AdminTab) {
         <AdminAuditPanel v-else-if="activeTab === 'audit'" />
         <AdminMessagesPanel v-else-if="activeTab === 'messages'" />
         <AdminModerationPanel v-else-if="activeTab === 'moderation'" />
+        <AdminWikiPanel v-else-if="activeTab === 'wiki'" />
         <AdminTicketsPanel v-else />
       </section>
     </div>

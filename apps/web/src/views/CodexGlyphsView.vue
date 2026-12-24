@@ -16,6 +16,7 @@ import CatalogImage from '@/components/CatalogImage.vue'
 import CodexPillFilter from '@/components/CodexPillFilter.vue'
 import CodexSectionTabs from '@/components/CodexSectionTabs.vue'
 import LibraryOwnedToggle from '@/components/LibraryOwnedToggle.vue'
+import EntityWikiCard from '@/components/EntityWikiCard.vue'
 import { useLibraryCollection } from '@/composables/useLibraryCollection'
 import { normalizeOptionalQuery } from '@/lib/database'
 import { usePreferencesStore } from '@/stores/preferences'
@@ -283,6 +284,8 @@ function formatDropChance(chance: number | null): string {
               </p>
             </div>
           </div>
+
+          <EntityWikiCard entity-kind="glyph" :entity-id="detail.id" />
 
           <div class="border-t border-default/60 pt-4">
             <h3 class="text-sm font-semibold text-highlighted">

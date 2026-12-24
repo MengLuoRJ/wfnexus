@@ -15,6 +15,7 @@ import { toWorldStateLang } from '@/api/worldstate'
 import FissureRelicTabs from '@/components/FissureRelicTabs.vue'
 import RelicEraIcon from '@/components/RelicEraIcon.vue'
 import WorldStateItemIcon from '@/components/WorldStateItemIcon.vue'
+import EntityWikiCard from '@/components/EntityWikiCard.vue'
 import {
   RELIC_ERAS,
   RELIC_LOCATION_PREVIEW_LIMIT,
@@ -443,6 +444,8 @@ function moreRewardCount(relic: RelicSummary) {
               </table>
             </div>
           </section>
+
+          <EntityWikiCard entity-kind="relic" :entity-id="detail.id" />
 
           <section>
             <div class="flex flex-wrap items-baseline justify-between gap-2">

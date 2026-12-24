@@ -22,6 +22,7 @@ import CatalogImage from '@/components/CatalogImage.vue'
 import DamageTypeIcon from '@/components/DamageTypeIcon.vue'
 import EntityCommunityPanel from '@/components/EntityCommunityPanel.vue'
 import EntityDrops from '@/components/EntityDrops.vue'
+import EntityWikiCard from '@/components/EntityWikiCard.vue'
 import { isSimulatableItem } from '@/lib/community'
 import { isArsenalCategory } from '@/lib/database'
 import { useGuestCrafting } from '@/composables/useGuestCrafting'
@@ -554,6 +555,9 @@ function formatBuildTime(totalSeconds: number): string {
           </p>
         </div>
       </UCard>
+
+      <EntityWikiCard v-if="itemDetail" entity-kind="item" :entity-id="itemDetail.id" />
+      <EntityWikiCard v-else-if="resourceDetail" entity-kind="resource" :entity-id="resourceDetail.id" />
 
       <UCard>
         <EntityDrops :drops="detail.drops" :source-note="sourceNote" />

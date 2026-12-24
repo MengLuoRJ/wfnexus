@@ -156,3 +156,127 @@ body {
   background-color: var(--rarity-color);
   color: light-dark(#ffffff, #161616);
 }
+
+.wiki-content {
+  @apply space-y-3 text-sm leading-6 text-toned;
+}
+.wiki-content > :first-child {
+  @apply mt-0;
+}
+.wiki-content h1 {
+  @apply mt-5 mb-2 text-xl font-semibold text-highlighted;
+}
+.wiki-content h2 {
+  @apply mt-5 mb-2 text-lg font-semibold text-highlighted;
+}
+.wiki-content h3 {
+  @apply mt-4 mb-1.5 text-base font-semibold text-highlighted;
+}
+.wiki-content h4,
+.wiki-content h5,
+.wiki-content h6 {
+  @apply mt-3 mb-1 text-sm font-semibold text-highlighted;
+}
+.wiki-content ul {
+  @apply list-disc space-y-1 pl-5;
+}
+.wiki-content ol {
+  @apply list-decimal space-y-1 pl-5;
+}
+.wiki-content blockquote {
+  @apply rounded-r-lg border-l-2 border-primary/60 bg-elevated/40 px-3 py-2 text-toned;
+}
+.wiki-content code {
+  @apply rounded bg-elevated px-1 py-0.5 font-mono text-xs text-highlighted;
+}
+.wiki-content pre {
+  @apply overflow-x-auto rounded-xl border border-default bg-elevated/50 p-3 text-xs leading-5;
+}
+.wiki-content pre code {
+  @apply bg-transparent p-0;
+}
+.wiki-content table {
+  @apply w-full overflow-hidden rounded-xl border border-default text-sm;
+  border-collapse: collapse;
+}
+.wiki-content th,
+.wiki-content td {
+  @apply border-b border-default/70 px-3 py-2 text-left align-top;
+}
+.wiki-content th {
+  @apply bg-elevated/60 font-medium text-highlighted;
+}
+.wiki-content tr:last-child td {
+  @apply border-b-0;
+}
+.wiki-content a,
+.wiki-link {
+  @apply font-medium text-primary underline decoration-primary/40 underline-offset-2;
+}
+.wiki-link-missing {
+  @apply text-muted line-through;
+}
+.wiki-container {
+  @apply rounded-xl border px-3 py-2.5;
+}
+.wiki-container-title {
+  @apply mb-1 text-xs font-semibold uppercase tracking-wide;
+}
+.wiki-note {
+  @apply border-info/40 bg-info/5;
+}
+.wiki-note .wiki-container-title {
+  @apply text-info;
+}
+.wiki-tip {
+  @apply border-success/40 bg-success/5;
+}
+.wiki-tip .wiki-container-title {
+  @apply text-success;
+}
+.wiki-info {
+  @apply border-info/40 bg-info/5;
+}
+.wiki-info .wiki-container-title {
+  @apply text-info;
+}
+.wiki-warning {
+  @apply border-warning/50 bg-warning/5;
+}
+.wiki-warning .wiki-container-title {
+  @apply text-warning;
+}
+.wiki-danger {
+  @apply border-error/50 bg-error/5;
+}
+.wiki-danger .wiki-container-title {
+  @apply text-error;
+}
+.wiki-details,
+.wiki-collapse,
+.wiki-spoiler {
+  @apply border-default bg-elevated/30;
+}
+.wiki-details summary,
+.wiki-collapse summary,
+.wiki-spoiler summary {
+  @apply cursor-pointer text-sm font-medium text-highlighted;
+}
+.wiki-spoiler summary {
+  @apply text-warning;
+}
+.wiki-content details > *:not(summary) {
+  @apply mt-2;
+}
+.wiki-content .footnotes {
+  @apply mt-5 border-t border-default pt-3 text-xs text-muted;
+}
+.wiki-content .footnotes-list {
+  @apply list-decimal space-y-1 pl-4;
+}
+.wiki-content .footnote-backref {
+  @apply no-underline;
+}
+.wiki-content sup {
+  @apply text-[0.7em];
+}

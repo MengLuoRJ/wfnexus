@@ -3,6 +3,7 @@
 公开文档位于本目录，若与源码注释或 `apps/web/README.md` 不一致，请以实际代码为准并欢迎提交 PR 修正。
 
 - [仓库说明](../README.md)：项目定位、目录结构与常用命令
+- [English README](../README.english.md)：English project overview, setup and contribution links
 - [Web 端开发说明](../apps/web/README.md)：环境变量、开发代理与构建
 - [公共 API 契约](../packages/api-schema/README.md)：类型包来源与使用方式
 - [Nginx 站点配置](../deploy/nginx/wfnexus-web.conf)：Web 静态站点配置模板

@@ -3,9 +3,15 @@ import type {
   GuestMaterialMergeItem,
   MaterialSource,
 } from '@/api/planning'
+import { getActiveRealm } from '@/lib/app-context'
+import type { AppRealm } from '@/lib/locale'
+import { readRealmScopedItem, realmStorageKey } from '@/lib/realm-storage'
 import type { WorldStateLang } from '@/api/worldstate'
 
 export const GUEST_MATERIALS_STORAGE_KEY = 'wfnexus.guestMaterials.v1'
+export function guestMaterialsStorageKey(realm: AppRealm = getActiveRealm()): string {
+  return realmStorageKey(GUEST_MATERIALS_STORAGE_KEY, realm)
+}
 export const MAX_MATERIAL_AMOUNT = 2_147_483_647
 
 export interface GuestMaterialGoal {
@@ -164,11 +170,14 @@ function parseGuestMaterial(value: unknown): GuestMaterialGoal | null {
 
 export function loadGuestMaterials(
   storage: StorageLike | null = defaultStorage(),
+  realm: AppRealm = getActiveRealm(),
 ): GuestMaterialState {
   if (!storage) return emptyGuestMaterials()
   let raw: string | null
   try {
-    raw = storage.getItem(GUEST_MATERIALS_STORAGE_KEY)
+    raw = readRealmScopedItem(storage, GUEST_MATERIALS_STORAGE_KEY, realm, [
+      GUEST_MATERIALS_STORAGE_KEY,
+    ])
   } catch {
     return emptyGuestMaterials()
   }
@@ -193,19 +202,23 @@ export function loadGuestMaterials(
 export function saveGuestMaterials(
   state: GuestMaterialState,
   storage: StorageLike | null = defaultStorage(),
+  realm: AppRealm = getActiveRealm(),
 ): void {
   if (!storage) return
   try {
-    storage.setItem(GUEST_MATERIALS_STORAGE_KEY, JSON.stringify(state))
+    storage.setItem(guestMaterialsStorageKey(realm), JSON.stringify(state))
   } catch {
     // Storage may be unavailable or full; guest mode keeps working in memory.
   }
 }
 
-export function clearGuestMaterials(storage: StorageLike | null = defaultStorage()): void {
+export function clearGuestMaterials(
+  storage: StorageLike | null = defaultStorage(),
+  realm: AppRealm = getActiveRealm(),
+): void {
   if (!storage) return
   try {
-    storage.removeItem(GUEST_MATERIALS_STORAGE_KEY)
+    storage.removeItem(guestMaterialsStorageKey(realm))
   } catch {
     // Ignore storage removal failures.
   }

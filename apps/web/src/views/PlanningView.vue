@@ -1735,6 +1735,14 @@ const mergeDismissed = ref(false)
 const merging = ref(false)
 const mergeError = ref('')
 
+watch(
+  () => preferences.realm,
+  () => {
+    mergeDismissed.value = false
+    mergeError.value = ''
+  },
+)
+
 const hasGuestData = computed(
   () =>
     hasGuestTodos(guestTodos.state.value) ||

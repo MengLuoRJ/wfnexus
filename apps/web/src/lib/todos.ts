@@ -1,7 +1,13 @@
 import type { TodoCategory, TodoItem } from '@/api/todos'
 import type { WorldStateDto } from '@/api/worldstate'
+import { getActiveRealm } from '@/lib/app-context'
+import type { AppRealm } from '@/lib/locale'
+import { readRealmScopedItem, realmStorageKey } from '@/lib/realm-storage'
 
 export const GUEST_TODOS_STORAGE_KEY = 'wfnexus.guestTodos.v1'
+export function guestTodosStorageKey(realm: AppRealm = getActiveRealm()): string {
+  return realmStorageKey(GUEST_TODOS_STORAGE_KEY, realm)
+}
 
 export type SystemTaskCategory = TodoCategory
 export type { TodoCategory }
@@ -207,11 +213,14 @@ function parseGuestSystem(value: unknown): GuestSystemTodo | null {
   }
 }
 
-export function loadGuestTodos(storage: StorageLike | null = defaultStorage()): GuestTodoState {
+export function loadGuestTodos(
+  storage: StorageLike | null = defaultStorage(),
+  realm: AppRealm = getActiveRealm(),
+): GuestTodoState {
   if (!storage) return emptyGuestTodos()
   let raw: string | null
   try {
-    raw = storage.getItem(GUEST_TODOS_STORAGE_KEY)
+    raw = readRealmScopedItem(storage, GUEST_TODOS_STORAGE_KEY, realm, [GUEST_TODOS_STORAGE_KEY])
   } catch {
     return emptyGuestTodos()
   }
@@ -234,19 +243,23 @@ export function loadGuestTodos(storage: StorageLike | null = defaultStorage()): 
 export function saveGuestTodos(
   state: GuestTodoState,
   storage: StorageLike | null = defaultStorage(),
+  realm: AppRealm = getActiveRealm(),
 ): void {
   if (!storage) return
   try {
-    storage.setItem(GUEST_TODOS_STORAGE_KEY, JSON.stringify(state))
+    storage.setItem(guestTodosStorageKey(realm), JSON.stringify(state))
   } catch {
     // Local storage may be unavailable or full; guest mode keeps working in memory.
   }
 }
 
-export function clearGuestTodos(storage: StorageLike | null = defaultStorage()): void {
+export function clearGuestTodos(
+  storage: StorageLike | null = defaultStorage(),
+  realm: AppRealm = getActiveRealm(),
+): void {
   if (!storage) return
   try {
-    storage.removeItem(GUEST_TODOS_STORAGE_KEY)
+    storage.removeItem(guestTodosStorageKey(realm))
   } catch {
     // Ignore storage removal failures.
   }

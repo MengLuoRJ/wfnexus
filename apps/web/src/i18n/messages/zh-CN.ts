@@ -2942,8 +2942,8 @@ export default {
   wiki: {
     title: '共建资料',
     subtitle: '由登录玩家共同维护的 Markdown 资料页，官方数据更新不会覆盖这里的内容。',
-    loginTitle: '登录后查看共建资料',
-    loginDescription: '共建资料属于玩家共建内容，登录后可以查看、编辑并参与修订。',
+    loginTitle: '登录后参与共建资料',
+    loginDescription: '未登录时可以阅读已发布的共建资料；登录后可以编辑、查看修订历史并参与修订。',
     login: '去登录',
     emptyTitle: '还没有共建资料',
     emptyDescription: '成为第一个补充这份资料的人。',

@@ -3,7 +3,7 @@ title: 'Privacy Policy'
 description: 'How we collect, use, store, share and protect your personal information.'
 order: 1
 version: '1.0'
-updated: '2026-12-24'
+updated: '2026-12-25'
 effectiveDate: '2026-12-24'
 ---
 
@@ -96,8 +96,10 @@ To remember interface preferences and keep guest data locally, we write the foll
 
 - `wfnexus.locale`, `wfnexus.realm`: interface language and selected game realm;
 - `wfnexus.planningDisplayMode`: display mode of the planning page;
-- `wfnexus.worldstate.panels.v2`, `wfnexus.worldstate.cycles`: custom panels and display preferences for the world state page;
-- `wfnexus.guestTodos.v1`, `wfnexus.guestCrafting.v1`, `wfnexus.guestMaterials.v1`: guest todos, crafting plans and material plans saved locally while signed out.
+- `wfnexus.worldstate.panels.v2.<realm>`, `wfnexus.worldstate.cycles.<realm>`: custom panels and display preferences for the world state page;
+- `wfnexus.guestTodos.v1.<realm>`, `wfnexus.guestCrafting.v1.<realm>`, `wfnexus.guestMaterials.v1.<realm>`: guest todos, crafting plans and material plans saved locally while signed out.
+
+Here `<realm>` is the active server data space (`global` or `cn`). Local data for Global and CN is stored separately and, after sign-in, synced to the matching space. Legacy entries without the `<realm>` suffix are migrated to the active space the first time they are read.
 
 The mobile app stores the sign-in token in system preferences (key `wfnexus.auth.token`) to keep you signed in and support offline use.
 

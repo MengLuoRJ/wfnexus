@@ -5,8 +5,14 @@ import type {
   CraftingTreeNode,
 } from '@/api/crafting'
 import type { WorldStateLang } from '@/api/worldstate'
+import { getActiveRealm } from '@/lib/app-context'
+import type { AppRealm } from '@/lib/locale'
+import { readRealmScopedItem, realmStorageKey } from '@/lib/realm-storage'
 
 export const GUEST_CRAFTING_STORAGE_KEY = 'wfnexus.guestCrafting.v1'
+export function guestCraftingStorageKey(realm: AppRealm = getActiveRealm()): string {
+  return realmStorageKey(GUEST_CRAFTING_STORAGE_KEY, realm)
+}
 export const MAX_ACTIVE_CRAFTING_GOALS = 30
 export const CRAFTING_GOAL_STATUSES: CraftingGoalStatus[] = [
   'planned',
@@ -160,11 +166,14 @@ function parseGuestGoal(value: unknown): GuestCraftingGoal | null {
 
 export function loadGuestCrafting(
   storage: StorageLike | null = defaultStorage(),
+  realm: AppRealm = getActiveRealm(),
 ): GuestCraftingState {
   if (!storage) return emptyGuestCrafting()
   let raw: string | null
   try {
-    raw = storage.getItem(GUEST_CRAFTING_STORAGE_KEY)
+    raw = readRealmScopedItem(storage, GUEST_CRAFTING_STORAGE_KEY, realm, [
+      GUEST_CRAFTING_STORAGE_KEY,
+    ])
   } catch {
     return emptyGuestCrafting()
   }
@@ -189,19 +198,23 @@ export function loadGuestCrafting(
 export function saveGuestCrafting(
   state: GuestCraftingState,
   storage: StorageLike | null = defaultStorage(),
+  realm: AppRealm = getActiveRealm(),
 ): void {
   if (!storage) return
   try {
-    storage.setItem(GUEST_CRAFTING_STORAGE_KEY, JSON.stringify(state))
+    storage.setItem(guestCraftingStorageKey(realm), JSON.stringify(state))
   } catch {
     // Storage may be unavailable or full; guest mode keeps working in memory.
   }
 }
 
-export function clearGuestCrafting(storage: StorageLike | null = defaultStorage()): void {
+export function clearGuestCrafting(
+  storage: StorageLike | null = defaultStorage(),
+  realm: AppRealm = getActiveRealm(),
+): void {
   if (!storage) return
   try {
-    storage.removeItem(GUEST_CRAFTING_STORAGE_KEY)
+    storage.removeItem(guestCraftingStorageKey(realm))
   } catch {
     // Ignore storage removal failures.
   }

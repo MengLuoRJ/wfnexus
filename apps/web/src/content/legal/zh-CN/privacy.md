@@ -3,7 +3,7 @@ title: '隐私政策'
 description: '我们如何收集、使用、存储、共享与保护你的个人信息。'
 order: 1
 version: '1.0'
-updated: '2026-12-24'
+updated: '2026-12-25'
 effectiveDate: '2026-12-24'
 ---
 
@@ -96,8 +96,10 @@ WFNexus（战甲枢纽，以下简称“我们”或“本服务”）是一款�
 
 - `wfnexus.locale`、`wfnexus.realm`：界面语言与所选游戏服务器；
 - `wfnexus.planningDisplayMode`：待办规划页面的展示方式；
-- `wfnexus.worldstate.panels.v2`、`wfnexus.worldstate.cycles`：世界状态页面的自定义面板与显示偏好；
-- `wfnexus.guestTodos.v1`、`wfnexus.guestCrafting.v1`、`wfnexus.guestMaterials.v1`：未登录时在本地保存的待办、铸造计划与材料计划。
+- `wfnexus.worldstate.panels.v2.<realm>`、`wfnexus.worldstate.cycles.<realm>`：世界状态页面的自定义面板与显示偏好；
+- `wfnexus.guestTodos.v1.<realm>`、`wfnexus.guestCrafting.v1.<realm>`、`wfnexus.guestMaterials.v1.<realm>`：未登录时在本地保存的待办、铸造计划与材料计划。
+
+其中 `<realm>` 为当前服务器资料空间（`global` 或 `cn`）。国际服与国服的本地数据分开保存，登录后分别同步到对应资料空间；旧版本不带 `<realm>` 后缀的数据会在首次读取时迁移到当前资料空间。
 
 移动应用将登录令牌保存在系统偏好存储（键名 `wfnexus.auth.token`）中，用于保持登录状态和离线使用。
 

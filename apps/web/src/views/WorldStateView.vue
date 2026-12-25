@@ -28,6 +28,8 @@ import WorldStateRewardTable from '@/components/WorldStateRewardTable.vue'
 import WorldStateSteelPathShop from '@/components/WorldStateSteelPathShop.vue'
 import WorldStateTraderInventory from '@/components/WorldStateTraderInventory.vue'
 import { buildSystemTasks, type SystemTask } from '@/lib/todos'
+import { readRealmScopedItem, realmStorageKey } from '@/lib/realm-storage'
+import type { AppRealm } from '@/lib/locale'
 import { clampPercent, computeClockOffset, factionColor, formatDuration, remainingMs, resolveCalendarDate, splitInvasionProgress } from '@/lib/worldstate'
 import { usePreferencesStore } from '@/stores/preferences'
 
@@ -539,16 +541,17 @@ function systemTaskBySource(sourceKey: string): SystemTask | null {
   return systemTaskMap.value.get(sourceKey) ?? null
 }
 
-function loadSelectedPanels(): PanelKey[] {
+function loadSelectedPanels(realm: AppRealm = preferences.realm): PanelKey[] {
   try {
     if (typeof window === 'undefined') return [...DEFAULT_PANELS]
-    const stored = window.localStorage.getItem(CUSTOM_PANEL_STORAGE_KEY)
-    if (stored) {
-      return parseSelectedPanels(JSON.parse(stored))
-    }
-    const legacy = window.localStorage.getItem(LEGACY_PANEL_STORAGE_KEY)
-    if (!legacy) return [...DEFAULT_PANELS]
-    const parsed: unknown = JSON.parse(legacy)
+    const stored = readRealmScopedItem(
+      window.localStorage,
+      CUSTOM_PANEL_STORAGE_KEY,
+      realm,
+      [CUSTOM_PANEL_STORAGE_KEY, LEGACY_PANEL_STORAGE_KEY],
+    )
+    if (!stored) return [...DEFAULT_PANELS]
+    const parsed: unknown = JSON.parse(stored)
     if (!Array.isArray(parsed)) return [...DEFAULT_PANELS]
     const migrated = parsed.map((entry) => {
       if (entry === 'operations' || entry === 'events' || entry === 'news') return 'events'
@@ -590,7 +593,10 @@ watch(
   (value) => {
     try {
       if (typeof window !== 'undefined') {
-        window.localStorage.setItem(CUSTOM_PANEL_STORAGE_KEY, JSON.stringify(value))
+        window.localStorage.setItem(
+          realmStorageKey(CUSTOM_PANEL_STORAGE_KEY, preferences.realm),
+          JSON.stringify(value),
+        )
       }
     } catch {
       // Storage can be unavailable in private browsing or embedded views.
@@ -628,10 +634,12 @@ function resetPanels(): void {
   selectedPanels.value = [...DEFAULT_PANELS]
 }
 
-function loadSelectedCycles(): CycleKey[] {
+function loadSelectedCycles(realm: AppRealm = preferences.realm): CycleKey[] {
   try {
     if (typeof window === 'undefined') return [...CYCLE_KEYS]
-    const stored = window.localStorage.getItem(CUSTOM_CYCLE_STORAGE_KEY)
+    const stored = readRealmScopedItem(window.localStorage, CUSTOM_CYCLE_STORAGE_KEY, realm, [
+      CUSTOM_CYCLE_STORAGE_KEY,
+    ])
     if (!stored) return [...CYCLE_KEYS]
     const parsed: unknown = JSON.parse(stored)
     if (!Array.isArray(parsed)) return [...CYCLE_KEYS]
@@ -654,13 +662,24 @@ watch(
   (value) => {
     try {
       if (typeof window !== 'undefined') {
-        window.localStorage.setItem(CUSTOM_CYCLE_STORAGE_KEY, JSON.stringify(value))
+        window.localStorage.setItem(
+          realmStorageKey(CUSTOM_CYCLE_STORAGE_KEY, preferences.realm),
+          JSON.stringify(value),
+        )
       }
     } catch {
       // Storage can be unavailable in private browsing or embedded views.
     }
   },
   { deep: true },
+)
+
+watch(
+  () => preferences.realm,
+  (realm) => {
+    selectedPanels.value = loadSelectedPanels(realm)
+    selectedCycles.value = loadSelectedCycles(realm)
+  },
 )
 
 const selectedBasicCycles = computed(() =>

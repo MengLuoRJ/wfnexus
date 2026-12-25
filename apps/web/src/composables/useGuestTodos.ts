@@ -1,4 +1,5 @@
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
+import { usePreferencesStore } from '@/stores/preferences'
 import {
   clearGuestTodos,
   emptyGuestTodos,
@@ -10,6 +11,15 @@ import {
 const guestState = ref<GuestTodoState>(loadGuestTodos())
 
 export function useGuestTodos() {
+  const preferences = usePreferencesStore()
+
+  watch(
+    () => preferences.realm,
+    () => {
+      guestState.value = loadGuestTodos()
+    },
+  )
+
   function replace(next: GuestTodoState) {
     guestState.value = next
     saveGuestTodos(next)

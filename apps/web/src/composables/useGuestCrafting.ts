@@ -1,4 +1,5 @@
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
+import { usePreferencesStore } from '@/stores/preferences'
 import {
   clearGuestCrafting,
   emptyGuestCrafting,
@@ -10,6 +11,15 @@ import {
 const guestState = ref<GuestCraftingState>(loadGuestCrafting())
 
 export function useGuestCrafting() {
+  const preferences = usePreferencesStore()
+
+  watch(
+    () => preferences.realm,
+    () => {
+      guestState.value = loadGuestCrafting()
+    },
+  )
+
   function replace(next: GuestCraftingState) {
     guestState.value = next
     saveGuestCrafting(next)

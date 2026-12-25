@@ -12,6 +12,7 @@ import {
   emptyGuestTodos,
   findGuestSystemTodo,
   groupSystemTasks,
+  guestTodosStorageKey,
   hasGuestTodos,
   inferSystemCategory,
   isCycleCompleted,
@@ -392,17 +393,47 @@ describe('guest todo storage', () => {
       completed: false,
     })
     saveGuestTodos(state, storage)
-    expect(storage.getItem(GUEST_TODOS_STORAGE_KEY)).toBeTruthy()
+    expect(storage.getItem(guestTodosStorageKey('global'))).toBeTruthy()
     expect(loadGuestTodos(storage)).toEqual(state)
 
-    storage.setItem(GUEST_TODOS_STORAGE_KEY, '{bad json')
+    storage.setItem(guestTodosStorageKey('global'), '{bad json')
     expect(loadGuestTodos(storage)).toEqual(emptyGuestTodos())
 
-    storage.setItem(GUEST_TODOS_STORAGE_KEY, JSON.stringify({ custom: [{ title: '' }] }))
+    storage.setItem(
+      guestTodosStorageKey('global'),
+      JSON.stringify({ custom: [{ title: '' }] }),
+    )
     expect(loadGuestTodos(storage)).toEqual(emptyGuestTodos())
 
     clearGuestTodos(storage)
+    expect(storage.getItem(guestTodosStorageKey('global'))).toBeNull()
+  })
+
+  it('isolates guest todos by realm and migrates legacy storage once', () => {
+    const storage = new FakeStorage()
+    const globalState = addGuestCustomTodo(
+      emptyGuestTodos(),
+      { title: 'Global task' },
+      '2026-12-22T12:00:00.000Z',
+    )
+    const cnState = addGuestCustomTodo(
+      emptyGuestTodos(),
+      { title: 'CN task' },
+      '2026-12-22T12:00:01.000Z',
+    )
+
+    storage.setItem(GUEST_TODOS_STORAGE_KEY, JSON.stringify(globalState))
+    expect(loadGuestTodos(storage, 'global')).toEqual(globalState)
     expect(storage.getItem(GUEST_TODOS_STORAGE_KEY)).toBeNull()
+    expect(loadGuestTodos(storage, 'cn')).toEqual(emptyGuestTodos())
+
+    saveGuestTodos(cnState, storage, 'cn')
+    expect(loadGuestTodos(storage, 'cn')).toEqual(cnState)
+    expect(loadGuestTodos(storage, 'global')).toEqual(globalState)
+
+    clearGuestTodos(storage, 'cn')
+    expect(loadGuestTodos(storage, 'cn')).toEqual(emptyGuestTodos())
+    expect(loadGuestTodos(storage, 'global')).toEqual(globalState)
   })
 
   it('adds, updates, completes and deletes guest custom todos', () => {

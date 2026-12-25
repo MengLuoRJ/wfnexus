@@ -41,14 +41,16 @@ const pageQuery = useQuery({
       entityId: props.entityId,
       locale: wikiLocale.value,
     }),
-  enabled: computed(() => Boolean(user.value) && Boolean(props.entityId)),
+  enabled: computed(() => Boolean(props.entityId)),
   staleTime: 0,
   retry: 1,
 })
 
 const data = computed(() => pageQuery.data.value ?? null)
 const page = computed(() => data.value?.page ?? null)
-const canEdit = computed(() => Boolean(data.value?.canEdit && page.value?.canEdit !== false))
+const canEdit = computed(
+  () => Boolean(user.value && data.value?.canEdit && page.value?.canEdit !== false),
+)
 const loadError = computed(() => {
   if (!pageQuery.isError.value) return ''
   return getWikiErrorInfo(pageQuery.error.value).message || t('wiki.loadFailed')
@@ -96,7 +98,7 @@ const editorBaseRevisionId = computed(() => page.value?.currentRevision?.id ?? n
             {{ t('wiki.historyButton') }}
           </UButton>
           <UButton
-            v-if="canEdit"
+            v-if="user && canEdit"
             icon="i-tabler-pencil"
             size="sm"
             data-testid="entity-wiki-edit"
@@ -114,7 +116,7 @@ const editorBaseRevisionId = computed(() => page.value?.currentRevision?.id ?? n
       >
         <div class="flex items-start gap-3">
           <span class="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-info/15 text-info">
-            <UIcon name="i-tabler-lock" class="size-5" />
+            <UIcon name="i-tabler-info-circle" class="size-5" />
           </span>
           <div>
             <p class="font-medium text-highlighted">{{ t('wiki.loginTitle') }}</p>
@@ -131,7 +133,7 @@ const editorBaseRevisionId = computed(() => page.value?.currentRevision?.id ?? n
         </UButton>
       </div>
 
-      <div v-else-if="pageQuery.isPending.value && !data" class="space-y-3" data-testid="entity-wiki-loading">
+      <div v-if="pageQuery.isPending.value && !data" class="space-y-3" data-testid="entity-wiki-loading">
         <div class="h-6 w-40 animate-pulse rounded-lg bg-elevated/60" />
         <div class="h-24 animate-pulse rounded-xl bg-elevated/60" />
       </div>

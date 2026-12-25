@@ -1,4 +1,5 @@
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
+import { usePreferencesStore } from '@/stores/preferences'
 import {
   clearGuestMaterials,
   emptyGuestMaterials,
@@ -10,6 +11,15 @@ import {
 const guestState = ref<GuestMaterialState>(loadGuestMaterials())
 
 export function useGuestMaterials() {
+  const preferences = usePreferencesStore()
+
+  watch(
+    () => preferences.realm,
+    () => {
+      guestState.value = loadGuestMaterials()
+    },
+  )
+
   function replace(next: GuestMaterialState) {
     guestState.value = next
     saveGuestMaterials(next)

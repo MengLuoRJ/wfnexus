@@ -3012,8 +3012,8 @@ export default {
   wiki: {
     title: 'Community Wiki',
     subtitle: 'A Markdown page maintained by signed-in players. Official data updates never overwrite this content.',
-    loginTitle: 'Sign in to view the community wiki',
-    loginDescription: 'Community wiki pages are player-generated content. Sign in to read, edit and review revisions.',
+    loginTitle: 'Sign in to contribute to the community wiki',
+    loginDescription: 'Published community wiki pages are readable while signed out. Sign in to edit, view revision history and take part in revisions.',
     login: 'Sign in',
     emptyTitle: 'No community wiki yet',
     emptyDescription: 'Be the first to add supplementary information for this entry.',

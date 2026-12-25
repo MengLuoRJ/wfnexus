@@ -12,6 +12,7 @@ import {
   flattenCraftingTree,
   formatBuildSeconds,
   guestCraftingGoalName,
+  guestCraftingStorageKey,
   guestGoalInputFromTarget,
   hasGuestCrafting,
   loadGuestCrafting,
@@ -143,6 +144,36 @@ describe('guest crafting storage helpers', () => {
 
     clearGuestCrafting(storage)
     expect(loadGuestCrafting(storage)).toEqual({ goals: [] })
+  })
+
+  it('isolates guest crafting goals by realm and migrates legacy storage once', () => {
+    const target = makeTarget()
+    const globalState = addGuestCraftingGoal(
+      emptyGuestCrafting(),
+      guestGoalInputFromTarget(target),
+      NOW,
+    )
+    const cnState = addGuestCraftingGoal(
+      emptyGuestCrafting(),
+      guestGoalInputFromTarget({ ...target, id: 'target-cn', uniqueName: target.uniqueName + 'CN' }),
+      NOW,
+    )
+    const storage = memoryStorage({
+      [GUEST_CRAFTING_STORAGE_KEY]: JSON.stringify(globalState),
+    })
+
+    expect(loadGuestCrafting(storage, 'global')).toEqual(globalState)
+    expect(storage.getItem(GUEST_CRAFTING_STORAGE_KEY)).toBeNull()
+    expect(storage.getItem(guestCraftingStorageKey('global'))).toBeTruthy()
+    expect(loadGuestCrafting(storage, 'cn')).toEqual(emptyGuestCrafting())
+
+    saveGuestCrafting(cnState, storage, 'cn')
+    expect(loadGuestCrafting(storage, 'cn')).toEqual(cnState)
+    expect(loadGuestCrafting(storage, 'global')).toEqual(globalState)
+
+    clearGuestCrafting(storage, 'cn')
+    expect(loadGuestCrafting(storage, 'cn')).toEqual(emptyGuestCrafting())
+    expect(loadGuestCrafting(storage, 'global')).toEqual(globalState)
   })
 
   it('caps active goals and allows done goals without blocking new targets', () => {

@@ -10,6 +10,7 @@ import {
   guestInventoryMergeItems,
   guestMaterialGoalName,
   guestMaterialGoalType,
+  guestMaterialsStorageKey,
   hasGuestMaterials,
   loadGuestMaterials,
   saveGuestMaterials,
@@ -109,6 +110,31 @@ describe('guest material goal storage helpers', () => {
 
     clearGuestMaterials(storage)
     expect(loadGuestMaterials(storage)).toEqual({ materials: [], inventory: {} })
+  })
+
+  it('isolates guest materials by realm and migrates legacy storage once', () => {
+    const state = addGuestMaterialGoal(emptyGuestMaterials(), materialInput(), NOW)
+    const legacyStorage = memoryStorage({
+      [GUEST_MATERIALS_STORAGE_KEY]: JSON.stringify(state),
+    })
+
+    expect(loadGuestMaterials(legacyStorage, 'global')).toEqual(state)
+    expect(legacyStorage.getItem(guestMaterialsStorageKey('global'))).toBeTruthy()
+    expect(legacyStorage.getItem(GUEST_MATERIALS_STORAGE_KEY)).toBeNull()
+    expect(legacyStorage.getItem(guestMaterialsStorageKey('cn'))).toBeNull()
+
+    const cnState = addGuestMaterialGoal(
+      emptyGuestMaterials(),
+      materialInput({ resourceId: 'res-rubedo-cn', uniqueName: '/Lotus/Types/Items/MiscItems/Rubedo' }),
+      NOW,
+    )
+    saveGuestMaterials(cnState, legacyStorage, 'cn')
+    expect(loadGuestMaterials(legacyStorage, 'cn')).toEqual(cnState)
+    expect(loadGuestMaterials(legacyStorage, 'global')).toEqual(state)
+
+    clearGuestMaterials(legacyStorage, 'cn')
+    expect(loadGuestMaterials(legacyStorage, 'cn')).toEqual(emptyGuestMaterials())
+    expect(loadGuestMaterials(legacyStorage, 'global')).toEqual(state)
   })
 
   it('stores collected inventory, consumes shared materials and merges inventory items', () => {

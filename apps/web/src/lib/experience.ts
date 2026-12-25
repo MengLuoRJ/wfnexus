@@ -2,6 +2,10 @@ import axios from 'axios'
 
 const EXPERIENCE_SOURCE_LABEL_KEYS: Record<string, string> = {
   daily_checkin: 'settings.experience.sources.dailyCheckin',
+  community_review: 'settings.experience.sources.communityReview',
+  community_guide_recommender: 'settings.experience.sources.communityGuideRecommender',
+  community_guide_creator: 'settings.experience.sources.communityGuideCreator',
+  community_build: 'settings.experience.sources.communityBuild',
 }
 
 export function experienceSourceLabelKey(source: string): string | null {

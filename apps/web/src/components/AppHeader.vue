@@ -513,6 +513,16 @@ async function handleSignOut() {
                   <span>{{ t('nav.personalCenter') }}</span>
                 </RouterLink>
                 <RouterLink
+                  :to="{ name: 'market-me' }"
+                  role="menuitem"
+                  class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-toned transition-colors hover:bg-elevated hover:text-highlighted focus-visible:bg-elevated focus-visible:outline-none"
+                  data-testid="header-menu-market"
+                  @click="closeUserMenu"
+                >
+                  <UIcon name="i-tabler-building-store" class="size-4" />
+                  <span>{{ t('settings.tabMarket') }}</span>
+                </RouterLink>
+                <RouterLink
                   v-if="!isAdmin"
                   :to="{ name: 'account', query: { tab: 'spaces' } }"
                   role="menuitem"
@@ -686,6 +696,18 @@ async function handleSignOut() {
               @click="mobileMenuOpen = false"
             >
               {{ t('nav.personalCenter') }}
+            </UButton>
+            <UButton
+              :to="{ name: 'market-me' }"
+              variant="outline"
+              color="neutral"
+              size="sm"
+              class="mb-2 w-full"
+              icon="i-tabler-building-store"
+              data-testid="mobile-market-center"
+              @click="mobileMenuOpen = false"
+            >
+              {{ t('settings.tabMarket') }}
             </UButton>
             <UButton
               v-if="isAdmin"

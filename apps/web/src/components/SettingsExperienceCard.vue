@@ -23,6 +23,7 @@ const queryClient = useQueryClient()
 const experiencePage = ref(1)
 const checkinPage = ref(1)
 const feedback = ref<'success' | 'already' | 'failed' | null>(null)
+const feedbackPoints = ref<number | null>(null)
 
 const experienceQuery = useQuery({
   queryKey: computed(() => ['experience', 'list', experiencePage.value]),
@@ -74,14 +75,25 @@ const heatmapWeeks = computed<HeatmapCell[][]>(() => {
 const totalXpLabel = computed(() =>
   new Intl.NumberFormat(locale.value).format(experience.value?.totalXp ?? 0),
 )
+const totalPrestigeLabel = computed(() =>
+  (experience.value?.totalPrestige ?? 0).toLocaleString(locale.value, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }),
+)
+const totalPointsLabel = computed(() =>
+  new Intl.NumberFormat(locale.value).format(experience.value?.totalPoints ?? 0),
+)
 
 const checkedIn = computed(() => checkins.value?.checkedIn ?? false)
 const rewardXp = computed(() => checkins.value?.rewardXp ?? 3)
+const rewardPoints = computed(() => checkins.value?.rewardPoints ?? 1)
 
 const checkinMutation = useMutation({
   mutationFn: createCheckin,
-  onSuccess: async () => {
+  onSuccess: async (result) => {
     feedback.value = 'success'
+    feedbackPoints.value = result.pointsAwarded
     experiencePage.value = 1
     checkinPage.value = 1
     await Promise.all([
@@ -109,6 +121,7 @@ const checkinPending = computed(() => checkinMutation.isPending.value)
 function submitCheckin() {
   if (checkinPending.value || checkedIn.value) return
   feedback.value = null
+  feedbackPoints.value = null
   checkinMutation.mutate()
 }
 
@@ -166,14 +179,32 @@ function experienceKey(item: ExperienceItemDto) {
 
     <div class="space-y-6">
       <div class="rounded-xl border border-default p-4">
-        <div class="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p class="text-xs font-medium uppercase tracking-wide text-muted">
-              {{ t('settings.experience.totalLabel') }}
-            </p>
-            <p class="mt-1 text-3xl font-bold tabular-nums text-highlighted" data-testid="experience-total">
-              {{ experience ? totalXpLabel : '—' }}
-            </p>
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div class="grid flex-1 gap-4 sm:grid-cols-3">
+            <div>
+              <p class="text-xs font-medium uppercase tracking-wide text-muted">
+                {{ t('settings.experience.totalLabel') }}
+              </p>
+              <p class="mt-1 text-3xl font-bold tabular-nums text-highlighted" data-testid="experience-total">
+                {{ experience ? totalXpLabel : '—' }}
+              </p>
+            </div>
+            <div>
+              <p class="text-xs font-medium uppercase tracking-wide text-muted">
+                {{ t('settings.experience.prestigeLabel') }}
+              </p>
+              <p class="mt-1 text-2xl font-bold tabular-nums text-highlighted" data-testid="experience-prestige">
+                {{ experience ? totalPrestigeLabel : '—' }}
+              </p>
+            </div>
+            <div>
+              <p class="text-xs font-medium uppercase tracking-wide text-muted">
+                {{ t('settings.experience.pointsLabel') }}
+              </p>
+              <p class="mt-1 text-2xl font-bold tabular-nums text-highlighted" data-testid="experience-points">
+                {{ experience ? totalPointsLabel : '—' }}
+              </p>
+            </div>
           </div>
           <UBadge
             v-if="checkins"
@@ -202,7 +233,7 @@ function experienceKey(item: ExperienceItemDto) {
             }}
           </UButton>
           <p v-if="checkins" class="text-sm text-muted">
-            {{ t('settings.experience.rewardHint', { xp: rewardXp }) }}
+            {{ t('settings.experience.rewardHint', { xp: rewardXp, points: rewardPoints }) }}
           </p>
         </div>
 
@@ -275,7 +306,10 @@ function experienceKey(item: ExperienceItemDto) {
         >
           {{
             feedback === 'success'
-              ? t('settings.experience.checkinSuccess', { xp: rewardXp })
+              ? t('settings.experience.checkinSuccess', {
+                  xp: rewardXp,
+                  points: feedbackPoints ?? rewardPoints,
+                })
               : feedback === 'already'
                 ? t('settings.experience.checkinAlready')
                 : t('settings.experience.checkinFailed')
@@ -320,9 +354,14 @@ function experienceKey(item: ExperienceItemDto) {
                     {{ formatExperienceDateTime(item.createdAt, locale) }}
                   </p>
                 </div>
-                <UBadge color="success" variant="soft" size="sm">
-                  {{ t('settings.experience.checkinReward', { xp: item.xpAwarded }) }}
-                </UBadge>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <UBadge color="success" variant="soft" size="sm">
+                    {{ t('settings.experience.checkinReward', { xp: item.xpAwarded }) }}
+                  </UBadge>
+                  <UBadge v-if="item.pointsAwarded > 0" color="primary" variant="soft" size="sm">
+                    {{ t('settings.experience.pointsGain', { points: item.pointsAwarded }) }}
+                  </UBadge>
+                </div>
               </li>
             </ul>
 

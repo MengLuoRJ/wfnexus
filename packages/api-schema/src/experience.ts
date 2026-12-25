@@ -12,6 +12,8 @@ export interface ExperienceItemDto {
 
 export interface ExperienceListDto {
   totalXp: number
+  totalPrestige: number
+  totalPoints: number
   page: number
   pageSize: number
   total: number
@@ -24,6 +26,8 @@ export interface CheckinItemDto {
   id: string
   checkinDate: string
   xpAwarded: number
+  pointsAwarded: number
+  streak: number
   createdAt: string
 }
 
@@ -31,6 +35,8 @@ export interface CheckinsDto {
   today: string
   checkedIn: boolean
   rewardXp: number
+  rewardPoints: number
+  totalPoints: number
   nextResetAt: string
   page: number
   pageSize: number
@@ -52,6 +58,9 @@ export interface CheckinHeatmapDto {
 export interface CheckinResultDto {
   checkin: CheckinItemDto
   totalXp: number
+  totalPoints: number
+  pointsAwarded: number
+  streak: number
   checkedIn: true
   today: string
   nextResetAt: string

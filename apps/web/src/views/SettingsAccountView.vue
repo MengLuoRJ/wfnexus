@@ -1,21 +1,40 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useHead } from '@unhead/vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useQuery } from '@tanstack/vue-query'
+import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
-import { sessionQueryOptions } from '@/api/auth'
-import { fetchMe, type PlayerSpace } from '@/api/me'
+import { useToast } from '@nuxt/ui/composables'
+import { sessionQueryKey, sessionQueryOptions } from '@/api/auth'
+import { getApiErrorCode } from '@/api/http'
+import { fetchMe, updateNickname, type PlayerSpace } from '@/api/me'
 import AccountFeedbackPanel from '@/components/AccountFeedbackPanel.vue'
 import AccountMessagesPanel from '@/components/AccountMessagesPanel.vue'
 import AccountSecurityPanel from '@/components/AccountSecurityPanel.vue'
 import SettingsExperienceCard from '@/components/SettingsExperienceCard.vue'
+import {
+  NICKNAME_ISSUE_KEYS,
+  getNicknameIssue,
+  normalizeNickname,
+} from '@/lib/nickname'
 
 type AccountTab = 'profile' | 'spaces' | 'security' | 'messages' | 'feedback'
 
-const { t } = useI18n()
+const NICKNAME_SERVER_ERROR_KEYS: Record<string, string> = {
+  NICKNAME_TOO_SHORT: 'settings.nicknameErrors.tooShort',
+  NICKNAME_TOO_LONG: 'settings.nicknameErrors.tooLong',
+  NICKNAME_INVALID_CHARS: 'settings.nicknameErrors.invalidChars',
+  NICKNAME_INVALID_EDGE: 'settings.nicknameErrors.invalidEdge',
+  NICKNAME_UNCHANGED: 'settings.nicknameErrors.unchanged',
+  NICKNAME_TAKEN: 'settings.nicknameErrors.taken',
+  NICKNAME_COOLDOWN: 'settings.nicknameErrors.cooldown',
+}
+
+const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
+const queryClient = useQueryClient()
+const toast = useToast()
 
 useHead({ title: computed(() => t('meta.settingsTitle')) })
 
@@ -57,6 +76,62 @@ const tabs = computed<Array<{ key: AccountTab; label: string; icon: string }>>((
 })
 
 const displayName = computed(() => me.value?.user.nickname || me.value?.user.name || '')
+const nicknameLocked = computed(() => Boolean(me.value?.user.nicknameNextChangeAt))
+const nicknameCooldownText = computed(() => {
+  const next = me.value?.user.nicknameNextChangeAt
+  if (!next) return ''
+  const date = new Date(next)
+  if (Number.isNaN(date.getTime())) return ''
+  return t('settings.nicknameCooldown', {
+    date: new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }).format(date),
+  })
+})
+
+const nicknameOpen = ref(false)
+const nicknameInput = ref('')
+const nicknameSaving = ref(false)
+const nicknameError = ref('')
+
+function openNicknameDialog() {
+  nicknameInput.value = displayName.value
+  nicknameError.value = ''
+  nicknameOpen.value = true
+}
+
+async function saveNickname() {
+  if (nicknameSaving.value) return
+  const issue = getNicknameIssue(nicknameInput.value)
+  if (issue) {
+    nicknameError.value = t(NICKNAME_ISSUE_KEYS[issue])
+    return
+  }
+  const nickname = normalizeNickname(nicknameInput.value)
+  if (nickname.toLowerCase() === displayName.value.toLowerCase()) {
+    nicknameError.value = t('settings.nicknameErrors.unchanged')
+    return
+  }
+  nicknameSaving.value = true
+  nicknameError.value = ''
+  try {
+    await updateNickname(nickname)
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['me'] }),
+      queryClient.invalidateQueries({ queryKey: sessionQueryKey }),
+    ])
+    toast.add({
+      title: t('settings.nicknameUpdated'),
+      color: 'success',
+      icon: 'i-tabler-circle-check',
+    })
+    nicknameOpen.value = false
+  } catch (error) {
+    const code = getApiErrorCode(error)
+    const key = code ? NICKNAME_SERVER_ERROR_KEYS[code] : undefined
+    nicknameError.value = key ? t(key) : t('settings.nicknameErrors.failed')
+  } finally {
+    nicknameSaving.value = false
+  }
+}
 
 async function selectTab(tab: AccountTab) {
   if (activeTab.value === tab) return
@@ -118,6 +193,14 @@ function realmDescription(space: PlayerSpace) {
             <UIcon :name="tab.icon" class="size-4 shrink-0" />
             <span>{{ tab.label }}</span>
           </button>
+          <RouterLink
+            :to="{ name: 'market-me' }"
+            class="flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium whitespace-nowrap text-toned transition-colors hover:bg-elevated/80 hover:text-highlighted"
+            data-testid="account-nav-market"
+          >
+            <UIcon name="i-tabler-building-store" class="size-4 shrink-0" />
+            <span>{{ t('settings.tabMarket') }}</span>
+          </RouterLink>
         </nav>
       </aside>
 
@@ -154,7 +237,27 @@ function realmDescription(space: PlayerSpace) {
                   <dt class="text-xs font-medium tracking-wide text-muted uppercase">
                     {{ t('settings.nickname') }}
                   </dt>
-                  <dd class="mt-1 text-sm text-highlighted">{{ displayName }}</dd>
+                  <dd class="mt-1 flex flex-wrap items-center gap-2 text-sm text-highlighted">
+                    <span>{{ displayName }}</span>
+                    <UButton
+                      v-if="!nicknameLocked"
+                      variant="outline"
+                      color="neutral"
+                      size="xs"
+                      icon="i-tabler-pencil"
+                      data-testid="nickname-edit"
+                      @click="openNicknameDialog"
+                    >
+                      {{ t('settings.nicknameEdit') }}
+                    </UButton>
+                  </dd>
+                  <p
+                    v-if="nicknameLocked"
+                    class="mt-1 text-xs text-muted"
+                    data-testid="nickname-cooldown"
+                  >
+                    {{ nicknameCooldownText }}
+                  </p>
                 </div>
                 <div>
                   <dt class="text-xs font-medium tracking-wide text-muted uppercase">
@@ -251,5 +354,52 @@ function realmDescription(space: PlayerSpace) {
         </template>
       </section>
     </div>
+
+    <UModal
+      v-model:open="nicknameOpen"
+      :title="t('settings.nicknameModalTitle')"
+      :description="t('settings.nicknameModalDescription')"
+    >
+      <template #body>
+        <form class="space-y-4" @submit.prevent="saveNickname">
+          <div>
+            <label for="nickname-input" class="mb-1 block text-xs font-medium text-muted">
+              {{ t('settings.nickname') }}
+            </label>
+            <UInput
+              id="nickname-input"
+              v-model="nicknameInput"
+              :maxlength="16"
+              class="w-full"
+              :placeholder="t('settings.nicknamePlaceholder')"
+              data-testid="nickname-input"
+            />
+            <p class="mt-1 text-xs leading-5 text-muted">{{ t('settings.nicknameRules') }}</p>
+          </div>
+          <UAlert
+            v-if="nicknameError"
+            color="error"
+            variant="subtle"
+            icon="i-tabler-alert-circle"
+            :description="nicknameError"
+            data-testid="nickname-error"
+          />
+          <div class="flex justify-end gap-2">
+            <UButton
+              variant="outline"
+              color="neutral"
+              :disabled="nicknameSaving"
+              data-testid="nickname-cancel"
+              @click="nicknameOpen = false"
+            >
+              {{ t('settings.nicknameCancel') }}
+            </UButton>
+            <UButton type="submit" :loading="nicknameSaving" data-testid="nickname-save">
+              {{ nicknameSaving ? t('settings.nicknameSaving') : t('settings.nicknameSave') }}
+            </UButton>
+          </div>
+        </form>
+      </template>
+    </UModal>
   </div>
 </template>

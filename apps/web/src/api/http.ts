@@ -13,3 +13,9 @@ export const http = axios.create({
 export function getHttpStatus(error: unknown): number | undefined {
   return axios.isAxiosError(error) ? error.response?.status : undefined
 }
+
+export function getApiErrorCode(error: unknown): string | undefined {
+  if (!axios.isAxiosError(error)) return undefined
+  const data = error.response?.data as { error?: { code?: unknown } } | undefined
+  return typeof data?.error?.code === 'string' ? data.error.code : undefined
+}

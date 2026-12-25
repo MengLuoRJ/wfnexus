@@ -23,7 +23,7 @@
 
 ## WFNexus
 
-WFNexus is a reference and tools project for Warframe players. This repository provides the open-source WFNexus Web application and public API contract types.
+WFNexus is a reference and tools project for Warframe players.
 
 🌐 [Official Website](https://wfnexus.net)
 
@@ -70,41 +70,6 @@ pnpm build        # build production bundle
 ```
 
 See [apps/web/README.md](apps/web/README.md) for environment variables, proxy details and more.
-
-## Building & Deployment
-
-The Web app is a static SPA. Build the assets and serve them with Nginx; no Docker or deploy script is required:
-
-```bash
-pnpm install --frozen-lockfile
-pnpm build        # output: apps/web/dist
-```
-
-Production environment variables are injected at build time and can be placed in `apps/web/.env.production`:
-
-| Variable | Description |
-| --- | --- |
-| `VITE_API_URL` | WFNexus API origin, e.g. `https://api.wfnexus.net` |
-| `VITE_SENTRY_DSN` | Sentry DSN for the Web frontend; leave empty to disable reporting |
-| `VITE_ICP_NUMBER` | ICP filing number shown in the footer; leave empty to hide |
-| `VITE_PSB_NUMBER` | Public security filing number shown in the footer; leave empty to hide |
-
-Publish the contents of `apps/web/dist/` to `/var/www/wfnexus-web/` and use [deploy/nginx/wfnexus-web.conf](deploy/nginx/wfnexus-web.conf) as the Nginx site template. Adjust the domain, certificate paths and API origin as needed, then reload Nginx.
-
-## Repository Structure
-
-```text
-.
-├── apps/
-│   └── web/                 # Vue 3 + Vite + Nuxt UI Web client
-├── packages/
-│   └── api-schema/          # Public API contract types (types only, generated from the server)
-├── deploy/                  # Nginx site configuration for the static Web site
-├── docs/                    # Public architecture and development docs
-├── LICENSE                  # BSD-3-Clause
-├── NOTICE                   # Brand and game asset exceptions
-└── THIRD_PARTY_NOTICES.md   # Third-party dependency license summary
-```
 
 ## Internationalization
 

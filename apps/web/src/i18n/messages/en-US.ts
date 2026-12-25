@@ -179,7 +179,7 @@ export default {
     confirmPasswordLabel: 'Confirm password',
     confirmPasswordPlaceholder: 'Enter the password again',
     passwordHint:
-      'Password must be 8-128 characters and include at least one letter, one number, and one special symbol (e.g. ! @ # / * - & ~).',
+      'Password must be 8-128 characters and include at least one letter, one number, and one special symbol (e.g. ! {\'@\'} # / * - & ~).',
     loginButton: 'Sign in',
     registerButton: 'Sign up',
     sendResetButton: 'Send reset email',
@@ -235,7 +235,7 @@ export default {
       passwordMissingLetter: 'Password must include at least one letter.',
       passwordMissingDigit: 'Password must include at least one number.',
       passwordMissingSpecial:
-        'Password must include at least one special symbol (e.g. ! @ # / * - & ~).',
+        'Password must include at least one special symbol (e.g. ! {\'@\'} # / * - & ~).',
       passwordPolicy:
         'Password must be 8-128 characters and include at least one letter, one number, and one special symbol.',
       confirmPasswordRequired: 'Please enter your password again.',
@@ -331,7 +331,7 @@ export default {
         passwordMissingLetter: 'The new password must include at least one letter.',
         passwordMissingDigit: 'The new password must include at least one number.',
         passwordMissingSpecial:
-          'The new password must include at least one special symbol (e.g. ! @ # / * - & ~).',
+          'The new password must include at least one special symbol (e.g. ! {\'@\'} # / * - & ~).',
         passwordPolicy:
           'The new password must be 8-128 characters and include at least one letter, one number, and one special symbol.',
         passwordMismatch: 'The two new passwords do not match.',

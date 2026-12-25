@@ -1,0 +1,24 @@
+{
+  "name": "wfnexus",
+  "version": "0.1.0",
+  "private": true,
+  "description": "WFNexus open-source Web client monorepo",
+  "license": "BSD-3-Clause",
+  "type": "module",
+  "packageManager": "pnpm@11.24.0",
+  "scripts": {
+    "dev": "pnpm --filter wfnexus-web dev",
+    "build": "pnpm --filter wfnexus-web build",
+    "build-only": "pnpm --filter wfnexus-web build-only",
+    "preview": "pnpm --filter wfnexus-web preview",
+    "type-check": "pnpm --filter wfnexus-web type-check && pnpm --filter @wfnexus/api-schema type-check",
+    "test": "pnpm --filter wfnexus-web exec vitest run",
+    "test:watch": "pnpm --filter wfnexus-web test:unit",
+    "lint": "pnpm --filter wfnexus-web lint",
+    "format": "pnpm --filter wfnexus-web format"
+  },
+  "engines": {
+    "node": "^22.18.0 || >=24.12.0",
+    "pnpm": ">=11.0.0"
+  }
+}

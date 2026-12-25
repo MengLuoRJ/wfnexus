@@ -325,16 +325,6 @@ function orderSubtype(order: { subtype: string | null }): string | null {
   return subtypeLabel(order.subtype, locale.value)
 }
 
-function statusLabel(status: WmOrderDto['user']['status']): string {
-  return t(`market.wmStatus.${status}`)
-}
-
-function statusClass(status: WmOrderDto['user']['status']): string {
-  if (status === 'ingame') return 'text-info'
-  if (status === 'online') return 'text-success'
-  return 'text-muted'
-}
-
 function toOurRow(order: MarketOrderDto): MarketOrderRowModel {
   return {
     id: order.id,

@@ -5,7 +5,6 @@ import { useHead } from '@unhead/vue'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@nuxt/ui/composables'
-import { sessionQueryOptions } from '@/api/auth'
 import { fetchMarketPlayer, giveMarketCredit, marketKeys } from '@/api/market'
 import MarketContextBar from '@/components/MarketContextBar.vue'
 import { useMarketContext } from '@/composables/useMarketContext'
@@ -19,9 +18,6 @@ const queryClient = useQueryClient()
 const { realm } = useMarketContext()
 
 const targetUserId = computed(() => String(route.params.userId ?? ''))
-
-const { data: session } = useQuery(sessionQueryOptions)
-const user = computed(() => session.value?.user ?? null)
 
 const playerQuery = useQuery({
   queryKey: computed(() => marketKeys.player(targetUserId.value, realm.value)),

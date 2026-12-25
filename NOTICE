@@ -1,0 +1,19 @@
+WFNexus
+Copyright (c) 2026-present, MengLuoRJ
+
+This repository is distributed under the BSD-3-Clause license (see LICENSE),
+with the following exceptions and notices:
+
+- The WFNexus name, logo, and brand assets are project identifiers and are not
+  licensed for use as trademarks or to imply endorsement. The BSD-3-Clause
+  license does not grant trademark rights.
+- Official Warframe game assets, names, and imagery (including files under
+  apps/web/public/codex/ and apps/web/public/worldstate/) remain the property of
+  Digital Extremes Ltd. and are included only for fan-project display subject to
+  Digital Extremes' Warframe Content Policy and applicable terms. They are NOT
+  covered by the BSD-3-Clause license. See apps/web/public/NOTICE.md.
+- Third-party dependencies and their licenses are summarized in
+  THIRD_PARTY_NOTICES.md.
+
+The WFNexus API server and mobile applications are separate, non-public
+projects and are not part of this repository.

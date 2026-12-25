@@ -69,9 +69,7 @@ function goItem(item: MarketItemDto) {
   void router.push({
     name: 'market-item',
     params: { slug: item.slug },
-    query: {
-      ...(orderType.value === 'buy' ? { type: 'buy' } : {}),
-    },
+    query: (orderType.value === 'buy' ? { type: 'buy' } : {}),
   })
 }
 

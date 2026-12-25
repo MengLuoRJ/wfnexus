@@ -23,9 +23,7 @@
 
 ## 战甲枢纽
 
-WFNexus（战甲枢纽）是一个面向 Warframe 玩家的资料与工具项目。本仓库是 WFNexus 的**公开 Web 客户端 monorepo**，包含 Web 应用与公共 API 契约类型。
-
-> WFNexus 的 API 服务端和移动端为独立私有项目，不在本仓库中。Web 端通过 `VITE_API_URL` 连接官方 API 服务。
+WFNexus（战甲枢纽）是一个面向 Warframe 玩家的资料与工具项目。本仓库开源了 WFNexus 的 Web 应用与公共 API 契约类型。
 
 🌐 [官方网站](https://wfnexus.net)
 
@@ -39,6 +37,12 @@ WFNexus（战甲枢纽）是一个面向 Warframe 玩家的资料与工具项目
 - **账号与安全**：邮箱验证、双因素认证、设备管理、登录历史、个人中心与管理员后台。
 - **多语言与服务器资料空间**：支持国际服中文、国际服英文、国服中文，并按 `global` / `cn` 隔离本地与账号数据。
 - **响应式与离线能力**：适配桌面与移动浏览器的响应式界面，内置 PWA 图标与站点清单。
+
+## 问题反馈与交流
+
+- WFNexus QQ 交流群：[1127289916](https://qm.qq.com/cgi-bin/qm/qr?k=ompMGdocRdUcn8_kZoj5U047_mVcPuer&jump_from=webapi&authKey=KTYqzWHV87iNOZHbN+2kmuNR2rU2XiGZhQy1hdTxasr06y7Y3CMxQAJLadDVTRZQ)
+- WFNexus Discord Server：https://discord.gg/C5Xd7waJ3Z
+- 联系邮箱：support@wfnexus.net
 
 ## 快速开始
 
@@ -120,13 +124,7 @@ pnpm build        # 产物位于 apps/web/dist
 
 ## API 契约
 
-`packages/api-schema` 只包含客户端请求所需的公共 TypeScript 类型，不含服务端内部权限、限流或敏感字段。其内容由私有服务端 `wfnexus-server/src/public-api/` 生成，请勿在本仓库手动修改生成文件；如需调整公共契约，请提交 Issue 说明。详见 [packages/api-schema/README.md](packages/api-schema/README.md)。
-
-## 问题反馈与交流
-
-- WFNexus QQ 交流群：[1127289916](https://qm.qq.com/cgi-bin/qm/qr?k=ompMGdocRdUcn8_kZoj5U047_mVcPuer&jump_from=webapi&authKey=KTYqzWHV87iNOZHbN+2kmuNR2rU2XiGZhQy1hdTxasr06y7Y3CMxQAJLadDVTRZQ)
-- WFNexus Discord Server：https://discord.gg/C5Xd7waJ3Z
-- 联系邮箱：support@wfnexus.net
+`packages/api-schema` 只包含客户端请求所需的公共 TypeScript 类型，不含服务端内部权限、限流或敏感字段。其内容由 WFNexus API 服务端生成导出，请勿在本仓库手动修改生成文件；如需调整公共契约，请提交 Issue 说明。详见 [packages/api-schema/README.md](packages/api-schema/README.md)。
 
 ## 参与贡献
 

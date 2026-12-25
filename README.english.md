@@ -23,9 +23,7 @@
 
 ## WFNexus
 
-WFNexus is a reference and tools project for Warframe players. This repository is the **public Web client monorepo** for WFNexus, containing the Web application and public API contract types.
-
-> The WFNexus API server and mobile apps are separate private projects and are not part of this repository. The Web app connects to the official API through `VITE_API_URL`.
+WFNexus is a reference and tools project for Warframe players. This repository provides the open-source WFNexus Web application and public API contract types.
 
 🌐 [Official Website](https://wfnexus.net)
 
@@ -39,6 +37,12 @@ WFNexus is a reference and tools project for Warframe players. This repository i
 - **Account & Security** — email verification, two-factor authentication, device management, login history, personal center and admin console.
 - **Locales & Realms** — Global Chinese, Global English and CN Chinese, with `global` / `cn` local and account data isolation.
 - **Responsive & Offline Ready** — responsive layouts for desktop and mobile browsers, with PWA icons and web manifest.
+
+## Support & Chat
+
+- WFNexus QQ Group: [1127289916](https://qm.qq.com/cgi-bin/qm/qr?k=ompMGdocRdUcn8_kZoj5U047_mVcPuer&jump_from=webapi&authKey=KTYqzWHV87iNOZHbN+2kmuNR2rU2XiGZhQy1hdTxasr06y7Y3CMxQAJLadDVTRZQ)
+- WFNexus Discord Server: https://discord.gg/C5Xd7waJ3Z
+- Email: support@wfnexus.net
 
 ## Getting Started
 
@@ -120,13 +124,7 @@ Plans, todos, collection progress, world state panels and cycle customizations a
 
 ## API Contract
 
-`packages/api-schema` contains only the public TypeScript types required by clients, with no internal permissions, rate limits or sensitive server fields. It is generated from the private server's `wfnexus-server/src/public-api/`; do not edit generated files in this repository manually. Open an Issue if a public contract needs to change. See [packages/api-schema/README.md](packages/api-schema/README.md).
-
-## Support & Chat
-
-- WFNexus QQ Group: [1127289916](https://qm.qq.com/cgi-bin/qm/qr?k=ompMGdocRdUcn8_kZoj5U047_mVcPuer&jump_from=webapi&authKey=KTYqzWHV87iNOZHbN+2kmuNR2rU2XiGZhQy1hdTxasr06y7Y3CMxQAJLadDVTRZQ)
-- WFNexus Discord Server: https://discord.gg/C5Xd7waJ3Z
-- Email: support@wfnexus.net
+`packages/api-schema` contains only the public TypeScript types required by clients, with no internal permissions, rate limits or sensitive server fields. It is generated from the WFNexus API server; do not edit generated files in this repository manually. Open an Issue if a public contract needs to change. See [packages/api-schema/README.md](packages/api-schema/README.md).
 
 ## Contributing
 

@@ -12,7 +12,7 @@ WFNexus 是一个面向 Warframe 玩家的资料与工具项目。本仓库是 W
 │   └── web/                 # Vue 3 + Vite + Nuxt UI Web 客户端
 ├── packages/
 │   └── api-schema/          # 客户端公共 API 契约类型（仅类型，由服务端生成导出）
-├── deploy/                  # 部署说明
+├── deploy/                  # Nginx 站点配置（Web 静态站点）
 ├── docs/                    # 公开架构与开发文档
 ├── LICENSE                  # BSD-3-Clause
 ├── NOTICE                   # 品牌与游戏素材例外说明
@@ -42,6 +42,17 @@ pnpm build        # 构建生产包
 ```
 
 开发环境接口代理与更多配置见 [apps/web/README.md](apps/web/README.md)。
+
+## 构建与部署
+
+Web 端是纯静态 SPA，直接构建产物并交给 Nginx 托管，不依赖 Docker 或部署脚本：
+
+```bash
+pnpm install --frozen-lockfile
+pnpm build        # 产物位于 apps/web/dist
+```
+
+`VITE_API_URL`、`VITE_SENTRY_DSN`、`VITE_ICP_NUMBER`、`VITE_PSB_NUMBER` 在构建时注入（可写入 `apps/web/.env.production`）；备案号留空时页脚对应条目隐藏。将 `apps/web/dist/` 的内容发布到服务器 `/var/www/wfnexus-web/`，应用 [deploy/nginx/wfnexus-web.conf](deploy/nginx/wfnexus-web.conf) 作为 Nginx 站点模板，按实际域名、证书路径与 API 地址调整后重载 Nginx。
 
 ## API 契约
 

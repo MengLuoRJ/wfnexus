@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { RouteLocationRaw } from 'vue-router'
-import { SITE_LINKS } from '@/lib/site'
+import { SITE_LINKS, resolveFilingRecords } from '@/lib/site'
 
 interface FooterLink {
   label: string
@@ -18,6 +18,7 @@ interface FooterColumn {
 }
 
 const { t } = useI18n()
+const filingRecords = resolveFilingRecords(import.meta.env)
 
 const columns = computed<FooterColumn[]>(() => [
   {
@@ -188,7 +189,31 @@ const columns = computed<FooterColumn[]>(() => [
           </p>
           <p data-testid="footer-legacy-copyright">{{ t('footer.legacyCopyright') }}</p>
         </div>
-        <p data-testid="footer-icp" class="sm:text-right">{{ t('footer.icp') }}</p>
+        <div
+          v-if="filingRecords.icp || filingRecords.psb"
+          class="flex flex-col gap-1 sm:items-end"
+        >
+          <a
+            v-if="filingRecords.icp"
+            :href="filingRecords.icp.href"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex text-xs text-muted transition-colors hover:text-primary"
+            data-testid="footer-icp"
+          >
+            {{ t('footer.icp', { number: filingRecords.icp.number }) }}
+          </a>
+          <a
+            v-if="filingRecords.psb"
+            :href="filingRecords.psb.href"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex text-xs text-muted transition-colors hover:text-primary"
+            data-testid="footer-psb"
+          >
+            {{ t('footer.psb', { number: filingRecords.psb.number }) }}
+          </a>
+        </div>
       </div>
     </div>
   </footer>

@@ -68,7 +68,8 @@ export default {
     comingSoon: 'Coming Soon',
     disclaimer:
       'This app is made by an independent developer and is not affiliated with, endorsed by, or sponsored by Digital Extremes. Digital Extremes, Warframe, and all related names, logos, and trademarks are the property of their respective owners.',
-    icp: 'ICP filing: pending',
+    icp: 'ICP filing: {number}',
+    psb: 'Public security filing: {number}',
     legacyCopyright: 'Copyright © 2015-2027 AiurCovenant.Net',
   },
   legal: {

@@ -68,7 +68,8 @@ export default {
     comingSoon: '即将开放',
     disclaimer:
       '本应用由独立开发者制作，与 Digital Extremes 没有任何关联，也未获得其支持或赞助。Digital Extremes、Warframe 及其相关名称、标识、商标均归其各自权利人所有。',
-    icp: 'ICP 备案号：待补充',
+    icp: 'ICP 备案号：{number}',
+    psb: '公安备案号：{number}',
     legacyCopyright: 'Copyright © 2015-2027 AiurCovenant.Net',
   },
   legal: {

@@ -70,8 +70,8 @@ pnpm install
 The Vite dev server runs on `http://localhost:5173` and proxies `/api` to `http://localhost:3000`
 (override with `VITE_DEV_PROXY_TARGET`). Set `VITE_API_URL` to call an API on another origin.
 Set `VITE_SENTRY_DSN` (see `.env.example`) to enable Sentry error reporting for the Web frontend;
-leave it empty to disable reporting. `VITE_ICP_NUMBER` defaults to `蜀ICP备17022112号-6` and is shown
-in the footer; set `VITE_PSB_NUMBER` to show the public security filing link, or leave it empty to hide it.
+leave it empty to disable reporting. Set `VITE_ICP_NUMBER` and `VITE_PSB_NUMBER` to show the ICP and
+public security filing links in the footer; leave them empty to hide the corresponding link.
 All `VITE_*` values are read at build time, so set them before running `pnpm build` (for example in
 `apps/web/.env.production`). `pnpm build` writes the static bundle to `apps/web/dist`; serve it with
 Nginx using [deploy/nginx/wfnexus-web.conf](../../deploy/nginx/wfnexus-web.conf).

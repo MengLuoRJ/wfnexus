@@ -8,7 +8,6 @@ export const SITE_LINKS = {
 
 const ICP_LINK = 'https://beian.miit.gov.cn/'
 const PSB_LINK = 'https://beian.mps.gov.cn/'
-const DEFAULT_ICP_NUMBER = '蜀ICP备17022112号-6'
 
 export interface FilingRecord {
   number: string
@@ -24,7 +23,7 @@ export function resolveFilingRecords(env: {
   VITE_ICP_NUMBER?: string
   VITE_PSB_NUMBER?: string
 }): FilingRecords {
-  const icp = env.VITE_ICP_NUMBER?.trim() || DEFAULT_ICP_NUMBER
+  const icp = env.VITE_ICP_NUMBER?.trim()
   const psb = env.VITE_PSB_NUMBER?.trim()
   const psbCode = psb?.match(/\d+/)?.[0]
 

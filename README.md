@@ -52,7 +52,7 @@ pnpm install --frozen-lockfile
 pnpm build        # 产物位于 apps/web/dist
 ```
 
-`VITE_API_URL`、`VITE_SENTRY_DSN`、`VITE_ICP_NUMBER`、`VITE_PSB_NUMBER` 在构建时注入（可写入 `apps/web/.env.production`）；ICP 备案号默认显示“蜀ICP备17022112号-6”，公安备案号留空时隐藏。将 `apps/web/dist/` 的内容发布到服务器 `/var/www/wfnexus-web/`，应用 [deploy/nginx/wfnexus-web.conf](deploy/nginx/wfnexus-web.conf) 作为 Nginx 站点模板，按实际域名、证书路径与 API 地址调整后重载 Nginx。
+`VITE_API_URL`、`VITE_SENTRY_DSN`、`VITE_ICP_NUMBER`、`VITE_PSB_NUMBER` 在构建时注入（可写入 `apps/web/.env.production`）；备案号留空时页脚对应条目隐藏。将 `apps/web/dist/` 的内容发布到服务器 `/var/www/wfnexus-web/`，应用 [deploy/nginx/wfnexus-web.conf](deploy/nginx/wfnexus-web.conf) 作为 Nginx 站点模板，按实际域名、证书路径与 API 地址调整后重载 Nginx。
 
 ## API 契约
 

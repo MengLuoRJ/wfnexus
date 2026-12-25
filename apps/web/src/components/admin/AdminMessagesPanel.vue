@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { useToast } from '@nuxt/ui/composables'
 import { fetchAdminMessages, sendAdminMessage } from '@/api/admin'
 import DatabasePagination from '@/components/DatabasePagination.vue'
+import { resolveMessageLink } from '@/lib/messageLink'
 
 const { t, locale } = useI18n()
 const toast = useToast()
@@ -44,6 +45,16 @@ function formatDate(value: string) {
   return new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }).format(
     new Date(value),
   )
+}
+
+function internalLink(raw: string | null | undefined): string | null {
+  const target = resolveMessageLink(raw)
+  return target?.kind === 'internal' ? target.href : null
+}
+
+function externalLink(raw: string | null | undefined): string | null {
+  const target = resolveMessageLink(raw)
+  return target?.kind === 'external' ? target.href : null
 }
 
 async function submit() {
@@ -217,21 +228,27 @@ function goPage(next: number) {
                 <td class="max-w-[240px] py-2.5 pr-3">
                   <p class="font-medium break-words text-highlighted">{{ item.title }}</p>
                   <RouterLink
-                    v-if="item.link?.startsWith('/')"
-                    :to="item.link"
+                    v-if="internalLink(item.link)"
+                    :to="internalLink(item.link) ?? ''"
                     class="mt-0.5 inline-block text-xs break-all text-primary hover:underline"
                   >
                     {{ item.link }}
                   </RouterLink>
                   <a
-                    v-else-if="item.link"
-                    :href="item.link"
+                    v-else-if="externalLink(item.link)"
+                    :href="externalLink(item.link) ?? undefined"
                     target="_blank"
                     rel="noopener noreferrer"
                     class="mt-0.5 inline-block text-xs break-all text-primary hover:underline"
                   >
                     {{ item.link }}
                   </a>
+                  <span
+                    v-else-if="item.link"
+                    class="mt-0.5 inline-block text-xs break-all text-muted"
+                  >
+                    {{ item.link }}
+                  </span>
                 </td>
                 <td class="py-2.5 pr-3 whitespace-nowrap">
                   <UBadge color="neutral" variant="soft" size="sm">

@@ -11,6 +11,7 @@ import {
   type MessageItem,
   type MessageKind,
 } from '@/api/messages'
+import { resolveMessageLink } from '@/lib/messageLink'
 
 const { t, locale } = useI18n()
 const toast = useToast()
@@ -54,6 +55,11 @@ function formatDate(value: string): string {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(new Date(value))
+}
+
+function internalLink(raw: string | null | undefined): string | null {
+  const target = resolveMessageLink(raw)
+  return target?.kind === 'internal' ? target.href : null
 }
 
 async function toggleRead(item: MessageItem) {
@@ -194,8 +200,8 @@ function goPage(next: number) {
                   {{ t('settings.messages.read') }} · {{ formatDate(item.readAt) }}
                 </span>
                 <RouterLink
-                  v-if="item.link && item.link.startsWith('/')"
-                  :to="item.link"
+                  v-if="internalLink(item.link)"
+                  :to="internalLink(item.link) ?? ''"
                   class="font-medium text-primary hover:underline"
                 >
                   {{ t('worldstate.panels.viewDetail') }}

@@ -69,6 +69,8 @@ pnpm install
 
 The Vite dev server runs on `http://localhost:5173` and proxies `/api` to `http://localhost:3000`
 (override with `VITE_DEV_PROXY_TARGET`). Set `VITE_API_URL` to call an API on another origin.
+Set `VITE_SENTRY_DSN` (see `.env.example`) to enable Sentry error reporting for the Web frontend;
+leave it empty to disable reporting. `deploy/deploy.sh` passes `VITE_SENTRY_DSN` as a Docker build arg.
 
 ## Scripts
 

@@ -88,6 +88,7 @@ export interface ItemDetail extends ItemSummary {
   description: string
   passive: string | null
   tradable: boolean
+  marketSlug: string | null
   releaseDate: string | null
   stats: ItemStat[]
   damage: ItemStat[]
@@ -142,6 +143,7 @@ export interface ModDetail extends ModSummary {
   nameEn: string
   description: string
   tradable: boolean
+  marketSlug: string | null
   effects: ItemEffect[]
   drops: DropEntry[]
 }
@@ -181,6 +183,7 @@ export interface ResourcesListDto {
 export interface ResourceDetail extends ResourceSummary {
   description: string
   tradable: boolean
+  marketSlug: string | null
   drops: DropEntry[]
 }
 

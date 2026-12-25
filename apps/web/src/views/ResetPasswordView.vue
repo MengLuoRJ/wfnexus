@@ -5,7 +5,11 @@ import { useHead } from '@unhead/vue'
 import { useI18n } from 'vue-i18n'
 import { authClient, isInvalidTokenError } from '@/api/auth'
 import { resolveAuthErrorMessage } from '@/lib/authErrorMessage'
-import { validatePassword, validatePasswordConfirmation } from '@/lib/validation'
+import {
+  PASSWORD_ISSUE_ERROR_KEYS,
+  validatePassword,
+  validatePasswordConfirmation,
+} from '@/lib/validation'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -33,10 +37,8 @@ function validate(): boolean {
   fieldErrors.confirmPassword = undefined
 
   const passwordIssue = validatePassword(form.password)
-  if (passwordIssue === 'required') {
-    fieldErrors.password = t('auth.errors.passwordRequired')
-  } else if (passwordIssue === 'too_short') {
-    fieldErrors.password = t('auth.errors.passwordTooShort')
+  if (passwordIssue) {
+    fieldErrors.password = t(`auth.errors.${PASSWORD_ISSUE_ERROR_KEYS[passwordIssue]}`)
   }
 
   const confirmationIssue = validatePasswordConfirmation(form.password, form.confirmPassword)

@@ -15,16 +15,21 @@ describe('validation helpers', () => {
     expect(isValidEmail('player@')).toBe(false)
   })
 
-  it('validates password length', () => {
+  it('validates password length and character classes', () => {
     expect(validatePassword('')).toBe('required')
     expect(validatePassword('short')).toBe('too_short')
-    expect(validatePassword('longenough')).toBeNull()
+    expect(validatePassword(`A1!${'a'.repeat(126)}`)).toBe('too_long')
+    expect(validatePassword('12345678!')).toBe('missing_letter')
+    expect(validatePassword('Abcdefgh')).toBe('missing_digit')
+    expect(validatePassword('Abcdefg1')).toBe('missing_special')
+    expect(validatePassword('Tenno123!')).toBeNull()
+    expect(validatePassword('Tenno123~')).toBeNull()
   })
 
   it('validates password confirmation', () => {
-    expect(validatePasswordConfirmation('longenough', '')).toBe('required')
-    expect(validatePasswordConfirmation('longenough', 'different')).toBe('mismatch')
-    expect(validatePasswordConfirmation('longenough', 'longenough')).toBeNull()
+    expect(validatePasswordConfirmation('Tenno123!', '')).toBe('required')
+    expect(validatePasswordConfirmation('Tenno123!', 'different')).toBe('mismatch')
+    expect(validatePasswordConfirmation('Tenno123!', 'Tenno123!')).toBeNull()
   })
 
   it('validates display names', () => {

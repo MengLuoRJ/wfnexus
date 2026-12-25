@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import { authClient, sessionQueryKey, sessionQueryOptions } from '@/api/auth'
@@ -41,6 +41,42 @@ const isAdmin = computed(() => {
 })
 
 const isChineseLocale = computed(() => preferences.locale !== 'en-US')
+
+type AdminTab = 'realtime' | 'users' | 'audit' | 'messages' | 'moderation' | 'tickets'
+
+const adminTabs: Array<{ key: AdminTab; icon: string }> = [
+  { key: 'realtime', icon: 'i-tabler-activity' },
+  { key: 'users', icon: 'i-tabler-users' },
+  { key: 'audit', icon: 'i-tabler-script' },
+  { key: 'messages', icon: 'i-tabler-send' },
+  { key: 'moderation', icon: 'i-tabler-shield-exclamation' },
+  { key: 'tickets', icon: 'i-tabler-lifebuoy' },
+]
+
+const activeAdminTab = computed<AdminTab>(() => {
+  const value = route.query.tab
+  if (
+    value === 'users' ||
+    value === 'audit' ||
+    value === 'messages' ||
+    value === 'moderation' ||
+    value === 'tickets'
+  ) {
+    return value
+  }
+  return 'realtime'
+})
+
+const adminMenuItems = computed<
+  Array<{ key: AdminTab; label: string; icon: string; to: RouteLocationRaw; active: boolean }>
+>(() =>
+  adminTabs.map((tab) => ({
+    ...tab,
+    label: t(`adminCenter.tabs.${tab.key}`),
+    to: tab.key === 'realtime' ? { name: 'admin-center' } : { name: 'admin-center', query: { tab: tab.key } },
+    active: route.name === 'admin-center' && activeAdminTab.value === tab.key,
+  })),
+)
 
 function clearUserMenuCloseTimer() {
   if (userMenuCloseTimer !== undefined) {
@@ -449,7 +485,10 @@ async function handleSignOut() {
               data-testid="header-user-dropdown"
               role="menu"
             >
-              <div class="w-60 overflow-hidden rounded-2xl border border-default bg-default p-1.5 shadow-xl">
+              <div
+                class="overflow-hidden rounded-2xl border border-default bg-default p-1.5 shadow-xl"
+                :class="isAdmin ? 'w-72' : 'w-60'"
+              >
                 <div class="px-3 pt-2.5 pb-3">
                   <p class="text-[11px] font-medium tracking-wide text-muted uppercase">
                     {{ t('nav.nickname') }}
@@ -474,6 +513,7 @@ async function handleSignOut() {
                   <span>{{ t('nav.personalCenter') }}</span>
                 </RouterLink>
                 <RouterLink
+                  v-if="!isAdmin"
                   :to="{ name: 'account', query: { tab: 'spaces' } }"
                   role="menuitem"
                   class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-toned transition-colors hover:bg-elevated hover:text-highlighted focus-visible:bg-elevated focus-visible:outline-none"
@@ -514,17 +554,34 @@ async function handleSignOut() {
                   <UIcon name="i-tabler-lifebuoy" class="size-4" />
                   <span>{{ t('settings.tabFeedback') }}</span>
                 </RouterLink>
-                <RouterLink
-                  v-if="isAdmin"
-                  :to="{ name: 'admin-center' }"
-                  role="menuitem"
-                  class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-primary transition-colors hover:bg-primary/10 focus-visible:bg-primary/10 focus-visible:outline-none"
-                  data-testid="header-menu-admin"
-                  @click="closeUserMenu"
-                >
-                  <UIcon name="i-tabler-shield-check" class="size-4" />
-                  <span>{{ t('adminCenter.navLabel') }}</span>
-                </RouterLink>
+                <template v-if="isAdmin">
+                  <div class="mx-1 my-1 border-t border-default" />
+                  <div class="rounded-xl bg-elevated/40 p-1.5" data-testid="header-menu-admin-section">
+                    <p class="flex items-center gap-2 px-2 pt-1.5 pb-1.5 text-[11px] font-semibold tracking-wide text-muted uppercase">
+                      <UIcon name="i-tabler-shield-check" class="size-3.5 text-primary" />
+                      <span>{{ t('adminCenter.navLabel') }}</span>
+                    </p>
+                    <div class="grid grid-cols-2 gap-0.5">
+                      <RouterLink
+                        v-for="item in adminMenuItems"
+                        :key="item.key"
+                        :to="item.to"
+                        role="menuitem"
+                        class="flex items-center gap-2 rounded-lg px-2 py-2 text-xs leading-4 font-medium transition-colors focus-visible:bg-elevated focus-visible:outline-none"
+                        :class="
+                          item.active
+                            ? 'bg-primary/10 text-primary'
+                            : 'text-toned hover:bg-elevated hover:text-highlighted'
+                        "
+                        :data-testid="`header-admin-${item.key}`"
+                        @click="closeUserMenu"
+                      >
+                        <UIcon :name="item.icon" class="size-3.5 shrink-0" />
+                        <span>{{ item.label }}</span>
+                      </RouterLink>
+                    </div>
+                  </div>
+                </template>
                 <div class="mx-1 my-1 border-t border-default" />
                 <button
                   type="button"

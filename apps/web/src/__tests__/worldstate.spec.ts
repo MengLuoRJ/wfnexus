@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { clampPercent, computeClockOffset, formatDuration, remainingMs } from '@/lib/worldstate'
+import {
+  clampPercent,
+  computeClockOffset,
+  factionColor,
+  formatDuration,
+  remainingMs,
+  resolveCalendarDate,
+  splitInvasionProgress,
+} from '@/lib/worldstate'
 import { toWorldStateLang } from '@/api/worldstate'
 
 const units = { d: 'd', h: 'h', m: 'm', s: 's' }
@@ -37,5 +45,44 @@ describe('worldstate helpers', () => {
     expect(clampPercent(42.6)).toBe(43)
     expect(clampPercent(150)).toBe(100)
     expect(clampPercent(Number.NaN)).toBe(0)
+  })
+
+  it('splits invasion progress between attacker and defender', () => {
+    expect(splitInvasionProgress(50)).toEqual({ attacker: 50, defender: 50, leader: null })
+    expect(splitInvasionProgress(84)).toEqual({ attacker: 84, defender: 16, leader: 'attacker' })
+    expect(splitInvasionProgress(-40)).toEqual({ attacker: 0, defender: 100, leader: 'defender' })
+    expect(splitInvasionProgress(33.8)).toEqual({ attacker: 34, defender: 66, leader: 'defender' })
+    expect(splitInvasionProgress(Number.NaN)).toEqual({ attacker: 0, defender: 100, leader: 'defender' })
+  })
+
+  it('resolves faction colors with fallback', () => {
+    expect(factionColor('corpus')).toBe('#4a90e2')
+    expect(factionColor('Grineer')).toBe('#d9534f')
+    expect(factionColor('infested')).toBe('#5fb85f')
+    expect(factionColor('unknown-faction')).toBe('#94a3b8')
+    expect(factionColor(null)).toBe('#94a3b8')
+  })
+
+  it('maps elapsed season time onto the 1999 calendar', () => {
+    const season = {
+      activation: '2026-12-21T00:00:00.000Z',
+      expiry: '2026-12-28T00:00:00.000Z',
+      months: [4, 5, 6],
+    }
+    expect(resolveCalendarDate(season, Date.parse('2026-12-21T00:00:00.000Z'))).toEqual({
+      date: '1999-04-01',
+      month: 4,
+      day: 1,
+    })
+    const midweek = resolveCalendarDate(season, Date.parse('2026-12-24T12:00:00.000Z'))
+    expect(midweek?.date).toBe('1999-05-16')
+    expect(midweek?.month).toBe(5)
+    expect(resolveCalendarDate(season, Date.parse('2026-12-28T00:00:00.000Z'))).toEqual({
+      date: '1999-06-30',
+      month: 6,
+      day: 30,
+    })
+    expect(resolveCalendarDate({ ...season, months: [] }, Date.now())).toBeNull()
+    expect(resolveCalendarDate({ ...season, expiry: season.activation }, Date.now())).toBeNull()
   })
 })

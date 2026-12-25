@@ -466,6 +466,43 @@ export interface SentientOutpost {
   missionType: string
 }
 
+export type CalendarEventType = 'challenge' | 'reward' | 'upgrade' | 'plot' | 'other'
+
+export interface CalendarEvent {
+  type: CalendarEventType
+  typeKey: string
+  title: string
+  description: string | null
+  uniqueName: string | null
+  iconUrl: string | null
+  dialogueName: string | null
+  dialogueConvo: string | null
+  memberKey: string | null
+  member: string | null
+  memberIconUrl: string | null
+}
+
+export interface CalendarDay {
+  day: number
+  date: string
+  events: CalendarEvent[]
+}
+
+export interface CalendarSeason {
+  seasonKey: string
+  season: string
+  yearIteration: number
+  activation: string
+  expiry: string
+  active: boolean
+  months: number[]
+  days: CalendarDay[]
+}
+
+export interface Calendar {
+  seasons: CalendarSeason[]
+}
+
 export interface WorldStateDto {
   meta: WorldStateMeta
   world: WorldClock
@@ -491,6 +528,7 @@ export interface WorldStateDto {
   events: WorldEvent[]
   news: Activity[]
   sentientOutpost: SentientOutpost | null
+  calendar: Calendar | null
 }
 
 export function toWorldStateLang(locale: AppLocale): WorldStateLang {

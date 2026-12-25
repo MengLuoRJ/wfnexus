@@ -10,9 +10,12 @@ import {
   type BountyGroup,
   type BountyHubId,
   type BountyJob,
+  type CalendarEvent,
+  type CalendarSeason,
   type Cycle,
   type DescendiaChallenge,
   type FlashSale,
+  type Invasion,
   type NightwaveChallenge,
   type RotatingShop,
   type VoidTrader,
@@ -25,7 +28,7 @@ import WorldStateRewardTable from '@/components/WorldStateRewardTable.vue'
 import WorldStateSteelPathShop from '@/components/WorldStateSteelPathShop.vue'
 import WorldStateTraderInventory from '@/components/WorldStateTraderInventory.vue'
 import { buildSystemTasks, type SystemTask } from '@/lib/todos'
-import { clampPercent, computeClockOffset, formatDuration, remainingMs } from '@/lib/worldstate'
+import { clampPercent, computeClockOffset, factionColor, formatDuration, remainingMs, resolveCalendarDate, splitInvasionProgress } from '@/lib/worldstate'
 import { usePreferencesStore } from '@/stores/preferences'
 
 const SHOW_STALE_NOTICE = false
@@ -99,6 +102,7 @@ type ViewKey =
   | 'sentient'
   | 'alertsInvasions'
   | 'events'
+  | 'calendar'
   | `bounty:${BountyHubId}`
 
 interface NavItem {
@@ -391,6 +395,47 @@ function invasionProgress(value: number): string {
   return `${clampPercent(value)}%`
 }
 
+function invasionColor(...values: (string | null | undefined)[]): string {
+  return factionColor(matchFaction(...values))
+}
+
+function invasionAttackerPercent(invasion: Invasion): number {
+  return splitInvasionProgress(invasion.completion).attacker
+}
+
+function invasionDefenderPercent(invasion: Invasion): number {
+  return splitInvasionProgress(invasion.completion).defender
+}
+
+function invasionLeader(invasion: Invasion): 'attacker' | 'defender' | null {
+  return splitInvasionProgress(invasion.completion).leader
+}
+
+function invasionLeaderLabel(invasion: Invasion): string {
+  const leader = invasionLeader(invasion)
+  if (!leader) {
+    return t('worldstate.invasions.tie', { value: invasionAttackerPercent(invasion) })
+  }
+  const side = leader === 'attacker' ? invasion.attacker : invasion.defender
+  const share = leader === 'attacker' ? invasionAttackerPercent(invasion) : invasionDefenderPercent(invasion)
+  return t('worldstate.invasions.leading', {
+    faction: factionBadgeLabel(side.faction, side.factionKey),
+    value: share,
+  })
+}
+
+function invasionLeaderColor(invasion: Invasion): string {
+  const leader = invasionLeader(invasion)
+  if (!leader) return factionColor('unknown')
+  const side = leader === 'attacker' ? invasion.attacker : invasion.defender
+  return invasionColor(side.faction, side.factionKey)
+}
+
+function invasionLeaderStyle(invasion: Invasion): Record<string, string> {
+  const color = invasionLeaderColor(invasion)
+  return { borderColor: `${color}66`, backgroundColor: `${color}1f`, color }
+}
+
 function rewardText(name: string, count: number): string {
   return count > 1 ? `${name} ×${count}` : name
 }
@@ -429,6 +474,50 @@ function descendiaItemLabel(key: string, fallback: string): string {
   const label = prettyKey(segment || fallback).replace(/\bCo H\s*/gi, '').trim()
   return label || fallback
 }
+
+interface DescendiaFloorReward {
+  path: 'normal' | 'steelPath'
+  tier: string
+  items: string[]
+  itemIcons?: (string | null)[]
+}
+
+const descendiaDifficulty = ref<'normal' | 'steelPath'>('normal')
+const descendiaPathLabel = computed(() =>
+  descendiaDifficulty.value === 'steelPath'
+    ? t('worldstate.descendia.steelPath')
+    : t('worldstate.descendia.normalPath'),
+)
+
+const descendiaRewardMap = computed(() => {
+  const map = new Map<number, DescendiaFloorReward[]>()
+  const rewards = data.value?.descendia?.rewards
+  if (!rewards) return map
+  for (const path of ['normal', 'steelPath'] as const) {
+    for (const group of rewards[path] ?? []) {
+      const floors = group.infernums
+        .split('/')
+        .map((part) => Number.parseInt(part.trim(), 10))
+        .filter((floor) => Number.isFinite(floor) && floor > 0)
+      for (const floor of floors) {
+        const list = map.get(floor) ?? []
+        list.push({ path, tier: group.tier, items: group.items, itemIcons: group.itemIcons })
+        map.set(floor, list)
+      }
+    }
+  }
+  return map
+})
+
+function descendiaFloorRewards(floor: number): DescendiaFloorReward[] {
+  return (descendiaRewardMap.value.get(floor) ?? []).filter(
+    (reward) => reward.path === descendiaDifficulty.value,
+  )
+}
+
+const selectedDescendiaRewards = computed(
+  () => data.value?.descendia?.rewards?.[descendiaDifficulty.value] ?? [],
+)
 
 const updatedLabel = computed(() =>
   data.value
@@ -625,6 +714,11 @@ const navGroups = computed<NavGroup[]>(() => [
     ],
   },
   {
+    key: 'calendar',
+    label: t('worldstate.nav.calendar'),
+    items: [{ key: 'calendar', label: t('worldstate.nav.calendar') }],
+  },
+  {
     key: 'bounties',
     label: t('worldstate.nav.bounties'),
     items: BOUNTY_HUB_ORDER.map((hubId) => ({
@@ -730,6 +824,8 @@ const activeDescription = computed(() => {
       return t('worldstate.desc.alertsInvasions')
     case 'events':
       return t('worldstate.desc.events')
+    case 'calendar':
+      return t('worldstate.desc.calendar')
     default:
       return ''
   }
@@ -816,6 +912,279 @@ const activeArchimedeaType = computed<'deep' | 'temporal' | null>(() => {
   if (activeView.value === 'archimedea:temporal') return 'temporal'
   return null
 })
+
+const CALENDAR_EVENT_TYPES: CalendarEvent['type'][] = ['challenge', 'reward', 'upgrade', 'plot']
+
+const CALENDAR_EVENT_CLASSES: Record<CalendarEvent['type'], string> = {
+  challenge: 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+  reward: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+  upgrade: 'border-violet-500/40 bg-violet-500/10 text-violet-700 dark:text-violet-300',
+  plot: 'border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-300',
+  other: 'border-default bg-elevated/40 text-toned',
+}
+
+function calendarEventClass(event: CalendarEvent): string {
+  return CALENDAR_EVENT_CLASSES[event.type] ?? CALENDAR_EVENT_CLASSES.other
+}
+
+function calendarIsBirthday(event: CalendarEvent): boolean {
+  return event.typeKey === 'CET_BIRTHDAY'
+}
+
+function calendarEventTypeLabel(event: CalendarEvent): string {
+  if (calendarIsBirthday(event)) return t('worldstate.calendar.types.birthday')
+  const key = `worldstate.calendar.types.${event.type}`
+  return te(key) ? t(key) : event.type
+}
+
+function calendarEventTooltip(event: CalendarEvent): string {
+  const label = calendarEventTypeLabel(event)
+  return event.description ? `${label}: ${event.title} — ${event.description}` : `${label}: ${event.title}`
+}
+
+function calendarTypeIcon(type: CalendarEvent['type']): string {
+  switch (type) {
+    case 'challenge':
+      return 'i-tabler-clipboard-check'
+    case 'upgrade':
+      return 'i-tabler-tool'
+    case 'plot':
+      return 'i-tabler-message'
+    case 'reward':
+    default:
+      return 'i-tabler-gift'
+  }
+}
+
+function calendarTypeBadgeColor(type: CalendarEvent['type']): 'warning' | 'success' | 'primary' | 'info' | 'neutral' {
+  switch (type) {
+    case 'challenge':
+      return 'warning'
+    case 'reward':
+      return 'success'
+    case 'upgrade':
+      return 'primary'
+    case 'plot':
+      return 'info'
+    default:
+      return 'neutral'
+  }
+}
+
+function calendarCellKey(event: CalendarEvent): string {
+  if (calendarIsBirthday(event)) return 'birthday'
+  if (event.type === 'plot') return 'plot'
+  return event.type
+}
+
+// The calendar cell shows one icon per event type (e.g. one gift box for a
+// choose-one-of-two prize day, one wrench for a choose-one-of-three override day).
+function calendarCellEvents(events: CalendarEvent[]): CalendarEvent[] {
+  const seen = new Set<string>()
+  const result: CalendarEvent[] = []
+  for (const event of events) {
+    const key = calendarCellKey(event)
+    if (seen.has(key)) continue
+    seen.add(key)
+    result.push(event)
+  }
+  return result
+}
+
+function calendarChoiceLabel(count: number): string | null {
+  if (count === 2) return t('worldstate.calendar.chooseTwo')
+  if (count === 3) return t('worldstate.calendar.chooseThree')
+  if (count > 1) return t('worldstate.calendar.chooseN', { count })
+  return null
+}
+
+function calendarDetailImage(event: CalendarEvent): string | null {
+  if (event.type === 'upgrade' && event.memberIconUrl) return event.memberIconUrl
+  if ((event.type === 'plot' || event.type === 'reward') && event.iconUrl) return event.iconUrl
+  return null
+}
+
+function calendarDetailShowsWrenchBadge(event: CalendarEvent): boolean {
+  return event.type === 'upgrade' && Boolean(event.memberIconUrl)
+}
+
+interface CalendarEventGroup {
+  type: CalendarEvent['type']
+  label: string
+  choice: string | null
+  events: CalendarEvent[]
+}
+
+const calendarSeason = computed<CalendarSeason | null>(() => {
+  const seasons = data.value?.calendar?.seasons ?? []
+  if (!seasons.length) return null
+  return seasons.find((season) => season.active) ?? seasons[0] ?? null
+})
+
+const calendarToday = computed(() => {
+  const season = calendarSeason.value
+  return season ? resolveCalendarDate(season, serverNow.value) : null
+})
+
+interface CalendarMonthCell {
+  key: string
+  dayNumber: number | null
+  date: string | null
+  events: CalendarEvent[]
+}
+
+interface CalendarMonthView {
+  month: number
+  label: string
+  weeks: CalendarMonthCell[][]
+}
+
+const calendarWeekdayLabels = computed<string[]>(() => {
+  const localeTag = locale.value.startsWith('zh') ? 'zh-CN' : 'en-US'
+  const formatter = new Intl.DateTimeFormat(localeTag, { weekday: 'short', timeZone: 'UTC' })
+  const monday = Date.UTC(1999, 0, 4)
+  return Array.from({ length: 7 }, (_, index) =>
+    formatter.format(new Date(monday + index * 86_400_000)),
+  )
+})
+
+const calendarMonths = computed<CalendarMonthView[]>(() => {
+  const season = calendarSeason.value
+  if (!season) return []
+  const eventsByDate = new Map<string, CalendarEvent[]>()
+  for (const day of season.days) eventsByDate.set(day.date, day.events)
+  const localeTag = locale.value.startsWith('zh') ? 'zh-CN' : 'en-US'
+  const monthFormatter = new Intl.DateTimeFormat(localeTag, { month: 'long', timeZone: 'UTC' })
+  return season.months.map((month) => {
+    const first = new Date(Date.UTC(1999, month - 1, 1))
+    const daysInMonth = new Date(Date.UTC(1999, month, 0)).getUTCDate()
+    const leading = (first.getUTCDay() + 6) % 7
+    const cells: CalendarMonthCell[] = []
+    for (let index = 0; index < leading; index += 1) {
+      cells.push({ key: `lead-${month}-${index}`, dayNumber: null, date: null, events: [] })
+    }
+    for (let dayOfMonth = 1; dayOfMonth <= daysInMonth; dayOfMonth += 1) {
+      const date = `1999-${String(month).padStart(2, '0')}-${String(dayOfMonth).padStart(2, '0')}`
+      cells.push({
+        key: date,
+        dayNumber: dayOfMonth,
+        date,
+        events: eventsByDate.get(date) ?? [],
+      })
+    }
+    while (cells.length % 7 !== 0) {
+      cells.push({ key: `tail-${month}-${cells.length}`, dayNumber: null, date: null, events: [] })
+    }
+    const weeks: CalendarMonthCell[][] = []
+    for (let index = 0; index < cells.length; index += 7) {
+      weeks.push(cells.slice(index, index + 7))
+    }
+    const label = localeTag.startsWith('zh') ? `${month}月` : monthFormatter.format(first)
+    return { month, label, weeks }
+  })
+})
+
+const selectedCalendarMonth = ref<number | null>(null)
+const selectedCalendarDate = ref<string | null>(null)
+
+const selectedCalendarMonthView = computed<CalendarMonthView | null>(() => {
+  const months = calendarMonths.value
+  if (!months.length) return null
+  return months.find((entry) => entry.month === selectedCalendarMonth.value) ?? months[0] ?? null
+})
+
+function calendarDefaultDate(month: number): string | null {
+  const today = calendarToday.value
+  if (today && today.month === month) return today.date
+  const monthView = calendarMonths.value.find((entry) => entry.month === month)
+  if (!monthView) return null
+  const cells = monthView.weeks.flat()
+  return (
+    cells.find((cell) => cell.date && cell.events.length > 0)?.date ??
+    cells.find((cell) => cell.date)?.date ??
+    null
+  )
+}
+
+function selectCalendarMonth(month: number): void {
+  selectedCalendarMonth.value = month
+  selectedCalendarDate.value = calendarDefaultDate(month)
+}
+
+function selectCalendarDay(date: string): void {
+  selectedCalendarDate.value = date
+}
+
+const selectedCalendarCell = computed<CalendarMonthCell | null>(() => {
+  const monthView = selectedCalendarMonthView.value
+  if (!monthView || !selectedCalendarDate.value) return null
+  return (
+    monthView.weeks.flat().find((cell) => cell.date === selectedCalendarDate.value) ?? null
+  )
+})
+
+const CALENDAR_GROUP_ORDER: CalendarEvent['type'][] = ['challenge', 'reward', 'upgrade', 'plot', 'other']
+
+const selectedCalendarGroups = computed<CalendarEventGroup[]>(() => {
+  const events = selectedCalendarCell.value?.events ?? []
+  const groups: CalendarEventGroup[] = []
+  for (const type of CALENDAR_GROUP_ORDER) {
+    const items = events.filter((event) => event.type === type)
+    if (!items.length) continue
+    const choice = type === 'reward' || type === 'upgrade' ? calendarChoiceLabel(items.length) : null
+    const onlyBirthday = items.every((event) => calendarIsBirthday(event))
+    const key = `worldstate.calendar.types.${type}`
+    const label =
+      type === 'plot' && onlyBirthday
+        ? t('worldstate.calendar.types.birthday')
+        : te(key)
+          ? t(key)
+          : type
+    groups.push({ type, label, choice, events: items })
+  }
+  return groups
+})
+
+const selectedCalendarDateLabel = computed(() => {
+  const date = selectedCalendarDate.value
+  if (!date) return ''
+  const parsed = new Date(`${date}T00:00:00.000Z`)
+  if (Number.isNaN(parsed.getTime())) return date
+  const localeTag = locale.value.startsWith('zh') ? 'zh-CN' : 'en-US'
+  return new Intl.DateTimeFormat(localeTag, {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }).format(parsed)
+})
+
+const selectedCalendarIsToday = computed(
+  () =>
+    Boolean(
+      selectedCalendarDate.value && selectedCalendarDate.value === calendarToday.value?.date,
+    ),
+)
+
+function isCalendarToday(date: string | null): boolean {
+  return Boolean(date && date === calendarToday.value?.date)
+}
+
+watch(
+  calendarSeason,
+  (season) => {
+    if (!season) {
+      selectedCalendarMonth.value = null
+      selectedCalendarDate.value = null
+      return
+    }
+    const today = calendarToday.value
+    const month =
+      today && season.months.includes(today.month) ? today.month : (season.months[0] ?? null)
+    if (month !== null) selectCalendarMonth(month)
+  },
+  { immediate: true },
+)
 
 const expandedBountyJobs = ref<string[]>([])
 
@@ -2922,52 +3291,143 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                 </div>
               </template>
               <div v-if="data.descendia" class="space-y-4">
-                <p class="text-sm text-muted">
-                  {{ t('worldstate.descendia.floors') }} · {{ data.descendia.challenges.length }}
-                </p>
-                <ol class="grid gap-2 sm:grid-cols-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <p class="text-sm text-muted">
+                    {{ t('worldstate.descendia.floors') }} · {{ data.descendia.challenges.length }}
+                  </p>
+                  <div
+                    class="inline-flex items-center rounded-full border border-default bg-elevated/60 p-0.5"
+                    role="group"
+                    :aria-label="t('worldstate.descendia.difficultyLabel')"
+                    data-testid="descendia-difficulty-switch"
+                  >
+                    <button
+                      type="button"
+                      class="rounded-full px-3 py-1 text-xs font-medium transition-colors"
+                      :class="
+                        descendiaDifficulty === 'normal'
+                          ? 'bg-primary text-inverted shadow-sm'
+                          : 'text-muted hover:text-highlighted'
+                      "
+                      :aria-pressed="descendiaDifficulty === 'normal'"
+                      data-testid="descendia-difficulty-normal"
+                      @click="descendiaDifficulty = 'normal'"
+                    >
+                      {{ t('worldstate.descendia.normalPath') }}
+                    </button>
+                    <button
+                      type="button"
+                      class="rounded-full px-3 py-1 text-xs font-medium transition-colors"
+                      :class="
+                        descendiaDifficulty === 'steelPath'
+                          ? 'bg-warning text-inverted shadow-sm'
+                          : 'text-muted hover:text-highlighted'
+                      "
+                      :aria-pressed="descendiaDifficulty === 'steelPath'"
+                      data-testid="descendia-difficulty-steelPath"
+                      @click="descendiaDifficulty = 'steelPath'"
+                    >
+                      {{ t('worldstate.descendia.steelPath') }}
+                    </button>
+                  </div>
+                </div>
+                <ol class="space-y-2" data-testid="descendia-floors">
                   <li
                     v-for="challenge in data.descendia.challenges"
                     :key="challenge.index"
-                    class="rounded-xl border border-default p-3.5"
+                    class="grid gap-2 lg:grid-cols-[minmax(0,1fr)_minmax(240px,340px)] lg:items-stretch"
+                    :data-testid="`descendia-floor-${challenge.index}`"
                   >
-                    <div class="flex flex-wrap items-center gap-2">
-                      <span
-                        class="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-xs font-semibold text-primary"
-                      >
-                        {{ challenge.index }}
-                      </span>
-                      <span class="font-medium text-highlighted">
-                        {{ descendiaChallengeLabel(challenge) }}
-                      </span>
-                      <WorldStateFactionBadge
-                        v-if="descendiaFactionIcon(challenge)"
-                        :icon="descendiaFactionIcon(challenge) || ''"
-                        :label="descendiaFactionLabel(challenge)"
+                    <div class="h-full rounded-xl border border-default p-3.5">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span
+                          class="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-xs font-semibold text-primary"
+                        >
+                          {{ challenge.index }}
+                        </span>
+                        <span class="font-medium text-highlighted">
+                          {{ descendiaChallengeLabel(challenge) }}
+                        </span>
+                        <WorldStateFactionBadge
+                          v-if="descendiaFactionIcon(challenge)"
+                          :icon="descendiaFactionIcon(challenge) || ''"
+                          :label="descendiaFactionLabel(challenge)"
+                        />
+                        <UBadge color="neutral" variant="soft" size="sm">
+                          {{ descendiaTypeLabel(challenge.typeKey, challenge.type) }}
+                        </UBadge>
+                        <UBadge
+                          v-if="challenge.level"
+                          color="primary"
+                          variant="soft"
+                          size="sm"
+                        >
+                          {{ challenge.level }}
+                        </UBadge>
+                      </div>
+                      <div v-if="challenge.specs.length" class="mt-2 text-xs leading-5 text-muted">
+                        <span class="font-medium text-toned">
+                          {{ t('worldstate.descendia.specs') }}{{ colon }}
+                        </span>
+                        {{ challenge.specs.map((item) => descendiaItemLabel(item.key, item.name)).join(' · ') }}
+                      </div>
+                      <div v-if="challenge.auras.length" class="mt-1 text-xs leading-5 text-muted">
+                        <span class="font-medium text-toned">
+                          {{ t('worldstate.descendia.auras') }}{{ colon }}
+                        </span>
+                        {{ challenge.auras.map((item) => descendiaItemLabel(item.key, item.name)).join(' · ') }}
+                      </div>
+                    </div>
+                    <div
+                      v-if="descendiaFloorRewards(challenge.index).length"
+                      class="flex items-stretch gap-2"
+                      :data-testid="`descendia-floor-reward-${challenge.index}`"
+                    >
+                      <div
+                        aria-hidden="true"
+                        class="ml-1 w-3 shrink-0 rounded-r-md border-y-2 border-r-2 border-primary/50"
                       />
-                      <UBadge color="neutral" variant="soft" size="sm">
-                        {{ descendiaTypeLabel(challenge.typeKey, challenge.type) }}
-                      </UBadge>
-                      <UBadge
-                        v-if="challenge.level"
-                        color="primary"
-                        variant="soft"
-                        size="sm"
-                      >
-                        {{ challenge.level }}
-                      </UBadge>
-                    </div>
-                    <div v-if="challenge.specs.length" class="mt-2 text-xs leading-5 text-muted">
-                      <span class="font-medium text-toned">
-                        {{ t('worldstate.descendia.specs') }}{{ colon }}
-                      </span>
-                      {{ challenge.specs.map((item) => descendiaItemLabel(item.key, item.name)).join(' · ') }}
-                    </div>
-                    <div v-if="challenge.auras.length" class="mt-1 text-xs leading-5 text-muted">
-                      <span class="font-medium text-toned">
-                        {{ t('worldstate.descendia.auras') }}{{ colon }}
-                      </span>
-                      {{ challenge.auras.map((item) => descendiaItemLabel(item.key, item.name)).join(' · ') }}
+                      <div class="min-w-0 flex-1 space-y-1.5 rounded-xl border border-default/70 bg-elevated/20 p-2.5">
+                        <div class="text-xs font-semibold text-highlighted">
+                          {{ t('worldstate.descendia.floorReward', { n: challenge.index }) }}
+                        </div>
+                        <div
+                          v-for="reward in descendiaFloorRewards(challenge.index)"
+                          :key="`${reward.path}-${reward.tier}`"
+                          class="space-y-1"
+                        >
+                          <div class="flex flex-wrap items-center gap-1.5">
+                            <UBadge
+                              :color="reward.path === 'steelPath' ? 'warning' : 'primary'"
+                              variant="soft"
+                              size="sm"
+                            >
+                              {{
+                                reward.path === 'steelPath'
+                                  ? t('worldstate.descendia.steelPath')
+                                  : t('worldstate.descendia.normalPath')
+                              }}
+                            </UBadge>
+                            <span class="text-xs font-medium text-toned">{{ reward.tier }}</span>
+                          </div>
+                          <div class="flex flex-wrap gap-1">
+                            <span
+                              v-for="(item, itemIndex) in reward.items"
+                              :key="item"
+                              class="inline-flex items-center gap-1.5 rounded-full bg-elevated/70 py-0.5 pr-2.5 pl-1.5 text-xs text-toned"
+                            >
+                              <img
+                                v-if="reward.itemIcons?.[itemIndex]"
+                                :src="reward.itemIcons?.[itemIndex] || undefined"
+                                alt=""
+                                loading="lazy"
+                                class="size-5 shrink-0 object-contain"
+                              />
+                              <span>{{ item }}</span>
+                            </span>
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   </li>
                 </ol>
@@ -2978,57 +3438,38 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                 >
                   <div class="flex flex-wrap items-center gap-2">
                     <h4 class="text-sm font-semibold text-highlighted">
-                      {{ t('worldstate.descendia.rewardsTitle') }}
+                      {{ t('worldstate.descendia.rewardsTitle') }} · {{ descendiaPathLabel }}
                     </h4>
                     <span class="text-xs text-muted">{{ t('worldstate.descendia.rewardsNote') }}</span>
                   </div>
-                  <div class="mt-3 grid gap-3 lg:grid-cols-2">
+                  <div class="mt-3 space-y-2">
                     <div
-                      v-for="path in [
-                        {
-                          key: 'normal',
-                          label: t('worldstate.descendia.normalPath'),
-                          groups: data.descendia.rewards.normal,
-                        },
-                        {
-                          key: 'steelPath',
-                          label: t('worldstate.descendia.steelPath'),
-                          groups: data.descendia.rewards.steelPath,
-                        },
-                      ]"
-                      :key="path.key"
-                      class="rounded-xl border border-default p-3"
+                      v-for="group in selectedDescendiaRewards"
+                      :key="`${group.infernums}-${group.tier}`"
+                      class="rounded-lg border border-default/70 bg-elevated/20 p-2.5 text-xs"
+                      data-testid="descendia-rewards-group"
                     >
-                      <h5 class="text-sm font-semibold text-highlighted">{{ path.label }}</h5>
-                      <div class="mt-2 space-y-2">
-                        <div
-                          v-for="group in path.groups"
-                          :key="`${group.infernums}-${group.tier}`"
-                          class="rounded-lg border border-default/70 bg-elevated/20 p-2.5 text-xs"
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <UBadge color="primary" variant="soft" size="sm">
+                          {{ t('worldstate.descendia.infernums', { list: group.infernums }) }}
+                        </UBadge>
+                        <span class="font-medium text-toned">{{ group.tier }}</span>
+                      </div>
+                      <div class="mt-1.5 flex flex-wrap gap-1">
+                        <span
+                          v-for="(item, itemIndex) in group.items"
+                          :key="item"
+                          class="inline-flex items-center gap-1.5 rounded-full bg-elevated/70 py-0.5 pr-2.5 pl-1.5 text-xs text-toned"
                         >
-                          <div class="flex flex-wrap items-center gap-1.5">
-                            <UBadge color="primary" variant="soft" size="sm">
-                              {{ t('worldstate.descendia.infernums', { list: group.infernums }) }}
-                            </UBadge>
-                            <span class="font-medium text-toned">{{ group.tier }}</span>
-                          </div>
-                          <div class="mt-1.5 flex flex-wrap gap-1">
-                            <span
-                              v-for="(item, itemIndex) in group.items"
-                              :key="item"
-                              class="inline-flex items-center gap-1.5 rounded-full bg-elevated/70 py-0.5 pr-2.5 pl-1.5 text-xs text-toned"
-                            >
-                              <img
-                                v-if="group.itemIcons?.[itemIndex]"
-                                :src="group.itemIcons?.[itemIndex] || undefined"
-                                alt=""
-                                loading="lazy"
-                                class="size-5 shrink-0 object-contain"
-                              />
-                              <span>{{ item }}</span>
-                            </span>
-                          </div>
-                        </div>
+                          <img
+                            v-if="group.itemIcons?.[itemIndex]"
+                            :src="group.itemIcons?.[itemIndex] || undefined"
+                            alt=""
+                            loading="lazy"
+                            class="size-5 shrink-0 object-contain"
+                          />
+                          <span>{{ item }}</span>
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -3830,30 +4271,67 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                           <div class="font-medium text-highlighted">{{ invasion.description }}</div>
                           <div class="text-sm text-toned">{{ invasion.node }}</div>
                         </div>
-                        <UBadge color="neutral" variant="soft" size="sm">
-                          {{
-                            t('worldstate.invasions.progress', {
-                              value: Math.round(invasion.completion),
-                            })
-                          }}
-                        </UBadge>
+                        <span
+                          class="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium"
+                          :style="invasionLeaderStyle(invasion)"
+                          :data-testid="`invasion-leader-${invasion.id}`"
+                        >
+                          <span
+                            aria-hidden="true"
+                            class="size-2 rounded-full"
+                            :style="{ backgroundColor: invasionLeaderColor(invasion) }"
+                          />
+                          {{ invasionLeaderLabel(invasion) }}
+                        </span>
                       </div>
-                      <div class="mt-2">
-                        <div class="h-2 overflow-hidden rounded-full bg-elevated">
+                      <div class="mt-2" :data-testid="`invasion-bar-${invasion.id}`">
+                        <div
+                          class="flex h-2.5 overflow-hidden rounded-full bg-elevated"
+                          role="img"
+                          :aria-label="invasionLeaderLabel(invasion)"
+                        >
                           <div
-                            class="h-full rounded-full bg-primary"
-                            :style="{ width: invasionProgress(invasion.completion) }"
+                            class="h-full transition-[width]"
+                            :style="{
+                              width: invasionProgress(invasion.completion),
+                              backgroundColor: invasionColor(
+                                invasion.attacker.faction,
+                                invasion.attacker.factionKey,
+                              ),
+                            }"
+                          />
+                          <div
+                            class="h-full flex-1 transition-all"
+                            :style="{
+                              backgroundColor: invasionColor(
+                                invasion.defender.faction,
+                                invasion.defender.factionKey,
+                              ),
+                            }"
                           />
                         </div>
                       </div>
                       <div class="mt-2 grid gap-2 text-xs sm:grid-cols-2">
                         <div>
-                          <div class="flex items-center gap-1.5 text-muted">
+                          <div class="flex flex-wrap items-center gap-1.5 text-muted">
+                            <span
+                              aria-hidden="true"
+                              class="size-2 rounded-full"
+                              :style="{
+                                backgroundColor: invasionColor(
+                                  invasion.attacker.faction,
+                                  invasion.attacker.factionKey,
+                                ),
+                              }"
+                            />
                             <span>{{ t('worldstate.invasions.attacker') }}{{ colon }}</span>
                             <WorldStateFactionBadge
                               :icon="factionIcon(invasion.attacker.faction)"
                               :label="factionBadgeLabel(invasion.attacker.faction)"
                             />
+                            <span class="font-semibold text-toned">
+                              {{ invasionAttackerPercent(invasion) }}%
+                            </span>
                           </div>
                           <div class="mt-1 flex flex-wrap gap-1.5 text-highlighted">
                             <span
@@ -3872,12 +4350,25 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                           </div>
                         </div>
                         <div>
-                          <div class="flex items-center gap-1.5 text-muted">
+                          <div class="flex flex-wrap items-center gap-1.5 text-muted">
+                            <span
+                              aria-hidden="true"
+                              class="size-2 rounded-full"
+                              :style="{
+                                backgroundColor: invasionColor(
+                                  invasion.defender.faction,
+                                  invasion.defender.factionKey,
+                                ),
+                              }"
+                            />
                             <span>{{ t('worldstate.invasions.defender') }}{{ colon }}</span>
                             <WorldStateFactionBadge
                               :icon="factionIcon(invasion.defender.faction)"
                               :label="factionBadgeLabel(invasion.defender.faction)"
                             />
+                            <span class="font-semibold text-toned">
+                              {{ invasionDefenderPercent(invasion) }}%
+                            </span>
                           </div>
                           <div class="mt-1 flex flex-wrap gap-1.5 text-highlighted">
                             <span
@@ -3963,6 +4454,300 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                 </article>
               </div>
               <p v-else class="text-sm text-muted">{{ t('worldstate.events.empty') }}</p>
+            </UCard>
+
+            <UCard v-else-if="activeView === 'calendar'" data-testid="calendar-view">
+              <template #header>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h3 class="font-semibold text-highlighted">
+                      {{
+                        calendarSeason
+                          ? t('worldstate.calendar.seasonTitle', { season: calendarSeason.season })
+                          : t('worldstate.sections.calendar')
+                      }}
+                    </h3>
+                    <UBadge
+                      v-if="calendarSeason?.yearIteration"
+                      color="primary"
+                      variant="soft"
+                      size="sm"
+                    >
+                      {{ t('worldstate.calendar.iteration', { value: calendarSeason.yearIteration }) }}
+                    </UBadge>
+                    <UBadge v-if="calendarSeason?.active" color="success" variant="soft" size="sm">
+                      {{ t('worldstate.calendar.activeSeason') }}
+                    </UBadge>
+                  </div>
+                  <UBadge v-if="calendarSeason" color="neutral" variant="soft" size="sm">
+                    {{ remainingLabel(calendarSeason.expiry) }}
+                  </UBadge>
+                </div>
+              </template>
+              <div v-if="calendarSeason" class="space-y-4">
+                <div class="flex flex-wrap items-center gap-2">
+                  <div
+                    class="flex flex-wrap items-center gap-1 rounded-full border border-default bg-elevated/30 p-1"
+                    role="tablist"
+                  >
+                    <button
+                      v-for="month in calendarMonths"
+                      :key="month.month"
+                      type="button"
+                      role="tab"
+                      class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors"
+                      :class="
+                        selectedCalendarMonth === month.month
+                          ? 'bg-primary text-inverted shadow-sm'
+                          : 'text-toned hover:bg-elevated hover:text-highlighted'
+                      "
+                      :aria-selected="selectedCalendarMonth === month.month ? 'true' : 'false'"
+                      :data-testid="`calendar-month-tab-${month.month}`"
+                      @click="selectCalendarMonth(month.month)"
+                    >
+                      <span>{{ month.label }}</span>
+                      <span
+                        v-if="calendarToday?.month === month.month"
+                        class="rounded-full px-1.5 py-0.5 text-[10px] leading-none font-semibold"
+                        :class="
+                          selectedCalendarMonth === month.month
+                            ? 'bg-default text-primary'
+                            : 'bg-primary/10 text-primary'
+                        "
+                      >
+                        {{ t('worldstate.calendar.currentMonth') }}
+                      </span>
+                    </button>
+                  </div>
+                  <span class="ml-auto text-xs text-muted">
+                    {{ t('worldstate.calendar.seasonResets') }}{{ colon }} {{ formatDateTime(calendarSeason.expiry) }}
+                  </span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                  <span class="text-muted">{{ t('worldstate.calendar.legendTitle') }}{{ colon }}</span>
+                  <span
+                    v-for="type in CALENDAR_EVENT_TYPES"
+                    :key="type"
+                    :class="[
+                      CALENDAR_EVENT_CLASSES[type],
+                      'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-medium',
+                    ]"
+                  >
+                    <UIcon :name="calendarTypeIcon(type)" class="size-3.5" />
+                    {{ t(`worldstate.calendar.types.${type}`) }}
+                  </span>
+                </div>
+                <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
+                  <section
+                    v-if="selectedCalendarMonthView"
+                    class="rounded-xl border border-default p-3"
+                    :data-testid="`calendar-month-${selectedCalendarMonthView.month}`"
+                  >
+                    <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                      <h4 class="text-sm font-semibold text-highlighted">
+                        {{ selectedCalendarMonthView.label }}
+                      </h4>
+                      <span
+                        v-if="calendarToday?.month === selectedCalendarMonthView.month"
+                        class="text-xs font-medium text-primary"
+                      >
+                        {{ t('worldstate.calendar.currentMonth') }}{{ colon }} {{ selectedCalendarDateLabel }}
+                      </span>
+                    </div>
+                    <div class="grid grid-cols-7 gap-1">
+                      <div
+                        v-for="weekday in calendarWeekdayLabels"
+                        :key="weekday"
+                        class="px-1 pb-1 text-center text-[11px] font-medium text-muted"
+                      >
+                        {{ weekday }}
+                      </div>
+                    </div>
+                    <div
+                      v-for="(week, weekIndex) in selectedCalendarMonthView.weeks"
+                      :key="weekIndex"
+                      class="mt-1 grid grid-cols-7 gap-1"
+                    >
+                      <template v-for="cell in week" :key="cell.key">
+                        <div
+                          v-if="cell.dayNumber === null"
+                          class="min-h-[72px] rounded-lg border border-dashed border-default/40"
+                          aria-hidden="true"
+                        />
+                        <button
+                          v-else
+                          type="button"
+                          class="flex min-h-[72px] flex-col items-stretch rounded-lg border p-1.5 text-left transition-colors"
+                          :class="[
+                            cell.date === selectedCalendarDate
+                              ? 'border-primary bg-primary/10 ring-1 ring-primary/50'
+                              : cell.events.length
+                                ? 'border-default bg-elevated/20 hover:border-primary/40'
+                                : 'border-default/50 hover:border-default',
+                          ]"
+                          :aria-pressed="cell.date === selectedCalendarDate ? 'true' : 'false'"
+                          :data-testid="`calendar-day-${cell.date}`"
+                          @click="selectCalendarDay(cell.date || '')"
+                        >
+                          <span class="flex items-center justify-between gap-1">
+                            <span
+                              class="inline-flex size-5 items-center justify-center rounded-full text-xs font-semibold"
+                              :class="
+                                isCalendarToday(cell.date)
+                                  ? 'bg-primary text-inverted'
+                                  : cell.events.length
+                                    ? 'text-highlighted'
+                                    : 'text-muted'
+                              "
+                            >
+                              {{ cell.dayNumber }}
+                            </span>
+                            <span
+                              v-if="isCalendarToday(cell.date)"
+                              class="text-[10px] font-medium text-primary"
+                            >
+                              {{ t('worldstate.calendar.today') }}
+                            </span>
+                          </span>
+                          <span v-if="cell.events.length" class="mt-1 flex flex-wrap items-center gap-1">
+                            <span
+                              v-for="event in calendarCellEvents(cell.events)"
+                              :key="`${cell.key}-${calendarCellKey(event)}`"
+                              :title="calendarEventTooltip(event)"
+                              :class="[
+                                calendarEventClass(event),
+                                'relative flex size-6 items-center justify-center rounded-md border',
+                              ]"
+                              :data-testid="`calendar-day-event-${cell.date}-${calendarCellKey(event)}`"
+                            >
+                              <img
+                                v-if="event.type === 'plot' && event.iconUrl"
+                                :src="event.iconUrl"
+                                alt=""
+                                loading="lazy"
+                                class="size-full rounded-[5px] object-cover"
+                              />
+                              <UIcon v-else :name="calendarTypeIcon(event.type)" class="size-3.5" />
+                              <span
+                                v-if="calendarIsBirthday(event)"
+                                class="absolute -right-1 -bottom-1 flex size-3.5 items-center justify-center rounded-full bg-sky-600 text-white"
+                              >
+                                <UIcon name="i-tabler-cake" class="size-2.5" />
+                              </span>
+                            </span>
+                          </span>
+                        </button>
+                      </template>
+                    </div>
+                  </section>
+                  <aside
+                    class="rounded-xl border border-default bg-elevated/20 p-3 lg:sticky lg:top-6"
+                    data-testid="calendar-detail"
+                    :data-selected-date="selectedCalendarDate || undefined"
+                  >
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <h4 class="text-sm font-semibold text-highlighted">
+                        {{ selectedCalendarDateLabel }}
+                      </h4>
+                      <UBadge
+                        v-if="selectedCalendarIsToday"
+                        color="primary"
+                        variant="soft"
+                        size="sm"
+                      >
+                        {{ t('worldstate.calendar.today') }}
+                      </UBadge>
+                    </div>
+                    <div v-if="selectedCalendarGroups.length" class="mt-3 space-y-3">
+                      <section
+                        v-for="group in selectedCalendarGroups"
+                        :key="group.type"
+                        class="space-y-2"
+                        :data-testid="`calendar-detail-group-${group.type}`"
+                      >
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          <UBadge
+                            :color="calendarTypeBadgeColor(group.type)"
+                            variant="soft"
+                            size="sm"
+                          >
+                            {{ group.label }}
+                          </UBadge>
+                          <span
+                            v-if="group.choice"
+                            class="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary"
+                            :data-testid="`calendar-detail-choice-${group.type}`"
+                          >
+                            {{ group.choice }}
+                          </span>
+                        </div>
+                        <article
+                          v-for="(event, eventIndex) in group.events"
+                          :key="`detail-${group.type}-${eventIndex}`"
+                          class="rounded-lg border border-default bg-default p-2.5"
+                          :data-testid="`calendar-detail-event-${event.type}`"
+                        >
+                          <div class="flex items-start gap-2.5">
+                            <div
+                              :class="[
+                                calendarEventClass(event),
+                                'relative flex size-9 shrink-0 items-center justify-center rounded-lg border',
+                              ]"
+                            >
+                              <img
+                                v-if="calendarDetailImage(event)"
+                                :src="calendarDetailImage(event) || undefined"
+                                alt=""
+                                loading="lazy"
+                                :class="
+                                  event.type === 'reward'
+                                    ? 'size-6 object-contain'
+                                    : 'size-full rounded-[7px] object-cover'
+                                "
+                              />
+                              <UIcon v-else :name="calendarTypeIcon(event.type)" class="size-4" />
+                              <span
+                                v-if="calendarDetailShowsWrenchBadge(event)"
+                                class="absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full bg-violet-600 text-white"
+                              >
+                                <UIcon name="i-tabler-tool" class="size-2.5" />
+                              </span>
+                              <span
+                                v-else-if="calendarIsBirthday(event)"
+                                class="absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full bg-sky-600 text-white"
+                              >
+                                <UIcon name="i-tabler-cake" class="size-2.5" />
+                              </span>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                              <div
+                                v-if="event.type === 'upgrade' && event.member"
+                                class="text-xs text-muted"
+                                :data-testid="`calendar-detail-member-${event.memberKey || 'unknown'}`"
+                              >
+                                <span>{{ t('worldstate.calendar.memberLabel') }}{{ colon }}</span><span class="font-medium text-toned">{{ event.member }}</span>
+                              </div>
+                              <div class="mt-1 text-sm font-medium text-highlighted">
+                                {{ event.title }}
+                              </div>
+                              <p
+                                v-if="event.description"
+                                class="mt-1 whitespace-pre-line text-xs leading-5 text-toned"
+                              >
+                                {{ event.description }}
+                              </p>
+                            </div>
+                          </div>
+                        </article>
+                      </section>
+                    </div>
+                    <p v-else class="mt-3 text-xs text-muted">
+                      {{ t('worldstate.calendar.noEvents') }}
+                    </p>
+                  </aside>
+                </div>
+              </div>
+              <p v-else class="text-sm text-muted">{{ t('worldstate.calendar.empty') }}</p>
             </UCard>
 
           </template>

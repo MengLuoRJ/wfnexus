@@ -10,6 +10,7 @@ import { MotionPlugin } from '@vueuse/motion'
 import App from './App.vue'
 import { i18n } from './i18n'
 import { queryClient } from './lib/query'
+import { setupSentry } from './plugins/sentry'
 import router from './router'
 
 const app = createApp(App)
@@ -21,5 +22,6 @@ app.use(MotionPlugin)
 app.use(i18n)
 app.use(VueQueryPlugin, { queryClient })
 app.use(router)
+setupSentry(app)
 
 app.mount('#app')

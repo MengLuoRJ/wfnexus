@@ -231,6 +231,7 @@ function makeWorldState(overrides: Partial<WorldStateDto> = {}): WorldStateDto {
       },
     ],
     sentientOutpost: null,
+    calendar: null,
     ...overrides,
   }
 }

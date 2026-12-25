@@ -17,6 +17,7 @@ import {
   type CatalogEntityKind,
 } from '@/api/database'
 import { getHttpStatus } from '@/api/http'
+import { marketLinkForCodex } from '@/lib/market'
 import { toWorldStateLang } from '@/api/worldstate'
 import CatalogImage from '@/components/CatalogImage.vue'
 import DamageTypeIcon from '@/components/DamageTypeIcon.vue'
@@ -91,6 +92,7 @@ const detail = computed(() => {
       nameEn: itemDetail.value.nameEn,
       imageUrl: itemDetail.value.imageUrl,
       tradable: itemDetail.value.tradable,
+      marketSlug: itemDetail.value.marketSlug,
       description: itemDetail.value.description,
       typeName: itemDetail.value.typeName,
       categoryName: itemDetail.value.categoryName,
@@ -108,6 +110,7 @@ const detail = computed(() => {
       nameEn: resourceDetail.value.nameEn,
       imageUrl: resourceDetail.value.imageUrl,
       tradable: resourceDetail.value.tradable,
+      marketSlug: resourceDetail.value.marketSlug,
       description: resourceDetail.value.description,
       typeName: resourceDetail.value.typeName,
       categoryName: resourceDetail.value.typeName,
@@ -310,17 +313,24 @@ function formatBuildTime(totalSeconds: number): string {
                 <UBadge v-if="detail.isPrime" color="warning" variant="soft" size="sm">
                   {{ t('database.entity.prime') }}
                 </UBadge>
+                <RouterLink
+                  v-if="detail.tradable"
+                  :to="marketLinkForCodex(detail.marketSlug, detail.nameEn || detail.name)"
+                  class="inline-flex items-center gap-1 rounded-md bg-success/10 px-2 py-0.5 text-xs font-medium text-success transition-colors hover:bg-success/20"
+                  :title="t('market.viewMarketOrders')"
+                  data-testid="codex-entity-tradable"
+                >
+                  {{ t('database.entity.tradable') }}
+                  <UIcon name="i-tabler-building-store" class="size-3.5" />
+                </RouterLink>
                 <UBadge
-                  :color="detail.tradable ? 'success' : 'neutral'"
+                  v-else
+                  color="neutral"
                   variant="soft"
                   size="sm"
                   data-testid="codex-entity-tradable"
                 >
-                  {{
-                    detail.tradable
-                      ? t('database.entity.tradable')
-                      : t('database.entity.untradable')
-                  }}
+                  {{ t('database.entity.untradable') }}
                 </UBadge>
               </div>
               <p class="mt-1 text-sm text-muted" data-testid="codex-entity-name-en">

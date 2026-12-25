@@ -1,37 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { FACTION_COLORS } from '@/lib/worldstate'
 
 const props = defineProps<{
   icon: string
   label: string
 }>()
 
-const COLORS: Record<string, string> = {
-  grineer: '#d9534f',
-  corpus: '#4a90e2',
-  infested: '#5fb85f',
-  narmer: '#e0a53a',
-  corrupted: '#c9a227',
-  orokin: '#d4af37',
-  murmur: '#9b7ede',
-  scaldra: '#e2703a',
-  techrot: '#7ac74f',
-  forax: '#d96c4f',
-  sentient: '#b48cf2',
-  crossfire: '#8892a0',
-  unknown: '#94a3b8',
-  arbiters: '#5b9bd5',
-  suda: '#d9c66e',
-  loka: '#8fd49a',
-  perrin: '#6fc3ee',
-  veil: '#e56b6b',
-  meridian: '#e8a06a',
-  neutral: '#94a3b8',
-}
-
 const color = computed(() => {
   const match = /\/(?:factions|syndicates)\/([a-z0-9-]+)\.(?:webp|png|svg)/i.exec(props.icon)
-  return match ? (COLORS[match[1]!.toLowerCase()] ?? 'currentColor') : 'currentColor'
+  return match ? (FACTION_COLORS[match[1]!.toLowerCase()] ?? 'currentColor') : 'currentColor'
 })
 
 const iconStyle = computed(() => ({

@@ -292,6 +292,18 @@ const router = createRouter({
       redirect: { name: 'admin-center' },
     },
     {
+      path: '/privacy',
+      name: 'privacy',
+      component: () => import('@/views/LegalDocumentView.vue'),
+      props: { slug: 'privacy' },
+    },
+    {
+      path: '/terms',
+      name: 'terms',
+      component: () => import('@/views/LegalDocumentView.vue'),
+      props: { slug: 'terms' },
+    },
+    {
       path: '/settings',
       redirect: { name: 'account' },
     },

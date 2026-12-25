@@ -12,6 +12,7 @@ import EntityDrops from '@/components/EntityDrops.vue'
 import EntityWikiCard from '@/components/EntityWikiCard.vue'
 import ModCard from '@/components/ModCard.vue'
 import { dropRarityColor } from '@/lib/database'
+import { marketLinkForCodex } from '@/lib/market'
 import { usePreferencesStore } from '@/stores/preferences'
 
 const { t, locale } = useI18n()
@@ -105,12 +106,18 @@ useHead({
               <UBadge v-if="detail.isAugment" color="info" variant="soft" size="sm">
                 {{ t('database.entity.augment') }}
               </UBadge>
-              <UBadge
-                :color="detail.tradable ? 'success' : 'neutral'"
-                variant="soft"
-                size="sm"
+              <RouterLink
+                v-if="detail.tradable"
+                :to="marketLinkForCodex(detail.marketSlug, detail.nameEn || detail.name)"
+                class="inline-flex items-center gap-1 rounded-md bg-success/10 px-2 py-0.5 text-xs font-medium text-success transition-colors hover:bg-success/20"
+                :title="t('market.viewMarketOrders')"
+                data-testid="codex-mod-tradable-link"
               >
-                {{ detail.tradable ? t('database.entity.tradable') : t('database.entity.untradable') }}
+                {{ t('database.entity.tradable') }}
+                <UIcon name="i-tabler-building-store" class="size-3.5" />
+              </RouterLink>
+              <UBadge v-else color="neutral" variant="soft" size="sm">
+                {{ t('database.entity.untradable') }}
               </UBadge>
             </div>
             <p class="text-sm text-muted" data-testid="codex-mod-name-en">

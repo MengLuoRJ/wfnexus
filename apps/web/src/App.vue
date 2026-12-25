@@ -24,8 +24,8 @@ useHead({
   },
   titleTemplate: (title) =>
     title
-      ? `${title} | ${t('common.brandName')}`
-      : `${t('common.appName')} | ${t('common.brandName')}`,
+      ? `${title} | ${t('common.titleSuffix')}`
+      : t('common.titleSuffix'),
 })
 </script>
 

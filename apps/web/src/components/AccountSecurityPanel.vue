@@ -6,6 +6,7 @@ import { useToast } from '@nuxt/ui/composables'
 import QRCode from 'qrcode'
 import { authClient, sessionQueryKey } from '@/api/auth'
 import { fetchMe } from '@/api/me'
+import { PASSWORD_ISSUE_ERROR_KEYS, validatePassword } from '@/lib/validation'
 import {
   fetchAccountSessions,
   fetchLoginHistory,
@@ -173,8 +174,9 @@ async function submitPasswordChange() {
     passwordError.value = t('settings.security.errors.codeInvalidFormat')
     return
   }
-  if (newPassword.value.length < 8) {
-    passwordError.value = t('settings.security.errors.passwordTooShort')
+  const passwordIssue = validatePassword(newPassword.value)
+  if (passwordIssue) {
+    passwordError.value = t(`settings.security.errors.${PASSWORD_ISSUE_ERROR_KEYS[passwordIssue]}`)
     return
   }
   if (newPassword.value !== confirmPassword.value) {
@@ -202,7 +204,7 @@ async function submitPasswordChange() {
     } else if (errorCode === 'INVALID_CODE') {
       passwordError.value = t('settings.security.errors.codeInvalid')
     } else if (errorCode === 'INVALID_PASSWORD') {
-      passwordError.value = t('settings.security.errors.passwordTooShort')
+      passwordError.value = t('settings.security.errors.passwordPolicy')
     } else {
       passwordError.value = t('settings.security.errors.failed')
     }

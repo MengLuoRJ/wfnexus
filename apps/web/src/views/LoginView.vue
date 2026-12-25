@@ -12,6 +12,7 @@ import {
 import { useResendVerification } from '@/composables/useResendVerification'
 import { resolveAuthErrorMessage } from '@/lib/authErrorMessage'
 import {
+  PASSWORD_ISSUE_ERROR_KEYS,
   isValidEmail,
   validatePassword,
   validatePasswordConfirmation,
@@ -130,10 +131,8 @@ function validateRegister(): boolean {
   const emailOk = validateEmail()
   fieldErrors.password = undefined
   const passwordIssue = validatePassword(form.password)
-  if (passwordIssue === 'required') {
-    fieldErrors.password = t('auth.errors.passwordRequired')
-  } else if (passwordIssue === 'too_short') {
-    fieldErrors.password = t('auth.errors.passwordTooShort')
+  if (passwordIssue) {
+    fieldErrors.password = t(`auth.errors.${PASSWORD_ISSUE_ERROR_KEYS[passwordIssue]}`)
   }
 
   fieldErrors.confirmPassword = undefined

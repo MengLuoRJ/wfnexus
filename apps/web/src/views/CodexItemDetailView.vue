@@ -566,12 +566,12 @@ function formatBuildTime(totalSeconds: number): string {
         </div>
       </UCard>
 
-      <EntityWikiCard v-if="itemDetail" entity-kind="item" :entity-id="itemDetail.id" />
-      <EntityWikiCard v-else-if="resourceDetail" entity-kind="resource" :entity-id="resourceDetail.id" />
-
       <UCard>
         <EntityDrops :drops="detail.drops" :source-note="sourceNote" />
       </UCard>
+
+      <EntityWikiCard v-if="itemDetail" entity-kind="item" :entity-id="itemDetail.id" />
+      <EntityWikiCard v-else-if="resourceDetail" entity-kind="resource" :entity-id="resourceDetail.id" />
 
       <EntityCommunityPanel
         v-if="itemDetail"

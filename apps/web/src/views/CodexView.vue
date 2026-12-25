@@ -341,7 +341,7 @@ function progressLabel(progress: CodexProgress, scansRequired: number | null): s
       </div>
     </UCard>
 
-    <div v-if="selectedId" ref="detailPanel" class="scroll-mt-20" data-testid="codex-detail">
+    <div v-if="selectedId" ref="detailPanel" class="scroll-mt-20 space-y-5" data-testid="codex-detail">
       <UCard>
         <template #header>
           <div class="flex flex-wrap items-start justify-between gap-3">
@@ -538,20 +538,22 @@ function progressLabel(progress: CodexProgress, scansRequired: number | null): s
             </ul>
           </section>
 
-          <EntityWikiCard
-            :entity-kind="detail.category === 'quests' ? 'quest' : 'codex'"
-            :entity-id="detail.id"
-          />
-
           <CodexDrops :drops="detail.drops" />
-
-          <EntityCommunityPanel
-            target-kind="codex"
-            :target-id="detail.id"
-            :target-name="detail.name"
-          />
         </div>
       </UCard>
+
+      <template v-if="detail">
+        <EntityWikiCard
+          :entity-kind="detail.category === 'quests' ? 'quest' : 'codex'"
+          :entity-id="detail.id"
+        />
+
+        <EntityCommunityPanel
+          target-kind="codex"
+          :target-id="detail.id"
+          :target-name="detail.name"
+        />
+      </template>
     </div>
 
     <template v-if="!selectedId">

@@ -248,7 +248,7 @@ async function copyText(text: string, successMessage: string) {
 
     <CodexSectionTabs active="glyphs" />
 
-    <div v-if="selectedId" ref="detailPanel" class="scroll-mt-20" data-testid="glyph-detail">
+    <div v-if="selectedId" ref="detailPanel" class="scroll-mt-20 space-y-5" data-testid="glyph-detail">
       <UCard>
         <template #header>
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -315,8 +315,6 @@ async function copyText(text: string, successMessage: string) {
               </p>
             </div>
           </div>
-
-          <EntityWikiCard entity-kind="glyph" :entity-id="detail.id" />
 
           <div class="border-t border-default/60 pt-4" data-testid="glyph-acquisition">
             <h3 class="text-sm font-semibold text-highlighted">
@@ -431,6 +429,7 @@ async function copyText(text: string, successMessage: string) {
           </div>
         </div>
       </UCard>
+      <EntityWikiCard v-if="detail" entity-kind="glyph" :entity-id="detail.id" />
     </div>
 
     <UCard>

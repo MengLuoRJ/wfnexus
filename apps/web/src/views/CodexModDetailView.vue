@@ -204,11 +204,11 @@ useHead({
         </div>
       </UCard>
 
-      <EntityWikiCard entity-kind="mod" :entity-id="detail.id" />
-
       <UCard>
         <EntityDrops :drops="detail.drops" />
       </UCard>
+
+      <EntityWikiCard entity-kind="mod" :entity-id="detail.id" />
 
       <EntityCommunityPanel
         target-kind="mod"

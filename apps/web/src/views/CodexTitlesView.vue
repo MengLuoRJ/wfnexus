@@ -18,7 +18,6 @@ import CodexPillFilter from '@/components/CodexPillFilter.vue'
 import CodexSectionTabs from '@/components/CodexSectionTabs.vue'
 import DatabasePagination from '@/components/DatabasePagination.vue'
 import LibraryOwnedToggle from '@/components/LibraryOwnedToggle.vue'
-import EntityWikiCard from '@/components/EntityWikiCard.vue'
 import { useLibraryCollection } from '@/composables/useLibraryCollection'
 import { normalizeOptionalQuery, parsePageQuery } from '@/lib/database'
 import { splitTitleTemplate } from '@/lib/library'
@@ -364,8 +363,6 @@ function formatPrice(item: LibraryTitlePrice): string {
               </ul>
             </section>
           </div>
-
-          <EntityWikiCard entity-kind="title" :entity-id="detail.id" />
 
           <div class="flex flex-wrap items-center gap-3 border-t border-default/60 pt-4 text-sm">
             <span class="text-xs text-muted">{{ t('library.titles.sourceLabel') }}</span>

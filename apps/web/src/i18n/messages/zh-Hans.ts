@@ -2822,18 +2822,9 @@ export default {
       relist: '重新上架',
       noOrders: '暂无订单',
       txLine: '{quantity} 件 × {price} 白金 · {date}',
-      counterparty: '对方：{name}',
       noTransactions: '暂无交易记录',
       creditLine: '{date}',
       noCredits: '暂未收到信誉评价',
-      completeTitle: '标记订单已完成',
-      completeDescription: '填写本次完成的数量；部分完成时订单会保留剩余数量。',
-      completeQuantity: '完成数量',
-      completePartialHint: '默认为全部剩余数量；批量物品需按每笔数量整数倍完成。',
-      counterpartyLabel: '对方游戏内名称（选填）',
-      counterpartyPlaceholder: '填写买家/卖家的游戏内名称',
-      confirmComplete: '确认完成',
-      completeInvalid: '请输入正整数数量'
     },
     toast: {
       copied: '已复制到剪贴板',

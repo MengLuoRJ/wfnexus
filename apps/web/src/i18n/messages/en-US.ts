@@ -2892,18 +2892,9 @@ export default {
       relist: 'Relist',
       noOrders: 'No orders yet',
       txLine: '{quantity} × {price}p · {date}',
-      counterparty: 'Counterparty: {name}',
       noTransactions: 'No trades yet',
       creditLine: '{date}',
       noCredits: 'No credit received yet',
-      completeTitle: 'Mark order completed',
-      completeDescription: 'Enter the quantity completed; the remaining quantity stays active.',
-      completeQuantity: 'Completed quantity',
-      completePartialHint: 'Defaults to the remaining quantity; bulk items must be completed in per-trade multiples.',
-      counterpartyLabel: 'Counterparty in-game name (optional)',
-      counterpartyPlaceholder: 'Buyer or seller in-game name',
-      confirmComplete: 'Confirm',
-      completeInvalid: 'Enter a positive integer quantity'
     },
     toast: {
       copied: 'Copied to clipboard',

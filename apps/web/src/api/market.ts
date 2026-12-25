@@ -1,5 +1,5 @@
 import { http } from './http'
-import type { CompleteOrderInput, MarketCreditDto, MarketHistoryResponseDto, MarketItemDto, MarketItemResponseDto, MarketMeSummaryDto, MarketOrderDto, MarketOrderInput, MarketOrderUpdateInput, MarketPlayerProfileDto, MarketPresenceStatus, MarketProfileDto, MarketRealm, MarketSource, MarketTransactionDto, MarketWmPlatform, PaginatedDto, WmOrdersResponseDto } from '@wfnexus/api-schema/market'
+import type { MarketCreditDto, MarketHistoryResponseDto, MarketItemDto, MarketItemResponseDto, MarketMeSummaryDto, MarketOrderDto, MarketOrderInput, MarketOrderUpdateInput, MarketPlayerProfileDto, MarketPresenceStatus, MarketProfileDto, MarketRealm, MarketSource, MarketTransactionDto, MarketWmPlatform, PaginatedDto, WmOrdersResponseDto } from '@wfnexus/api-schema/market'
 export type * from '@wfnexus/api-schema/market'
 
 export const marketKeys = {
@@ -181,11 +181,9 @@ export async function relistMarketOrder(orderId: string): Promise<MarketOrderDto
 
 export async function completeMarketOrder(
   orderId: string,
-  payload: CompleteOrderInput,
 ): Promise<{ order: MarketOrderDto; transaction: MarketTransactionDto }> {
   const { data } = await http.post<{ order: MarketOrderDto; transaction: MarketTransactionDto }>(
     `/api/v1/market/orders/${orderId}/complete`,
-    payload,
   )
   return data
 }

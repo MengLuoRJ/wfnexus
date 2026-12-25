@@ -151,46 +151,23 @@ function openEdit(order: MarketOrderDto) {
   editOpen.value = true
 }
 
-const completeOpen = ref(false)
-const completeTarget = ref<MarketOrderDto | null>(null)
-const completeQuantity = ref('')
-const completeCounterparty = ref('')
-const completing = ref(false)
-const completeError = ref('')
+const completingId = ref<string | null>(null)
+const closingId = ref<string | null>(null)
 
-function openComplete(order: MarketOrderDto) {
-  completeTarget.value = order
-  completeQuantity.value = String(order.quantity)
-  completeCounterparty.value = ''
-  completeError.value = ''
-  completeOpen.value = true
-}
-
-async function submitComplete() {
-  if (completing.value || !completeTarget.value) return
-  completeError.value = ''
-  const trimmed = completeQuantity.value.trim()
-  if (!/^[1-9]\d*$/.test(trimmed)) {
-    completeError.value = t('market.me.completeInvalid')
-    return
-  }
-  completing.value = true
+async function completeOrder(order: MarketOrderDto) {
+  if (completingId.value) return
+  completingId.value = order.id
   try {
-    await completeMarketOrder(completeTarget.value.id, {
-      quantity: Number(trimmed),
-      counterpartyGameName: completeCounterparty.value.trim() || null,
-    })
+    await completeMarketOrder(order.id)
     toast.add({ title: t('market.toast.orderCompleted'), color: 'success' })
-    completeOpen.value = false
     await queryClient.invalidateQueries({ queryKey: ['market'] })
   } catch (error) {
-    completeError.value = marketErrorMessage(error, (key) => t(key))
+    toast.add({ title: marketErrorMessage(error, (key) => t(key)), color: 'error' })
   } finally {
-    completing.value = false
+    completingId.value = null
   }
 }
 
-const closingId = ref<string | null>(null)
 const relistingId = ref<string | null>(null)
 
 async function closeOrder(order: MarketOrderDto) {
@@ -502,7 +479,12 @@ const totalPages = computed(() => Math.max(1, Math.ceil(currentTotal.value / 20)
                       <UButton size="xs" variant="outline" color="neutral" @click="openEdit(order)">
                         {{ t('market.edit') }}
                       </UButton>
-                      <UButton size="xs" @click="openComplete(order)">
+                      <UButton
+                        size="xs"
+                        :loading="completingId === order.id"
+                        :disabled="completingId !== null && completingId !== order.id"
+                        @click="completeOrder(order)"
+                      >
                         {{ t('market.me.markComplete') }}
                       </UButton>
                       <UButton
@@ -565,9 +547,6 @@ const totalPages = computed(() => Math.max(1, Math.ceil(currentTotal.value / 20)
                     </p>
                     <p class="mt-1 text-xs text-muted">
                       {{ t('market.me.txLine', { quantity: tx.quantity, price: tx.platinum, date: formatMarketDate(tx.createdAt, locale) }) }}
-                      <template v-if="tx.counterpartyGameName">
-                        · {{ t('market.me.counterparty', { name: tx.counterpartyGameName }) }}
-                      </template>
                     </p>
                   </div>
                 </div>
@@ -621,58 +600,5 @@ const totalPages = computed(() => Math.max(1, Math.ceil(currentTotal.value / 20)
       :order="editingOrder"
       @saved="onOrderSaved"
     />
-
-    <UModal
-      v-model:open="completeOpen"
-      :title="t('market.me.completeTitle')"
-      :description="t('market.me.completeDescription')"
-    >
-      <template #body>
-        <form v-if="completeTarget" class="space-y-4" @submit.prevent="submitComplete">
-          <div class="rounded-xl border border-default bg-elevated/30 p-3">
-            <p class="font-medium text-highlighted">
-              {{ locale.startsWith('zh') ? completeTarget.itemNameZh : completeTarget.itemNameEn }}
-            </p>
-            <p class="mt-1 text-xs text-muted">
-              {{ completeTarget.platinum }} {{ t('market.platinum') }} · x{{ completeTarget.quantity }}
-              <span v-if="completeTarget.perTrade"> · {{ t('market.perTradeShort', { count: completeTarget.perTrade }) }}</span>
-            </p>
-          </div>
-          <div>
-            <label for="market-complete-quantity" class="mb-1 block text-xs font-medium text-muted">
-              {{ t('market.me.completeQuantity') }}
-            </label>
-            <UInput
-              id="market-complete-quantity"
-              v-model="completeQuantity"
-              type="number"
-              min="1"
-              :max="completeTarget.quantity"
-              class="w-full"
-            />
-            <p class="mt-1 text-xs text-muted">{{ t('market.me.completePartialHint') }}</p>
-          </div>
-          <div>
-            <label for="market-complete-counterparty" class="mb-1 block text-xs font-medium text-muted">
-              {{ t('market.me.counterpartyLabel') }}
-            </label>
-            <UInput
-              id="market-complete-counterparty"
-              v-model="completeCounterparty"
-              maxlength="32"
-              class="w-full"
-              :placeholder="t('market.me.counterpartyPlaceholder')"
-            />
-          </div>
-          <UAlert v-if="completeError" color="error" variant="subtle" icon="i-tabler-alert-circle" :title="completeError" />
-          <div class="flex justify-end gap-2">
-            <UButton variant="outline" color="neutral" :disabled="completing" @click="completeOpen = false">
-              {{ t('market.cancel') }}
-            </UButton>
-            <UButton type="submit" :loading="completing">{{ t('market.me.confirmComplete') }}</UButton>
-          </div>
-        </form>
-      </template>
-    </UModal>
   </div>
 </template>

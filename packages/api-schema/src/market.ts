@@ -247,10 +247,6 @@ export interface MarketPlayerProfileDto {
   stats: {
     activeSell: number
     activeBuy: number
-    completedOrders: number
-    completedQuantity: number
-    soldVolume: number
-    boughtVolume: number
   }
   viewer: {
     isSelf: boolean
@@ -278,7 +274,6 @@ export interface MarketTransactionDto {
   amberStars: number | null
   cyanStars: number | null
   ownerGameName: string
-  counterpartyGameName: string | null
   createdAt: string
 }
 
@@ -318,5 +313,4 @@ export type MarketOrderUpdateInput = Omit<MarketOrderInput, 'realm' | 'type' | '
 
 export interface CompleteOrderInput {
   quantity?: number
-  counterpartyGameName?: string | null
 }

@@ -176,7 +176,7 @@ async function giveCredit() {
         </p>
       </UCard>
 
-      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <div class="grid max-w-md grid-cols-2 gap-3">
         <UCard>
           <p class="text-xs text-muted">{{ t('market.player.activeSell') }}</p>
           <p class="mt-1 text-xl font-semibold text-highlighted">{{ player.stats.activeSell }}</p>
@@ -184,18 +184,6 @@ async function giveCredit() {
         <UCard>
           <p class="text-xs text-muted">{{ t('market.player.activeBuy') }}</p>
           <p class="mt-1 text-xl font-semibold text-highlighted">{{ player.stats.activeBuy }}</p>
-        </UCard>
-        <UCard>
-          <p class="text-xs text-muted">{{ t('market.stats.completedOrders') }}</p>
-          <p class="mt-1 text-xl font-semibold text-highlighted">{{ player.stats.completedOrders }}</p>
-        </UCard>
-        <UCard>
-          <p class="text-xs text-muted">{{ t('market.stats.soldVolume') }}</p>
-          <p class="mt-1 text-xl font-semibold text-highlighted">{{ player.stats.soldVolume }}</p>
-        </UCard>
-        <UCard>
-          <p class="text-xs text-muted">{{ t('market.stats.boughtVolume') }}</p>
-          <p class="mt-1 text-xl font-semibold text-highlighted">{{ player.stats.boughtVolume }}</p>
         </UCard>
       </div>
     </template>

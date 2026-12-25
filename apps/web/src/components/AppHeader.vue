@@ -523,7 +523,6 @@ async function handleSignOut() {
                   <span>{{ t('settings.tabMarket') }}</span>
                 </RouterLink>
                 <RouterLink
-                  v-if="!isAdmin"
                   :to="{ name: 'account', query: { tab: 'spaces' } }"
                   role="menuitem"
                   class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-toned transition-colors hover:bg-elevated hover:text-highlighted focus-visible:bg-elevated focus-visible:outline-none"
@@ -554,7 +553,6 @@ async function handleSignOut() {
                   <span>{{ t('settings.tabMessages') }}</span>
                 </RouterLink>
                 <RouterLink
-                  v-if="!isAdmin"
                   :to="{ name: 'account', query: { tab: 'feedback' } }"
                   role="menuitem"
                   class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-toned transition-colors hover:bg-elevated hover:text-highlighted focus-visible:bg-elevated focus-visible:outline-none"

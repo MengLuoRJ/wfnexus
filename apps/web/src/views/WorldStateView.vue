@@ -751,11 +751,11 @@ const navGroups = computed<NavGroup[]>(() => [
     items: [
       { key: 'voidTrader', label: t('worldstate.nav.voidTrader') },
       { key: 'vaultTrader', label: t('worldstate.nav.vaultTrader') },
-      { key: 'darvo', label: t('worldstate.nav.darvo') },
-      { key: 'flashSales', label: t('worldstate.nav.flashSales') },
       { key: 'ergoGlast', label: t('worldstate.nav.ergoGlast') },
       { key: 'eleanor', label: t('worldstate.nav.eleanor') },
       { key: 'teshinShop', label: t('worldstate.nav.teshinShop') },
+      { key: 'darvo', label: t('worldstate.nav.darvo') },
+      { key: 'flashSales', label: t('worldstate.nav.flashSales') },
     ],
   },
   {

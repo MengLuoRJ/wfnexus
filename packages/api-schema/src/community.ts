@@ -7,11 +7,17 @@ export type CommunityRealm = 'global' | 'cn'
 
 export type CommunityLang = 'zh-CN' | 'en'
 
-export type SimulatorCategory = 'warframes' | 'primary' | 'secondary' | 'melee'
+export type SimulatorCategory = 'warframes' | 'primary' | 'secondary' | 'melee' | 'companions'
 
-export type CommunityBuildStatus = 'draft' | 'published' | 'hidden'
+export type CommunityFeedSort = 'hot' | 'new'
 
-export type CommunityGuideStatus = 'draft' | 'published' | 'hidden'
+export type CommunityBuildStatus = 'draft' | 'pending' | 'approved' | 'rejected' | 'hidden'
+
+export type CommunityReviewStatus = 'pending' | 'approved' | 'rejected' | 'hidden'
+
+export type CommunityGuideDeclaration = 'creator' | 'recommender'
+
+export type CommunityLikeTargetType = 'build' | 'guide' | 'review'
 
 export type CommunityCommentStatus = 'published' | 'hidden'
 
@@ -19,7 +25,7 @@ export type CommunityTargetKind = 'item' | 'mod' | 'resource' | 'codex'
 
 export type CommunityCommentTargetKind = 'build' | 'guide' | CommunityTargetKind
 
-export type CommunityReportTargetType = 'build' | 'guide' | 'comment'
+export type CommunityReportTargetType = 'build' | 'guide' | 'comment' | 'review'
 
 export type CommunityReportReason = 'spam' | 'abuse' | 'misleading' | 'other'
 
@@ -34,6 +40,17 @@ export interface CommunityLoadoutSlot {
 
 export interface CommunityLoadout {
   slots: CommunityLoadoutSlot[]
+}
+
+export interface CommunityLoadoutSlotInput {
+  slotKey: string
+  modId?: string | null
+  rank?: number
+  polarity?: string | null
+}
+
+export interface CommunityLoadoutInput {
+  slots: CommunityLoadoutSlotInput[]
 }
 
 export interface SimulatorModifierDto {
@@ -55,7 +72,7 @@ export interface SimulatorModDto {
   type: string
   typeName: string
   imageUrl: string | null
-  slotClass: 'normal' | 'aura' | 'stance'
+  slotClass: 'normal' | 'aura' | 'stance' | 'connector'
   effects: string[]
   modifiers: SimulatorModifierDto[][]
 }
@@ -74,7 +91,7 @@ export interface SimulatorArcaneDto {
 
 export interface SimulatorSlotDto {
   key: string
-  kind: 'normal' | 'aura' | 'exilus' | 'stance' | 'arcane'
+  kind: 'normal' | 'aura' | 'exilus' | 'stance' | 'arcane' | 'connector'
   index: number
   initialPolarity: string
 }
@@ -152,6 +169,13 @@ export interface CommunityAuthorDto {
   name: string
 }
 
+export interface CommunityTargetRefDto {
+  kind: CommunityTargetKind
+  id: string
+  name: string
+  nameEn: string
+}
+
 export interface CommunityBuildDto {
   id: string
   realm: CommunityRealm
@@ -165,6 +189,7 @@ export interface CommunityBuildDto {
   title: string
   description: string
   status: CommunityBuildStatus
+  reviewNote: string
   loadout: CommunityLoadout
   summary: CommunityBuildSummaryDto
   validation: {
@@ -173,9 +198,12 @@ export interface CommunityBuildDto {
   }
   author: CommunityAuthorDto
   isOwn: boolean
+  likeCount: number
+  likedByMe: boolean
   createdAt: string
   updatedAt: string
   publishedAt: string | null
+  reviewedAt: string | null
 }
 
 export interface CommunityBuildsListDto {
@@ -188,25 +216,25 @@ export interface CommunityBuildsListDto {
   items: CommunityBuildDto[]
 }
 
-export interface CommunityGuideTargetDto {
-  kind: CommunityTargetKind
-  id: string
-  name: string
-  nameEn: string
-}
-
 export interface CommunityGuideDto {
   id: string
   realm: CommunityRealm
-  target: CommunityGuideTargetDto
+  target: CommunityTargetRefDto
   title: string
-  body: string
-  status: CommunityGuideStatus
+  summary: string
+  authorName: string
+  url: string
+  declaration: CommunityGuideDeclaration
+  status: CommunityReviewStatus
+  reviewNote: string
   author: CommunityAuthorDto
   isOwn: boolean
+  likeCount: number
+  likedByMe: boolean
   createdAt: string
   updatedAt: string
   publishedAt: string | null
+  reviewedAt: string | null
 }
 
 export interface CommunityGuidesListDto {
@@ -217,6 +245,39 @@ export interface CommunityGuidesListDto {
   total: number
   totalPages: number
   items: CommunityGuideDto[]
+}
+
+export interface CommunityReviewDto {
+  id: string
+  realm: CommunityRealm
+  target: CommunityTargetRefDto
+  body: string
+  status: CommunityReviewStatus
+  reviewNote: string
+  author: CommunityAuthorDto
+  isOwn: boolean
+  likeCount: number
+  likedByMe: boolean
+  createdAt: string
+  updatedAt: string
+  publishedAt: string | null
+  reviewedAt: string | null
+}
+
+export interface CommunityReviewsListDto {
+  realm: CommunityRealm
+  lang: CommunityLang
+  page: number
+  pageSize: number
+  total: number
+  totalPages: number
+  items: CommunityReviewDto[]
+  myReview: CommunityReviewDto | null
+}
+
+export interface CommunityLikeStateDto {
+  liked: boolean
+  likeCount: number
 }
 
 export interface CommunityCommentDto {
@@ -292,15 +353,26 @@ export interface CommunityBuildCreateInput {
   targetId: string
   title: string
   description?: string
-  loadout: CommunityLoadout
+  loadout: CommunityLoadoutInput
   status?: 'draft' | 'published'
 }
 
 export interface CommunityBuildUpdateInput {
   title?: string
   description?: string
-  loadout?: CommunityLoadout
+  loadout?: CommunityLoadoutInput
   status?: 'draft' | 'published'
+}
+
+export interface CommunityReviewCreateInput {
+  realm?: CommunityRealm
+  targetKind: CommunityTargetKind
+  targetId: string
+  body: string
+}
+
+export interface CommunityReviewUpdateInput {
+  body: string
 }
 
 export interface CommunityGuideCreateInput {
@@ -308,14 +380,42 @@ export interface CommunityGuideCreateInput {
   targetKind: CommunityTargetKind
   targetId: string
   title: string
-  body: string
-  status?: 'draft' | 'published'
+  summary: string
+  authorName: string
+  url: string
+  declaration: CommunityGuideDeclaration
 }
 
 export interface CommunityGuideUpdateInput {
   title?: string
-  body?: string
-  status?: 'draft' | 'published'
+  summary?: string
+  authorName?: string
+  url?: string
+  declaration?: CommunityGuideDeclaration
+}
+
+export interface CommunityReviewActionInput {
+  action: 'approve' | 'reject'
+  note?: string
+}
+
+export interface CommunityLikeInput {
+  realm?: CommunityRealm
+  targetType: CommunityLikeTargetType
+  targetId: string
+  liked: boolean
+}
+
+export interface CommunityReportCreateInput {
+  realm?: CommunityRealm
+  targetType: CommunityReportTargetType
+  targetId: string
+  reason: CommunityReportReason
+  details?: string
+}
+
+export interface CommunityReportActionInput {
+  action: 'dismiss' | 'hide' | 'delete'
 }
 
 export interface CommunityErrorInfo {

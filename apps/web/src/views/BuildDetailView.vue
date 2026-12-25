@@ -21,7 +21,7 @@ import {
 import { toWorldStateLang } from '@/api/worldstate'
 import CatalogImage from '@/components/CatalogImage.vue'
 import CommunityBuildStatsPanel from '@/components/CommunityBuildStatsPanel.vue'
-import CommunityComments from '@/components/CommunityComments.vue'
+import CommunityLikeButton from '@/components/CommunityLikeButton.vue'
 import CommunityReportForm from '@/components/CommunityReportForm.vue'
 import {
   calculateLoadoutStats,
@@ -64,13 +64,13 @@ const id = computed(() => {
   return typeof value === 'string' ? value.trim() : ''
 })
 
-const { data: session, isPending: sessionPending } = useQuery(sessionQueryOptions)
+const { data: session } = useQuery(sessionQueryOptions)
 const user = computed(() => session.value?.user ?? null)
 
 const buildQuery = useQuery({
   queryKey: computed(() => communityKeys.build(realm.value, apiLang.value, id.value)),
   queryFn: () => fetchCommunityBuild(id.value, { realm: realm.value, lang: apiLang.value }),
-  enabled: computed(() => Boolean(user.value) && Boolean(id.value)),
+  enabled: computed(() => Boolean(id.value)),
   retry: 1,
 })
 const build = computed(() => buildQuery.data.value ?? null)
@@ -85,25 +85,19 @@ const configQuery = useQuery({
       lang: apiLang.value,
       itemId: build.value?.targetId ?? '',
     }),
-  enabled: computed(() => Boolean(user.value) && Boolean(build.value?.targetId)),
+  enabled: computed(() => Boolean(build.value?.targetId)),
   retry: 1,
 })
 const target = computed(() => configQuery.data.value?.target ?? null)
 
 const loadout = computed(() =>
-  target.value && build.value
-    ? normalizeLoadout(target.value, build.value.loadout)
-    : null,
+  target.value && build.value ? normalizeLoadout(target.value, build.value.loadout) : null,
 )
 const summary = computed(() =>
-  target.value && loadout.value
-    ? summarizeLoadout(target.value, loadout.value)
-    : null,
+  target.value && loadout.value ? summarizeLoadout(target.value, loadout.value) : null,
 )
 const stats = computed(() =>
-  target.value && loadout.value
-    ? calculateLoadoutStats(target.value, loadout.value)
-    : null,
+  target.value && loadout.value ? calculateLoadoutStats(target.value, loadout.value) : null,
 )
 
 function slotLabel(slot: SimulatorSlotDto): string {
@@ -157,24 +151,27 @@ const slotViews = computed<DetailSlot[]>(() => {
   })
 })
 
-const owner = computed(() =>
-  Boolean(user.value && build.value && user.value.id === build.value.author.id),
-)
+const owner = computed(() => Boolean(build.value?.isOwn && user.value))
 const locked = computed(() => build.value?.status === 'hidden')
 const showReport = computed(
-  () => Boolean(build.value && build.value.status === 'published' && !owner.value),
+  () => Boolean(user.value && build.value && build.value.status === 'approved' && !owner.value),
 )
 
+const copyLink = computed(() => {
+  if (!build.value || owner.value || build.value.status !== 'approved') return null
+  const targetPath = `/community/builds/new?source=${encodeURIComponent(build.value.id)}`
+  if (user.value) return { name: 'community-build-new', query: { source: build.value.id } }
+  return { name: 'login', query: { redirect: targetPath } }
+})
+
 const pageTitle = computed(() =>
-  build.value
-    ? `${build.value.title} · ${t('community.title')}`
-    : t('meta.communityTitle'),
+  build.value ? `${build.value.title} · ${t('community.title')}` : t('meta.communityTitle'),
 )
 useHead({ title: pageTitle })
 
 function statusClass(status: CommunityBuildStatus): string {
-  if (status === 'published') return 'bg-success/15 text-success'
-  if (status === 'draft') return 'bg-warning/15 text-warning'
+  if (status === 'approved') return 'bg-success/15 text-success'
+  if (status === 'pending' || status === 'draft') return 'bg-warning/15 text-warning'
   return 'bg-error/15 text-error'
 }
 
@@ -201,7 +198,7 @@ async function removeBuild() {
     await deleteCommunityBuild(build.value.id)
     toast.add({ title: t('community.editor.toast.buildDeleted'), color: 'success' })
     await queryClient.invalidateQueries({ queryKey: communityKeys.root })
-    await router.push({ name: 'community' })
+    await router.push({ name: 'community', query: { tab: 'builds' } })
   } catch (error) {
     actionError.value = communityErrorMessage(error, (key) => t(key))
   } finally {
@@ -222,7 +219,7 @@ const targetLink = computed(() =>
   <div class="space-y-6" data-testid="build-detail-page">
     <div>
       <RouterLink
-        :to="{ name: 'community' }"
+        :to="{ name: 'community', query: { tab: 'builds' } }"
         class="inline-flex items-center gap-1 text-sm text-muted transition hover:text-highlighted"
       >
         <UIcon name="i-tabler-arrow-left" class="size-4" />
@@ -230,47 +227,7 @@ const targetLink = computed(() =>
       </RouterLink>
     </div>
 
-    <div v-if="sessionPending" class="space-y-4" data-testid="build-detail-loading">
-      <div class="h-40 animate-pulse rounded-2xl bg-elevated/60" />
-      <div class="h-56 animate-pulse rounded-2xl bg-elevated/60" />
-    </div>
-
-    <div
-      v-else-if="!user"
-      class="flex flex-col gap-3 rounded-2xl border border-info/30 bg-info/5 p-5 sm:flex-row sm:items-center sm:justify-between"
-      data-testid="build-detail-guest"
-    >
-      <div class="flex items-start gap-3">
-        <span
-          class="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-info/15 text-info"
-        >
-          <UIcon name="i-tabler-lock" class="size-5" />
-        </span>
-        <div>
-          <p class="font-medium text-highlighted">{{ t('community.guestTitle') }}</p>
-          <p class="mt-0.5 text-sm text-muted">{{ t('community.guestDescription') }}</p>
-        </div>
-      </div>
-      <div class="flex shrink-0 flex-wrap gap-2">
-        <UButton
-          :to="{ name: 'login', query: { redirect: route.fullPath } }"
-          size="sm"
-          icon="i-tabler-login"
-        >
-          {{ t('community.login') }}
-        </UButton>
-        <UButton
-          :to="{ name: 'register', query: { redirect: route.fullPath } }"
-          size="sm"
-          variant="outline"
-          color="neutral"
-        >
-          {{ t('community.register') }}
-        </UButton>
-      </div>
-    </div>
-
-    <div v-else-if="buildQuery.isPending.value" class="space-y-4">
+    <div v-if="buildQuery.isPending.value" class="space-y-4" data-testid="build-detail-loading">
       <div class="h-40 animate-pulse rounded-2xl bg-elevated/60" />
       <div class="h-56 animate-pulse rounded-2xl bg-elevated/60" />
     </div>
@@ -283,7 +240,7 @@ const targetLink = computed(() =>
       <UIcon name="i-tabler-file-unknown" class="mx-auto size-8 text-muted" />
       <p class="mt-2 font-medium text-highlighted">{{ t('community.detail.notFoundTitle') }}</p>
       <p class="mt-1 text-sm text-muted">{{ t('community.detail.notFoundDescription') }}</p>
-      <UButton :to="{ name: 'community' }" class="mt-4" size="sm" variant="outline" color="neutral">
+      <UButton :to="{ name: 'community', query: { tab: 'builds' } }" class="mt-4" size="sm" variant="outline" color="neutral">
         {{ t('community.backToCommunity') }}
       </UButton>
     </div>
@@ -301,7 +258,7 @@ const targetLink = computed(() =>
         <UButton size="sm" variant="outline" color="neutral" @click="buildQuery.refetch()">
           {{ t('common.retry') }}
         </UButton>
-        <UButton :to="{ name: 'community' }" size="sm" variant="outline" color="neutral">
+        <UButton :to="{ name: 'community', query: { tab: 'builds' } }" size="sm" variant="outline" color="neutral">
           {{ t('community.backToCommunity') }}
         </UButton>
       </div>
@@ -312,9 +269,8 @@ const targetLink = computed(() =>
         <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div class="flex min-w-0 items-start gap-3">
             <CatalogImage
-              v-if="target"
-              :src="target.imageUrl"
-              :alt="target.name"
+              :src="target?.imageUrl ?? build.targetImageUrl"
+              :alt="target?.name ?? build.targetName"
               class="size-16 shrink-0"
               icon="i-tabler-shield"
             />
@@ -328,11 +284,10 @@ const targetLink = computed(() =>
                   {{ statusLabel(build.status) }}
                 </span>
                 <RouterLink
-                  v-if="target"
                   :to="targetLink ?? { name: 'community' }"
                   class="inline-flex items-center gap-1 text-xs text-primary hover:underline"
                 >
-                  {{ target.name }} · {{ target.categoryName }}
+                  {{ build.targetName }} · {{ build.targetCategoryName }}
                   <UIcon name="i-tabler-external-link" class="size-3.5" />
                 </RouterLink>
               </div>
@@ -344,7 +299,7 @@ const targetLink = computed(() =>
               </h1>
               <p class="mt-1 text-sm text-muted">
                 {{ t('community.detail.by', { name: build.author.name }) }} ·
-                {{ t('community.detail.publishedAt', { date: formatCommunityDate(build.createdAt, locale) }) }}
+                {{ t('community.detail.publishedAt', { date: formatCommunityDate(build.publishedAt ?? build.createdAt, locale) }) }}
                 <template v-if="build.updatedAt !== build.createdAt">
                   · {{ t('community.detail.updatedAt', { date: formatCommunityDate(build.updatedAt, locale) }) }}
                 </template>
@@ -353,6 +308,14 @@ const targetLink = computed(() =>
           </div>
 
           <div class="flex shrink-0 flex-wrap items-center gap-2">
+            <CommunityLikeButton
+              v-if="build.status === 'approved'"
+              target-type="build"
+              :target-id="build.id"
+              :like-count="build.likeCount"
+              :liked-by-me="build.likedByMe"
+              :is-own="build.isOwn"
+            />
             <template v-if="owner">
               <UButton
                 v-if="!locked"
@@ -406,12 +369,33 @@ const targetLink = computed(() =>
           {{ t('community.detail.draftNotice') }}
         </div>
         <div
-          v-if="build.status === 'hidden'"
+          v-else-if="build.status === 'pending'"
+          class="rounded-xl border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning"
+          data-testid="build-pending-notice"
+        >
+          {{ t('community.builds.pendingNotice') }}
+        </div>
+        <div
+          v-else-if="build.status === 'rejected'"
+          class="rounded-xl border border-error/40 bg-error/10 px-3 py-2 text-sm text-error"
+          data-testid="build-rejected-notice"
+        >
+          {{ t('community.builds.rejectedNotice') }}
+        </div>
+        <div
+          v-else-if="build.status === 'hidden'"
           class="rounded-xl border border-error/40 bg-error/10 px-3 py-2 text-sm text-error"
           data-testid="build-hidden-notice"
         >
           {{ t('community.detail.hiddenNotice') }}
         </div>
+        <p
+          v-if="build.reviewNote && owner"
+          class="text-xs text-muted"
+          data-testid="build-review-note"
+        >
+          {{ t('community.builds.reviewNote') }}：{{ build.reviewNote }}
+        </p>
         <p v-if="actionError" class="text-sm text-error" data-testid="build-action-error">
           {{ actionError }}
         </p>
@@ -464,7 +448,7 @@ const targetLink = computed(() =>
                     {{ t('community.detail.summaryTitle') }}
                   </h2>
                   <span class="text-sm text-muted">
-                    {{ t('community.detail.publishedAt', { date: formatCommunityDate(build.updatedAt, locale) }) }}
+                    {{ t('community.detail.updatedAt', { date: formatCommunityDate(build.updatedAt, locale) }) }}
                   </span>
                 </div>
                 <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -612,17 +596,20 @@ const targetLink = computed(() =>
               <h2 class="text-base font-semibold text-highlighted">
                 {{ t('community.detail.viewTarget') }}
               </h2>
-              <div v-if="target" class="mt-3 flex items-center gap-3">
+              <div class="mt-3 flex items-center gap-3">
                 <CatalogImage
-                  :src="target.imageUrl"
-                  :alt="target.name"
+                  :src="target?.imageUrl ?? build.targetImageUrl"
+                  :alt="target?.name ?? build.targetName"
                   class="size-12 shrink-0"
                   icon="i-tabler-shield"
                 />
                 <div class="min-w-0">
-                  <p class="truncate font-medium text-highlighted">{{ target.name }}</p>
+                  <p class="truncate font-medium text-highlighted">
+                    {{ target?.name ?? build.targetName }}
+                  </p>
                   <p class="truncate text-xs text-muted">
-                    {{ target.categoryName }} · {{ target.typeName }}
+                    {{ target?.categoryName ?? build.targetCategoryName }} ·
+                    {{ target?.typeName ?? build.targetCategoryName }}
                   </p>
                 </div>
               </div>
@@ -636,24 +623,22 @@ const targetLink = computed(() =>
               >
                 {{ t('community.detail.viewTarget') }}
               </UButton>
+              <UButton
+                v-if="copyLink"
+                :to="copyLink"
+                class="mt-2 w-full"
+                size="sm"
+                variant="outline"
+                color="neutral"
+                icon="i-tabler-adjustments"
+                data-testid="build-detail-copy"
+              >
+                {{ t('community.builds.deepLink') }}
+              </UButton>
             </section>
           </aside>
         </div>
       </article>
-
-      <section
-        v-if="build.status === 'published'"
-        class="rounded-2xl border border-default bg-elevated/20 p-4 sm:p-5"
-      >
-        <CommunityComments target-kind="build" :target-id="build.id" :realm="realm" />
-      </section>
-      <p
-        v-else
-        class="rounded-2xl border border-dashed border-default p-4 text-sm text-muted"
-        data-testid="build-comments-unavailable"
-      >
-        {{ t('community.detail.commentsUnavailable') }}
-      </p>
     </template>
   </div>
 </template>

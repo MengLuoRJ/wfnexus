@@ -7,29 +7,26 @@ import { useI18n } from 'vue-i18n'
 import { useToast } from '@nuxt/ui/composables'
 import { sessionQueryOptions } from '@/api/auth'
 import {
-  adminReportAction,
   communityKeys,
   deleteCommunityBuild,
   deleteCommunityGuide,
-  fetchAdminReports,
   fetchCommunityBuilds,
   fetchCommunityGuides,
   fetchMyCommunityBuilds,
   fetchMyCommunityGuides,
-  type CommunityBuildDto,
-  type CommunityGuideDto,
+  type CommunityFeedSort,
   type CommunityRealm,
-  type CommunityReportDto,
 } from '@/api/community'
-import { fetchMe } from '@/api/me'
 import { toWorldStateLang } from '@/api/worldstate'
 import CatalogImage from '@/components/CatalogImage.vue'
+import CommunityBuildPreviewModal from '@/components/CommunityBuildPreviewModal.vue'
+import CommunityLikeButton from '@/components/CommunityLikeButton.vue'
 import DatabasePagination from '@/components/DatabasePagination.vue'
 import { communityErrorMessage, formatCommunityDate } from '@/lib/community'
 import { normalizeOptionalQuery, parsePageQuery } from '@/lib/database'
 import { usePreferencesStore } from '@/stores/preferences'
 
-type CommunityTab = 'builds' | 'guides' | 'mine' | 'reports'
+type BoardTab = 'builds' | 'guides'
 
 const { t, locale } = useI18n()
 const toast = useToast()
@@ -42,40 +39,20 @@ const realm = computed<CommunityRealm>(() => preferences.realm)
 
 useHead({ title: computed(() => t('meta.communityTitle')) })
 
-const { data: session, isPending: sessionPending } = useQuery(sessionQueryOptions)
+const { data: session } = useQuery(sessionQueryOptions)
 const user = computed(() => session.value?.user ?? null)
 
-const { data: meData } = useQuery({
-  queryKey: ['me'],
-  queryFn: fetchMe,
-  enabled: computed(() => Boolean(user.value)),
-  retry: 1,
-})
-const isAdmin = computed(() => meData.value?.user.role === 'admin')
-
-function normalizeTab(value: unknown): CommunityTab | null {
-  if (typeof value === 'string' && ['builds', 'guides', 'mine', 'reports'].includes(value)) {
-    return value as CommunityTab
-  }
-  return null
-}
-
+const activeTab = computed<BoardTab>(() =>
+  normalizeOptionalQuery(route.query.tab) === 'guides' ? 'guides' : 'builds',
+)
+const sort = computed<CommunityFeedSort>(() =>
+  normalizeOptionalQuery(route.query.sort) === 'new' ? 'new' : 'hot',
+)
 const queryText = computed(() => normalizeOptionalQuery(route.query.q) ?? '')
 const selectedCategory = computed(() => normalizeOptionalQuery(route.query.category))
 const page = computed(() => parsePageQuery(route.query.page, 1))
-const mineType = computed<'builds' | 'guides'>(() =>
-  normalizeOptionalQuery(route.query.mineType) === 'guides' ? 'guides' : 'builds',
-)
-const reportStatus = computed(() => {
-  const value = normalizeOptionalQuery(route.query.reportStatus)
-  return value && ['open', 'resolved', 'dismissed', 'all'].includes(value) ? value : 'open'
-})
-
-const activeTab = computed<CommunityTab>(() => {
-  const tab = normalizeTab(route.query.tab) ?? 'builds'
-  if (tab === 'reports' && meData.value && !isAdmin.value) return 'builds'
-  return tab
-})
+const previewId = ref<string | null>(null)
+const mineOpen = ref(false)
 
 function updateQuery(patch: Record<string, string | undefined>) {
   const next: Record<string, string> = {}
@@ -83,35 +60,21 @@ function updateQuery(patch: Record<string, string | undefined>) {
     if (typeof value === 'string' && value) next[key] = value
   }
   for (const [key, value] of Object.entries(patch)) {
-    if (value) {
-      next[key] = value
-    } else {
-      delete next[key]
-    }
+    if (value) next[key] = value
+    else delete next[key]
   }
   void router.replace({ query: next })
 }
 
-watch(
-  () => [route.query.tab, isAdmin.value, Boolean(meData.value)],
-  () => {
-    if (normalizeTab(route.query.tab) === 'reports' && meData.value && !isAdmin.value) {
-      updateQuery({ tab: undefined, page: undefined })
-    }
-  },
-)
-
-function setTab(tab: CommunityTab) {
+function setTab(tab: BoardTab) {
   if (tab === activeTab.value) return
   searchInput.value = ''
-  updateQuery({
-    tab: tab === 'builds' ? undefined : tab,
-    q: undefined,
-    page: undefined,
-    category: undefined,
-    mineType: undefined,
-    reportStatus: undefined,
-  })
+  updateQuery({ tab: tab === 'builds' ? undefined : tab, q: undefined, category: undefined, page: undefined })
+}
+
+function setSort(next: CommunityFeedSort) {
+  if (next === sort.value) return
+  updateQuery({ sort: next === 'hot' ? undefined : next, page: undefined })
 }
 
 function setCategory(category: string) {
@@ -122,49 +85,20 @@ function setPage(next: number) {
   updateQuery({ page: next > 1 ? String(next) : undefined })
 }
 
-function setMineType(type: 'builds' | 'guides') {
-  if (type === mineType.value) return
-  updateQuery({ mineType: type === 'builds' ? undefined : type, page: undefined })
-}
-
-function setReportStatus(status: string) {
-  if (status === reportStatus.value) return
-  updateQuery({ reportStatus: status === 'open' ? undefined : status, page: undefined })
-}
-
-function onReportStatusSelect(value: unknown) {
-  if (typeof value === 'string') setReportStatus(value)
-}
-
 const searchInput = ref(queryText.value)
 let searchTimer: number | undefined
-
 watch(queryText, (value) => {
   if (value !== searchInput.value.trim()) searchInput.value = value
 })
-
 watch(searchInput, (value) => {
   if (searchTimer !== undefined) window.clearTimeout(searchTimer)
   searchTimer = window.setTimeout(() => {
     const next = value.trim()
-    if (next !== queryText.value) {
-      updateQuery({ q: next || undefined, page: undefined })
-    }
+    if (next !== queryText.value) updateQuery({ q: next || undefined, page: undefined })
   }, 250)
 })
-
 onBeforeUnmount(() => {
   if (searchTimer !== undefined) window.clearTimeout(searchTimer)
-})
-
-const tabs = computed(() => {
-  const list: { key: CommunityTab; label: string }[] = [
-    { key: 'builds', label: t('community.tabs.builds') },
-    { key: 'guides', label: t('community.tabs.guides') },
-    { key: 'mine', label: t('community.tabs.mine') },
-  ]
-  if (isAdmin.value) list.push({ key: 'reports', label: t('community.tabs.reports') })
-  return list
 })
 
 const categories = computed(() => [
@@ -173,31 +107,15 @@ const categories = computed(() => [
   { value: 'primary', label: t('community.categories.primary') },
   { value: 'secondary', label: t('community.categories.secondary') },
   { value: 'melee', label: t('community.categories.melee') },
+  { value: 'companions', label: t('community.categories.companions') },
 ])
-
-const reportStatuses = computed(() => [
-  { value: 'open', label: t('community.status.open') },
-  { value: 'resolved', label: t('community.status.resolved') },
-  { value: 'dismissed', label: t('community.status.dismissed') },
-  { value: 'all', label: t('community.admin.statusAll') },
-])
-
-function statusColor(status: string): 'neutral' | 'success' | 'warning' | 'error' {
-  if (status === 'published') return 'success'
-  if (status === 'draft' || status === 'open') return 'warning'
-  if (status === 'hidden') return 'error'
-  return 'neutral'
-}
-
-function statusLabel(status: string): string {
-  return t(`community.status.${status}`)
-}
 
 const buildsQuery = useQuery({
   queryKey: computed(() =>
     communityKeys.builds(realm.value, apiLang.value, {
       q: queryText.value || undefined,
       category: selectedCategory.value,
+      sort: sort.value,
       page: page.value,
     }),
   ),
@@ -207,9 +125,10 @@ const buildsQuery = useQuery({
       lang: apiLang.value,
       q: queryText.value || undefined,
       category: selectedCategory.value,
+      sort: sort.value,
       page: page.value,
     }),
-  enabled: computed(() => Boolean(user.value) && activeTab.value === 'builds'),
+  enabled: computed(() => activeTab.value === 'builds'),
   placeholderData: keepPreviousData,
   retry: 1,
 })
@@ -218,6 +137,7 @@ const guidesQuery = useQuery({
   queryKey: computed(() =>
     communityKeys.guides(realm.value, apiLang.value, {
       q: queryText.value || undefined,
+      sort: sort.value,
       page: page.value,
     }),
   ),
@@ -226,169 +146,100 @@ const guidesQuery = useQuery({
       realm: realm.value,
       lang: apiLang.value,
       q: queryText.value || undefined,
+      sort: sort.value,
       page: page.value,
     }),
-  enabled: computed(() => Boolean(user.value) && activeTab.value === 'guides'),
-  placeholderData: keepPreviousData,
-  retry: 1,
-})
-
-const myBuildsQuery = useQuery({
-  queryKey: computed(() => communityKeys.myBuilds(realm.value, apiLang.value, page.value)),
-  queryFn: () =>
-    fetchMyCommunityBuilds({ realm: realm.value, lang: apiLang.value, page: page.value }),
-  enabled: computed(
-    () => Boolean(user.value) && activeTab.value === 'mine' && mineType.value === 'builds',
-  ),
-  placeholderData: keepPreviousData,
-  retry: 1,
-})
-
-const myGuidesQuery = useQuery({
-  queryKey: computed(() => communityKeys.myGuides(realm.value, apiLang.value, page.value)),
-  queryFn: () =>
-    fetchMyCommunityGuides({ realm: realm.value, lang: apiLang.value, page: page.value }),
-  enabled: computed(
-    () => Boolean(user.value) && activeTab.value === 'mine' && mineType.value === 'guides',
-  ),
-  placeholderData: keepPreviousData,
-  retry: 1,
-})
-
-const reportsQuery = useQuery({
-  queryKey: computed(() =>
-    communityKeys.adminReports(realm.value, apiLang.value, reportStatus.value, page.value),
-  ),
-  queryFn: () =>
-    fetchAdminReports({
-      realm: realm.value,
-      lang: apiLang.value,
-      status: reportStatus.value,
-      page: page.value,
-    }),
-  enabled: computed(
-    () => Boolean(user.value) && isAdmin.value && activeTab.value === 'reports',
-  ),
+  enabled: computed(() => activeTab.value === 'guides'),
   placeholderData: keepPreviousData,
   retry: 1,
 })
 
 const builds = computed(() => buildsQuery.data.value?.items ?? [])
 const guides = computed(() => guidesQuery.data.value?.items ?? [])
-const myBuilds = computed(() => myBuildsQuery.data.value?.items ?? [])
-const myGuides = computed(() => myGuidesQuery.data.value?.items ?? [])
-const reports = computed(() => reportsQuery.data.value?.items ?? [])
-
-const mineData = computed(() =>
-  mineType.value === 'builds' ? myBuildsQuery.data.value : myGuidesQuery.data.value,
-)
-const minePending = computed(() =>
-  mineType.value === 'builds' ? myBuildsQuery.isPending.value : myGuidesQuery.isPending.value,
-)
-const mineError = computed(() =>
-  mineType.value === 'builds' ? myBuildsQuery.isError.value : myGuidesQuery.isError.value,
-)
-
-function refetchMine() {
-  if (mineType.value === 'builds') {
-    void myBuildsQuery.refetch()
-  } else {
-    void myGuidesQuery.refetch()
-  }
-}
 
 watch(
   () => buildsQuery.data.value,
   (value) => {
-    if (activeTab.value === 'builds' && value && page.value > value.totalPages) {
-      setPage(value.totalPages)
-    }
+    if (activeTab.value === 'builds' && value && page.value > value.totalPages) setPage(value.totalPages)
   },
 )
-
 watch(
   () => guidesQuery.data.value,
   (value) => {
-    if (activeTab.value === 'guides' && value && page.value > value.totalPages) {
-      setPage(value.totalPages)
-    }
+    if (activeTab.value === 'guides' && value && page.value > value.totalPages) setPage(value.totalPages)
   },
 )
 
-watch(mineData, (value) => {
-  if (activeTab.value === 'mine' && value && page.value > value.totalPages) {
-    setPage(value.totalPages)
-  }
+const newBuildLink = computed(() =>
+  user.value
+    ? { name: 'community-build-new' }
+    : { name: 'login', query: { redirect: '/community/builds/new' } },
+)
+const newGuideLink = computed(() =>
+  user.value
+    ? { name: 'community-guide-new' }
+    : { name: 'login', query: { redirect: '/community/guides/new' } },
+)
+
+const myPage = ref(1)
+const myTab = ref<BoardTab>('builds')
+const myBuildsQuery = useQuery({
+  queryKey: computed(() => communityKeys.myBuilds(realm.value, apiLang.value, myPage.value)),
+  queryFn: () =>
+    fetchMyCommunityBuilds({ realm: realm.value, lang: apiLang.value, page: myPage.value }),
+  enabled: computed(() => Boolean(user.value) && mineOpen.value && myTab.value === 'builds'),
+  placeholderData: keepPreviousData,
+  retry: 1,
 })
+const myGuidesQuery = useQuery({
+  queryKey: computed(() => communityKeys.myGuides(realm.value, apiLang.value, myPage.value)),
+  queryFn: () =>
+    fetchMyCommunityGuides({ realm: realm.value, lang: apiLang.value, page: myPage.value }),
+  enabled: computed(() => Boolean(user.value) && mineOpen.value && myTab.value === 'guides'),
+  placeholderData: keepPreviousData,
+  retry: 1,
+})
+const myBuilds = computed(() => myBuildsQuery.data.value?.items ?? [])
+const myGuides = computed(() => myGuidesQuery.data.value?.items ?? [])
 
-watch(
-  () => reportsQuery.data.value,
-  (value) => {
-    if (activeTab.value === 'reports' && value && page.value > value.totalPages) {
-      setPage(value.totalPages)
-    }
-  },
-)
+function setMyTab(tab: BoardTab) {
+  myTab.value = tab
+  myPage.value = 1
+}
 
 const deletingKey = ref<string | null>(null)
-
-async function removeMyBuild(build: CommunityBuildDto) {
+async function removeBuild(id: string) {
   if (deletingKey.value) return
-  deletingKey.value = `build:${build.id}`
+  deletingKey.value = `build:${id}`
   try {
-    await deleteCommunityBuild(build.id)
+    await deleteCommunityBuild(id)
     toast.add({ title: t('community.editor.toast.buildDeleted'), color: 'success' })
     await queryClient.invalidateQueries({ queryKey: communityKeys.root })
   } catch (error) {
-    toast.add({
-      title: communityErrorMessage(error, (key) => t(key)),
-      color: 'error',
-    })
+    toast.add({ title: communityErrorMessage(error, (key) => t(key)), color: 'error' })
   } finally {
     deletingKey.value = null
   }
 }
-
-async function removeMyGuide(guide: CommunityGuideDto) {
+async function removeGuide(id: string) {
   if (deletingKey.value) return
-  deletingKey.value = `guide:${guide.id}`
+  deletingKey.value = `guide:${id}`
   try {
-    await deleteCommunityGuide(guide.id)
+    await deleteCommunityGuide(id)
     toast.add({ title: t('community.editor.toast.guideDeleted'), color: 'success' })
     await queryClient.invalidateQueries({ queryKey: communityKeys.root })
   } catch (error) {
-    toast.add({
-      title: communityErrorMessage(error, (key) => t(key)),
-      color: 'error',
-    })
+    toast.add({ title: communityErrorMessage(error, (key) => t(key)), color: 'error' })
   } finally {
     deletingKey.value = null
   }
 }
 
-const actingReportId = ref<string | null>(null)
-
-async function handleReportAction(
-  report: CommunityReportDto,
-  action: 'dismiss' | 'hide' | 'delete',
-) {
-  if (actingReportId.value) return
-  actingReportId.value = report.id
-  try {
-    await adminReportAction(report.id, action, { lang: apiLang.value })
-    toast.add({
-      title: t(`community.admin.actionSuccess.${action}`),
-      color: 'success',
-    })
-    await queryClient.invalidateQueries({ queryKey: communityKeys.root })
-  } catch (error) {
-    toast.add({
-      title: communityErrorMessage(error, (key) => t(key)),
-      color: 'error',
-    })
-  } finally {
-    actingReportId.value = null
-  }
+function statusColor(status: string): 'neutral' | 'success' | 'warning' | 'error' {
+  if (status === 'approved' || status === 'published') return 'success'
+  if (status === 'pending' || status === 'draft') return 'warning'
+  if (status === 'rejected' || status === 'hidden') return 'error'
+  return 'neutral'
 }
 </script>
 
@@ -397,13 +248,24 @@ async function handleReportAction(
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-highlighted">
-          {{ t('community.title') }}
+          {{ t('community.feed.title') }}
         </h1>
-        <p class="mt-1 text-sm text-muted">{{ t('community.subtitle') }}</p>
+        <p class="mt-1 text-sm text-muted">{{ t('community.feed.subtitle') }}</p>
       </div>
-      <div v-if="user" class="flex flex-wrap items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <UButton
-          :to="{ name: 'community-build-new' }"
+          v-if="user"
+          size="sm"
+          variant="outline"
+          color="neutral"
+          icon="i-tabler-user"
+          data-testid="community-my-content"
+          @click="mineOpen = true"
+        >
+          {{ t('community.feed.myContent') }}
+        </UButton>
+        <UButton
+          :to="newBuildLink"
           size="sm"
           icon="i-tabler-plus"
           data-testid="community-new-build"
@@ -411,7 +273,7 @@ async function handleReportAction(
           {{ t('community.newBuild') }}
         </UButton>
         <UButton
-          :to="{ name: 'community-guide-new' }"
+          :to="newGuideLink"
           size="sm"
           variant="outline"
           color="neutral"
@@ -423,675 +285,416 @@ async function handleReportAction(
       </div>
     </div>
 
-    <div v-if="sessionPending" class="space-y-4" data-testid="community-loading">
-      <div class="h-9 w-64 animate-pulse rounded-lg bg-elevated/60" />
-      <div class="h-40 animate-pulse rounded-2xl bg-elevated/60" />
-    </div>
-
-    <div
-      v-else-if="!user"
-      class="space-y-4 rounded-2xl border border-info/30 bg-info/5 p-6 text-center sm:p-8"
-      data-testid="community-guest-gate"
-    >
-      <span class="mx-auto flex size-12 items-center justify-center rounded-2xl bg-info/15 text-info">
-        <UIcon name="i-tabler-users" class="size-6" />
-      </span>
-      <div>
-        <h2 class="text-lg font-semibold text-highlighted">{{ t('community.guestTitle') }}</h2>
-        <p class="mx-auto mt-1 max-w-xl text-sm text-muted">
-          {{ t('community.guestDescription') }}
-        </p>
-      </div>
-      <div class="flex flex-wrap justify-center gap-2">
-        <UButton
-          :to="{ name: 'login', query: { redirect: route.fullPath } }"
-          icon="i-tabler-login"
-          data-testid="community-login-link"
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-default pb-3">
+      <div class="flex flex-wrap items-center gap-1" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="activeTab === 'builds'"
+          class="rounded-lg px-3 py-1.5 text-sm font-medium transition"
+          :class="activeTab === 'builds' ? 'bg-primary/15 text-primary' : 'text-muted hover:bg-elevated hover:text-highlighted'"
+          data-testid="community-tab-builds"
+          @click="setTab('builds')"
         >
-          {{ t('community.login') }}
+          {{ t('community.feed.tabBuilds') }}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="activeTab === 'guides'"
+          class="rounded-lg px-3 py-1.5 text-sm font-medium transition"
+          :class="activeTab === 'guides' ? 'bg-primary/15 text-primary' : 'text-muted hover:bg-elevated hover:text-highlighted'"
+          data-testid="community-tab-guides"
+          @click="setTab('guides')"
+        >
+          {{ t('community.feed.tabGuides') }}
+        </button>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5" role="group" :aria-label="t('community.feed.sortLabel')">
+        <UButton
+          size="sm"
+          :variant="sort === 'hot' ? 'solid' : 'outline'"
+          :color="sort === 'hot' ? 'primary' : 'neutral'"
+          icon="i-tabler-flame"
+          :aria-pressed="sort === 'hot'"
+          data-testid="community-sort-hot"
+          @click="setSort('hot')"
+        >
+          {{ t('community.feed.sortHot') }}
         </UButton>
         <UButton
-          :to="{ name: 'register', query: { redirect: route.fullPath } }"
-          variant="outline"
-          color="neutral"
-          data-testid="community-register-link"
+          size="sm"
+          :variant="sort === 'new' ? 'solid' : 'outline'"
+          :color="sort === 'new' ? 'primary' : 'neutral'"
+          icon="i-tabler-clock"
+          :aria-pressed="sort === 'new'"
+          data-testid="community-sort-new"
+          @click="setSort('new')"
         >
-          {{ t('community.register') }}
+          {{ t('community.feed.sortNew') }}
         </UButton>
       </div>
     </div>
 
-    <template v-else>
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-default pb-3">
-        <div class="flex flex-wrap items-center gap-1" role="tablist">
-          <button
-            v-for="tab in tabs"
-            :key="tab.key"
-            type="button"
-            role="tab"
-            :aria-selected="activeTab === tab.key"
-            class="rounded-lg px-3 py-1.5 text-sm font-medium transition"
-            :class="
-              activeTab === tab.key
-                ? 'bg-primary/15 text-primary'
-                : 'text-muted hover:bg-elevated hover:text-highlighted'
-            "
-            :data-testid="`community-tab-${tab.key}`"
-            @click="setTab(tab.key)"
-          >
-            {{ tab.label }}
-          </button>
-        </div>
-      </div>
-
-      <div v-if="activeTab === 'builds'" class="space-y-4" data-testid="community-builds-tab">
-        <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
-          <UInput
-            v-model="searchInput"
-            icon="i-tabler-search"
-            :placeholder="t('community.searchPlaceholder')"
-            class="w-full lg:max-w-sm"
-            autocomplete="off"
-            data-testid="community-search"
-          />
-          <div class="flex flex-wrap items-center gap-1.5" role="group">
-            <UButton
-              v-for="option in categories"
-              :key="option.value"
-              size="sm"
-              :variant="(selectedCategory ?? 'all') === option.value ? 'solid' : 'outline'"
-              :color="(selectedCategory ?? 'all') === option.value ? 'primary' : 'neutral'"
-              :aria-pressed="(selectedCategory ?? 'all') === option.value"
-              :data-testid="`community-category-${option.value}`"
-              @click="setCategory(option.value)"
-            >
-              {{ option.label }}
-            </UButton>
-          </div>
-        </div>
-
-        <div
-          v-if="buildsQuery.isPending.value"
-          class="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
-          data-testid="community-builds-loading"
-        >
-          <div v-for="n in 3" :key="n" class="h-48 animate-pulse rounded-2xl bg-elevated/60" />
-        </div>
-        <div
-          v-else-if="buildsQuery.isError.value"
-          class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-error/30 bg-error/5 p-4"
-          data-testid="community-builds-error"
-        >
-          <span class="text-sm text-muted">{{ t('community.loadError') }}</span>
-          <UButton size="xs" variant="outline" color="neutral" @click="buildsQuery.refetch()">
-            {{ t('common.retry') }}
-          </UButton>
-        </div>
-        <p
-          v-else-if="builds.length === 0"
-          class="rounded-2xl border border-dashed border-default p-6 text-center text-sm text-muted"
-          data-testid="community-builds-empty"
-        >
-          {{ t('community.empty.builds') }}
-        </p>
-        <div
-          v-else
-          class="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
-          data-testid="community-builds-list"
-        >
-          <RouterLink
-            v-for="build in builds"
-            :key="build.id"
-            :to="{ name: 'community-build-detail', params: { id: build.id } }"
-            class="group flex flex-col rounded-2xl border border-default bg-elevated/20 p-4 transition hover:border-primary/50"
-            :data-testid="`community-build-card-${build.id}`"
-          >
-            <div class="flex items-start gap-3">
-              <CatalogImage
-                :src="build.targetImageUrl"
-                :alt="build.targetName"
-                class="size-14 shrink-0"
-                icon="i-tabler-shield"
-              />
-              <div class="min-w-0">
-                <p class="text-xs text-muted">
-                  {{ build.targetCategoryName }} · {{ build.targetName }}
-                </p>
-                <h3 class="line-clamp-2 font-semibold text-highlighted group-hover:text-primary">
-                  {{ build.title }}
-                </h3>
-              </div>
-            </div>
-            <p
-              v-if="build.description"
-              class="mt-3 line-clamp-2 whitespace-pre-line text-sm text-toned"
-            >
-              {{ build.description }}
-            </p>
-            <p class="mt-2 text-xs text-muted">
-              {{ t('community.card.by', { name: build.author.name }) }} ·
-              {{ formatCommunityDate(build.updatedAt, locale) }}
-            </p>
-            <div class="mt-auto flex flex-wrap gap-1.5 pt-3 text-[11px] text-muted">
-              <span class="rounded-md bg-elevated px-1.5 py-0.5">
-                {{ t('community.card.mods', { count: build.summary.modCount }) }}
-              </span>
-              <span
-                v-if="build.summary.arcaneCount > 0"
-                class="rounded-md bg-elevated px-1.5 py-0.5"
-              >
-                {{ t('community.card.arcanes', { count: build.summary.arcaneCount }) }}
-              </span>
-              <span class="rounded-md bg-elevated px-1.5 py-0.5">
-                {{
-                  t('community.card.capacity', {
-                    used: build.summary.capacityUsed,
-                    max: build.summary.capacityMax,
-                  })
-                }}
-              </span>
-              <span class="rounded-md bg-elevated px-1.5 py-0.5">
-                {{ t('community.card.forma', { count: build.summary.formaCount }) }}
-              </span>
-            </div>
-          </RouterLink>
-        </div>
-
-        <DatabasePagination
-          v-if="buildsQuery.data.value"
-          :page="buildsQuery.data.value.page"
-          :total-pages="buildsQuery.data.value.totalPages"
-          @update:page="setPage"
-        />
-      </div>
-
-      <div v-else-if="activeTab === 'guides'" class="space-y-4" data-testid="community-guides-tab">
+    <div v-if="activeTab === 'builds'" class="space-y-4" data-testid="community-builds-tab">
+      <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
         <UInput
           v-model="searchInput"
           icon="i-tabler-search"
-          :placeholder="t('community.guideSearchPlaceholder')"
+          :placeholder="t('community.searchPlaceholder')"
           class="w-full lg:max-w-sm"
           autocomplete="off"
           data-testid="community-search"
         />
-
-        <div v-if="guidesQuery.isPending.value" class="space-y-3" data-testid="community-guides-loading">
-          <div v-for="n in 3" :key="n" class="h-28 animate-pulse rounded-2xl bg-elevated/60" />
-        </div>
-        <div
-          v-else-if="guidesQuery.isError.value"
-          class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-error/30 bg-error/5 p-4"
-          data-testid="community-guides-error"
-        >
-          <span class="text-sm text-muted">{{ t('community.loadError') }}</span>
-          <UButton size="xs" variant="outline" color="neutral" @click="guidesQuery.refetch()">
-            {{ t('common.retry') }}
-          </UButton>
-        </div>
-        <p
-          v-else-if="guides.length === 0"
-          class="rounded-2xl border border-dashed border-default p-6 text-center text-sm text-muted"
-          data-testid="community-guides-empty"
-        >
-          {{ t('community.empty.guides') }}
-        </p>
-        <div v-else class="space-y-3" data-testid="community-guides-list">
-          <RouterLink
-            v-for="guide in guides"
-            :key="guide.id"
-            :to="{ name: 'community-guide-detail', params: { id: guide.id } }"
-            class="group block rounded-2xl border border-default bg-elevated/20 p-4 transition hover:border-primary/50"
-            :data-testid="`community-guide-card-${guide.id}`"
-          >
-            <div class="flex flex-wrap items-center gap-2 text-xs text-muted">
-              <span class="rounded-md bg-elevated px-1.5 py-0.5">
-                {{ t(`community.targetKinds.${guide.target.kind}`) }}
-              </span>
-              <span>{{ guide.target.name }}</span>
-            </div>
-            <h3 class="mt-1.5 font-semibold text-highlighted group-hover:text-primary">
-              {{ guide.title }}
-            </h3>
-            <p class="mt-2 line-clamp-3 whitespace-pre-line text-sm text-toned">
-              {{ guide.body }}
-            </p>
-            <p class="mt-2 text-xs text-muted">
-              {{ t('community.card.by', { name: guide.author.name }) }} ·
-              {{ formatCommunityDate(guide.updatedAt, locale) }}
-            </p>
-          </RouterLink>
-        </div>
-
-        <DatabasePagination
-          v-if="guidesQuery.data.value"
-          :page="guidesQuery.data.value.page"
-          :total-pages="guidesQuery.data.value.totalPages"
-          @update:page="setPage"
-        />
-      </div>
-
-      <div v-else-if="activeTab === 'mine'" class="space-y-4" data-testid="community-mine-tab">
         <div class="flex flex-wrap items-center gap-1.5" role="group">
           <UButton
+            v-for="option in categories"
+            :key="option.value"
             size="sm"
-            :variant="mineType === 'builds' ? 'solid' : 'outline'"
-            :color="mineType === 'builds' ? 'primary' : 'neutral'"
-            :aria-pressed="mineType === 'builds'"
-            data-testid="community-mine-builds"
-            @click="setMineType('builds')"
+            :variant="(selectedCategory ?? 'all') === option.value ? 'solid' : 'outline'"
+            :color="(selectedCategory ?? 'all') === option.value ? 'primary' : 'neutral'"
+            :aria-pressed="(selectedCategory ?? 'all') === option.value"
+            :data-testid="`community-category-${option.value}`"
+            @click="setCategory(option.value)"
           >
-            {{ t('community.mine.builds') }}
-          </UButton>
-          <UButton
-            size="sm"
-            :variant="mineType === 'guides' ? 'solid' : 'outline'"
-            :color="mineType === 'guides' ? 'primary' : 'neutral'"
-            :aria-pressed="mineType === 'guides'"
-            data-testid="community-mine-guides"
-            @click="setMineType('guides')"
-          >
-            {{ t('community.mine.guides') }}
+            {{ option.label }}
           </UButton>
         </div>
-
-        <div v-if="minePending" class="space-y-3" data-testid="community-mine-loading">
-          <div v-for="n in 2" :key="n" class="h-24 animate-pulse rounded-2xl bg-elevated/60" />
-        </div>
-        <div
-          v-else-if="mineError"
-          class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-error/30 bg-error/5 p-4"
-          data-testid="community-mine-error"
-        >
-          <span class="text-sm text-muted">{{ t('community.loadError') }}</span>
-          <UButton size="xs" variant="outline" color="neutral" @click="refetchMine()">
-            {{ t('common.retry') }}
-          </UButton>
-        </div>
-        <template v-else-if="mineType === 'builds'">
-          <p
-            v-if="myBuilds.length === 0"
-            class="rounded-2xl border border-dashed border-default p-6 text-center text-sm text-muted"
-            data-testid="community-mine-empty"
-          >
-            {{ t('community.empty.myBuilds') }}
-          </p>
-          <div v-else class="space-y-3" data-testid="community-mine-builds-list">
-            <div
-              v-for="build in myBuilds"
-              :key="build.id"
-              class="rounded-2xl border border-default bg-elevated/20 p-4"
-              :data-testid="`my-build-card-${build.id}`"
-            >
-              <div class="flex flex-wrap items-start justify-between gap-3">
-                <div class="min-w-0">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <UBadge
-                      :color="statusColor(build.status)"
-                      variant="soft"
-                      size="sm"
-                      :data-testid="`my-build-status-${build.id}`"
-                    >
-                      {{ statusLabel(build.status) }}
-                    </UBadge>
-                    <span class="text-xs text-muted">
-                      {{ build.targetCategoryName }} · {{ build.targetName }}
-                    </span>
-                  </div>
-                  <RouterLink
-                    :to="{ name: 'community-build-detail', params: { id: build.id } }"
-                    class="mt-1 block font-semibold text-highlighted hover:text-primary"
-                  >
-                    {{ build.title }}
-                  </RouterLink>
-                  <p class="mt-1 text-xs text-muted">
-                    {{ formatCommunityDate(build.updatedAt, locale) }} ·
-                    {{ t('community.card.mods', { count: build.summary.modCount }) }} ·
-                    {{
-                      t('community.card.capacity', {
-                        used: build.summary.capacityUsed,
-                        max: build.summary.capacityMax,
-                      })
-                    }}
-                  </p>
-                </div>
-                <div class="flex flex-wrap items-center gap-2">
-                  <UButton
-                    v-if="build.status !== 'hidden'"
-                    :to="{ name: 'community-build-edit', params: { id: build.id } }"
-                    size="xs"
-                    variant="outline"
-                    color="neutral"
-                    icon="i-tabler-pencil"
-                    :data-testid="`my-build-edit-${build.id}`"
-                  >
-                    {{ t('community.card.edit') }}
-                  </UButton>
-                  <UButton
-                    v-else
-                    size="xs"
-                    variant="outline"
-                    color="neutral"
-                    icon="i-tabler-pencil"
-                    disabled
-                    :data-testid="`my-build-edit-${build.id}`"
-                  >
-                    {{ t('community.card.edit') }}
-                  </UButton>
-                  <UButton
-                    size="xs"
-                    variant="outline"
-                    color="error"
-                    icon="i-tabler-trash"
-                    :loading="deletingKey === `build:${build.id}`"
-                    :data-testid="`my-build-delete-${build.id}`"
-                    @click="removeMyBuild(build)"
-                  >
-                    {{ t('community.card.delete') }}
-                  </UButton>
-                  <UButton
-                    :to="{ name: 'community-build-detail', params: { id: build.id } }"
-                    size="xs"
-                    variant="soft"
-                    :data-testid="`my-build-view-${build.id}`"
-                  >
-                    {{ t('community.card.view') }}
-                  </UButton>
-                </div>
-              </div>
-              <p v-if="build.status === 'hidden'" class="mt-2 text-xs text-warning">
-                {{ t('community.mine.hiddenNote') }}
-              </p>
-            </div>
-          </div>
-        </template>
-        <template v-else>
-          <p
-            v-if="myGuides.length === 0"
-            class="rounded-2xl border border-dashed border-default p-6 text-center text-sm text-muted"
-            data-testid="community-mine-empty"
-          >
-            {{ t('community.empty.myGuides') }}
-          </p>
-          <div v-else class="space-y-3" data-testid="community-mine-guides-list">
-            <div
-              v-for="guide in myGuides"
-              :key="guide.id"
-              class="rounded-2xl border border-default bg-elevated/20 p-4"
-              :data-testid="`my-guide-card-${guide.id}`"
-            >
-              <div class="flex flex-wrap items-start justify-between gap-3">
-                <div class="min-w-0">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <UBadge
-                      :color="statusColor(guide.status)"
-                      variant="soft"
-                      size="sm"
-                      :data-testid="`my-guide-status-${guide.id}`"
-                    >
-                      {{ statusLabel(guide.status) }}
-                    </UBadge>
-                    <span class="text-xs text-muted">
-                      {{ t(`community.targetKinds.${guide.target.kind}`) }} · {{ guide.target.name }}
-                    </span>
-                  </div>
-                  <RouterLink
-                    :to="{ name: 'community-guide-detail', params: { id: guide.id } }"
-                    class="mt-1 block font-semibold text-highlighted hover:text-primary"
-                  >
-                    {{ guide.title }}
-                  </RouterLink>
-                  <p class="mt-1 text-xs text-muted">
-                    {{ formatCommunityDate(guide.updatedAt, locale) }}
-                  </p>
-                </div>
-                <div class="flex flex-wrap items-center gap-2">
-                  <UButton
-                    v-if="guide.status !== 'hidden'"
-                    :to="{ name: 'community-guide-edit', params: { id: guide.id } }"
-                    size="xs"
-                    variant="outline"
-                    color="neutral"
-                    icon="i-tabler-pencil"
-                    :data-testid="`my-guide-edit-${guide.id}`"
-                  >
-                    {{ t('community.card.edit') }}
-                  </UButton>
-                  <UButton
-                    v-else
-                    size="xs"
-                    variant="outline"
-                    color="neutral"
-                    icon="i-tabler-pencil"
-                    disabled
-                    :data-testid="`my-guide-edit-${guide.id}`"
-                  >
-                    {{ t('community.card.edit') }}
-                  </UButton>
-                  <UButton
-                    size="xs"
-                    variant="outline"
-                    color="error"
-                    icon="i-tabler-trash"
-                    :loading="deletingKey === `guide:${guide.id}`"
-                    :data-testid="`my-guide-delete-${guide.id}`"
-                    @click="removeMyGuide(guide)"
-                  >
-                    {{ t('community.card.delete') }}
-                  </UButton>
-                  <UButton
-                    :to="{ name: 'community-guide-detail', params: { id: guide.id } }"
-                    size="xs"
-                    variant="soft"
-                    :data-testid="`my-guide-view-${guide.id}`"
-                  >
-                    {{ t('community.card.view') }}
-                  </UButton>
-                </div>
-              </div>
-              <p v-if="guide.status === 'hidden'" class="mt-2 text-xs text-warning">
-                {{ t('community.mine.hiddenNote') }}
-              </p>
-            </div>
-          </div>
-        </template>
-
-        <DatabasePagination
-          v-if="mineData"
-          :page="mineData.page"
-          :total-pages="mineData.totalPages"
-          @update:page="setPage"
-        />
       </div>
 
-      <div v-else class="space-y-4" data-testid="community-reports-tab">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="text-lg font-semibold text-highlighted">{{ t('community.admin.title') }}</h2>
-            <p class="mt-0.5 text-sm text-muted">{{ t('community.admin.subtitle') }}</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <label for="community-report-status" class="text-xs text-muted">
-              {{ t('community.admin.filterLabel') }}
-            </label>
-            <USelect
-              id="community-report-status"
-              :model-value="reportStatus"
-              :items="reportStatuses"
-              value-key="value"
-              label-key="label"
-              size="sm"
-              :aria-label="t('community.admin.filterLabel')"
-              class="w-32"
-              data-testid="community-report-status-filter"
-              @update:model-value="onReportStatusSelect"
+      <div v-if="buildsQuery.isPending.value" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div v-for="n in 3" :key="n" class="h-48 animate-pulse rounded-2xl bg-elevated/60" />
+      </div>
+      <div
+        v-else-if="buildsQuery.isError.value"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-error/30 bg-error/5 p-4"
+      >
+        <span class="text-sm text-muted">{{ t('community.loadError') }}</span>
+        <UButton size="xs" variant="outline" color="neutral" @click="buildsQuery.refetch()">
+          {{ t('common.retry') }}
+        </UButton>
+      </div>
+      <p
+        v-else-if="builds.length === 0"
+        class="rounded-2xl border border-dashed border-default p-6 text-center text-sm text-muted"
+        data-testid="community-builds-empty"
+      >
+        {{ t('community.empty.builds') }}
+      </p>
+      <div v-else class="grid gap-4 md:grid-cols-2 xl:grid-cols-3" data-testid="community-builds-list">
+        <div
+          v-for="build in builds"
+          :key="build.id"
+          role="button"
+          tabindex="0"
+          class="group flex cursor-pointer flex-col rounded-2xl border border-default bg-elevated/20 p-4 transition hover:border-primary/50"
+          :data-testid="`community-build-card-${build.id}`"
+          @click="previewId = build.id"
+          @keydown.enter="previewId = build.id"
+        >
+          <div class="flex items-start gap-3">
+            <CatalogImage
+              :src="build.targetImageUrl"
+              :alt="build.targetName"
+              class="size-14 shrink-0"
+              icon="i-tabler-shield"
+            />
+            <div class="min-w-0 flex-1">
+              <p class="text-xs text-muted">{{ build.targetCategoryName }} · {{ build.targetName }}</p>
+              <h3 class="line-clamp-2 font-semibold text-highlighted group-hover:text-primary">
+                {{ build.title }}
+              </h3>
+            </div>
+            <CommunityLikeButton
+              target-type="build"
+              :target-id="build.id"
+              :like-count="build.likeCount"
+              :liked-by-me="build.likedByMe"
+              :is-own="build.isOwn"
+              size="xs"
             />
           </div>
-        </div>
-
-        <div v-if="reportsQuery.isPending.value" class="space-y-3" data-testid="community-reports-loading">
-          <div v-for="n in 2" :key="n" class="h-40 animate-pulse rounded-2xl bg-elevated/60" />
-        </div>
-        <div
-          v-else-if="reportsQuery.isError.value"
-          class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-error/30 bg-error/5 p-4"
-          data-testid="community-reports-error"
-        >
-          <span class="text-sm text-muted">{{ t('community.loadError') }}</span>
-          <UButton size="xs" variant="outline" color="neutral" @click="reportsQuery.refetch()">
-            {{ t('common.retry') }}
-          </UButton>
-        </div>
-        <p
-          v-else-if="reports.length === 0"
-          class="rounded-2xl border border-dashed border-default p-6 text-center text-sm text-muted"
-          data-testid="community-reports-empty"
-        >
-          {{ t('community.empty.reports') }}
-        </p>
-        <div v-else class="space-y-3" data-testid="community-reports-list">
-          <div
-            v-for="report in reports"
-            :key="report.id"
-            class="space-y-3 rounded-2xl border border-default bg-elevated/20 p-4"
-            :data-testid="`admin-report-card-${report.id}`"
-          >
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-2 text-sm">
-                <UBadge
-                  :color="statusColor(report.status)"
-                  variant="soft"
-                  size="sm"
-                  :data-testid="`admin-report-status-${report.id}`"
-                >
-                  {{ statusLabel(report.status) }}
-                </UBadge>
-                <span class="text-muted">
-                  {{ t('community.admin.reporter') }}:
-                  <span class="font-medium text-highlighted">{{ report.reporter.name }}</span>
-                </span>
-              </div>
-              <span class="text-xs text-muted">
-                {{ t('community.admin.reportedAt') }}:
-                {{ formatCommunityDate(report.createdAt, locale) }}
-              </span>
-            </div>
-
-            <div class="grid gap-3 md:grid-cols-2">
-              <div class="space-y-1 rounded-xl border border-default bg-default/60 p-3">
-                <p class="text-xs text-muted">
-                  {{ t('community.admin.target') }} ·
-                  {{ t(`community.admin.targetKinds.${report.targetType}`) }}
-                </p>
-                <template v-if="report.target">
-                  <RouterLink
-                    v-if="report.targetType === 'build'"
-                    :to="{ name: 'community-build-detail', params: { id: report.target.id } }"
-                    class="block font-medium text-highlighted hover:text-primary"
-                    :data-testid="`admin-report-target-${report.id}`"
-                  >
-                    {{ report.target.title }}
-                  </RouterLink>
-                  <RouterLink
-                    v-else-if="report.targetType === 'guide'"
-                    :to="{ name: 'community-guide-detail', params: { id: report.target.id } }"
-                    class="block font-medium text-highlighted hover:text-primary"
-                    :data-testid="`admin-report-target-${report.id}`"
-                  >
-                    {{ report.target.title }}
-                  </RouterLink>
-                  <p
-                    v-else
-                    class="font-medium text-highlighted"
-                    :data-testid="`admin-report-target-${report.id}`"
-                  >
-                    {{ report.target.title }}
-                  </p>
-                  <div class="flex flex-wrap items-center gap-2 text-xs text-muted">
-                    <span v-if="report.target.authorName">
-                      {{ t('community.admin.targetAuthor', { name: report.target.authorName }) }}
-                    </span>
-                    <span v-if="report.target.targetLabel">
-                      {{ t('community.admin.targetLabel', { name: report.target.targetLabel }) }}
-                    </span>
-                    <span>{{ statusLabel(report.target.status) }}</span>
-                  </div>
-                  <p
-                    v-if="report.target.body"
-                    class="line-clamp-3 whitespace-pre-line pt-1 text-sm text-toned"
-                  >
-                    {{ report.target.body }}
-                  </p>
-                </template>
-                <p
-                  v-else
-                  class="text-sm text-muted"
-                  :data-testid="`admin-report-target-${report.id}`"
-                >
-                  {{ t('community.admin.targetDeleted') }}
-                </p>
-              </div>
-
-              <div class="space-y-1 rounded-xl border border-default bg-default/60 p-3">
-                <p class="text-xs text-muted">{{ t('community.admin.reason') }}</p>
-                <p class="text-sm font-medium text-highlighted">
-                  {{ t(`community.report.reasons.${report.reason}`) }}
-                </p>
-                <p class="pt-2 text-xs text-muted">{{ t('community.admin.details') }}</p>
-                <p class="whitespace-pre-line text-sm text-toned">
-                  {{ report.details || t('community.admin.noDetails') }}
-                </p>
-              </div>
-            </div>
-
-            <div v-if="report.status === 'open'" class="flex flex-wrap items-center gap-2">
-              <UButton
-                size="xs"
-                variant="outline"
-                color="neutral"
-                icon="i-tabler-x"
-                :loading="actingReportId === report.id"
-                :data-testid="`admin-report-dismiss-${report.id}`"
-                @click="handleReportAction(report, 'dismiss')"
-              >
-                {{ t('community.admin.actions.dismiss') }}
-              </UButton>
-              <UButton
-                size="xs"
-                variant="outline"
-                color="warning"
-                icon="i-tabler-eye-off"
-                :loading="actingReportId === report.id"
-                :data-testid="`admin-report-hide-${report.id}`"
-                @click="handleReportAction(report, 'hide')"
-              >
-                {{ t('community.admin.actions.hide') }}
-              </UButton>
-              <UButton
-                size="xs"
-                variant="outline"
-                color="error"
-                icon="i-tabler-trash"
-                :loading="actingReportId === report.id"
-                :data-testid="`admin-report-delete-${report.id}`"
-                @click="handleReportAction(report, 'delete')"
-              >
-                {{ t('community.admin.actions.delete') }}
-              </UButton>
-            </div>
-            <p v-else-if="report.resolvedAt" class="text-xs text-muted">
-              {{ t('community.admin.resolvedAt') }}:
-              {{ formatCommunityDate(report.resolvedAt, locale) }}
-            </p>
+          <p v-if="build.description" class="mt-3 line-clamp-2 whitespace-pre-line text-sm text-toned">
+            {{ build.description }}
+          </p>
+          <p class="mt-2 text-xs text-muted">
+            {{ t('community.card.by', { name: build.author.name }) }} ·
+            {{ formatCommunityDate(build.publishedAt ?? build.updatedAt, locale) }}
+          </p>
+          <div class="mt-auto flex flex-wrap gap-1.5 pt-3 text-[11px] text-muted">
+            <span class="rounded-md bg-elevated px-1.5 py-0.5">
+              {{ t('community.card.mods', { count: build.summary.modCount }) }}
+            </span>
+            <span v-if="build.summary.arcaneCount > 0" class="rounded-md bg-elevated px-1.5 py-0.5">
+              {{ t('community.card.arcanes', { count: build.summary.arcaneCount }) }}
+            </span>
+            <span class="rounded-md bg-elevated px-1.5 py-0.5">
+              {{ t('community.card.capacity', { used: build.summary.capacityUsed, max: build.summary.capacityMax }) }}
+            </span>
+            <span class="rounded-md bg-elevated px-1.5 py-0.5">
+              {{ t('community.card.forma', { count: build.summary.formaCount }) }}
+            </span>
           </div>
         </div>
-
-        <DatabasePagination
-          v-if="reportsQuery.data.value"
-          :page="reportsQuery.data.value.page"
-          :total-pages="reportsQuery.data.value.totalPages"
-          @update:page="setPage"
-        />
       </div>
-    </template>
+      <DatabasePagination
+        v-if="buildsQuery.data.value"
+        :page="buildsQuery.data.value.page"
+        :total-pages="buildsQuery.data.value.totalPages"
+        @update:page="setPage"
+      />
+    </div>
+
+    <div v-else class="space-y-4" data-testid="community-guides-tab">
+      <UInput
+        v-model="searchInput"
+        icon="i-tabler-search"
+        :placeholder="t('community.guideSearchPlaceholder')"
+        class="w-full lg:max-w-sm"
+        autocomplete="off"
+        data-testid="community-search"
+      />
+      <div v-if="guidesQuery.isPending.value" class="space-y-3">
+        <div v-for="n in 3" :key="n" class="h-28 animate-pulse rounded-2xl bg-elevated/60" />
+      </div>
+      <div
+        v-else-if="guidesQuery.isError.value"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-error/30 bg-error/5 p-4"
+      >
+        <span class="text-sm text-muted">{{ t('community.loadError') }}</span>
+        <UButton size="xs" variant="outline" color="neutral" @click="guidesQuery.refetch()">
+          {{ t('common.retry') }}
+        </UButton>
+      </div>
+      <p
+        v-else-if="guides.length === 0"
+        class="rounded-2xl border border-dashed border-default p-6 text-center text-sm text-muted"
+        data-testid="community-guides-empty"
+      >
+        {{ t('community.empty.guides') }}
+      </p>
+      <div v-else class="space-y-3" data-testid="community-guides-list">
+        <article
+          v-for="guide in guides"
+          :key="guide.id"
+          class="rounded-2xl border border-default bg-elevated/20 p-4 transition hover:border-primary/50"
+          :data-testid="`community-guide-card-${guide.id}`"
+        >
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2 text-xs text-muted">
+                <span class="rounded-md bg-elevated px-1.5 py-0.5">
+                  {{ t(`community.targetKinds.${guide.target.kind}`) }}
+                </span>
+                <span>{{ guide.target.name }}</span>
+              </div>
+              <RouterLink
+                :to="{ name: 'community-guide-detail', params: { id: guide.id } }"
+                class="mt-1.5 block font-semibold text-highlighted hover:text-primary"
+              >
+                {{ guide.title }}
+              </RouterLink>
+            </div>
+            <CommunityLikeButton
+              target-type="guide"
+              :target-id="guide.id"
+              :like-count="guide.likeCount"
+              :liked-by-me="guide.likedByMe"
+              :is-own="guide.isOwn"
+              size="xs"
+            />
+          </div>
+          <p class="mt-2 line-clamp-3 whitespace-pre-line text-sm text-toned">{{ guide.summary }}</p>
+          <p class="mt-2 text-xs text-muted">
+            {{ t('community.guides.authorLabel') }}：{{ guide.authorName }} ·
+            {{ t(`community.guides.declaration${guide.declaration === 'creator' ? 'Creator' : 'Recommender'}`) }} ·
+            {{ t('community.card.by', { name: guide.author.name }) }} ·
+            {{ formatCommunityDate(guide.publishedAt ?? guide.updatedAt, locale) }}
+          </p>
+        </article>
+      </div>
+      <DatabasePagination
+        v-if="guidesQuery.data.value"
+        :page="guidesQuery.data.value.page"
+        :total-pages="guidesQuery.data.value.totalPages"
+        @update:page="setPage"
+      />
+    </div>
+
+    <CommunityBuildPreviewModal :build-id="previewId" @close="previewId = null" />
+
+    <Teleport to="body">
+      <div
+        v-if="mineOpen"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+        data-testid="community-mine-modal"
+        @click.self="mineOpen = false"
+      >
+        <div
+          class="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-default bg-default shadow-xl"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div class="flex items-center justify-between gap-3 border-b border-default px-4 py-3">
+            <div>
+              <h2 class="text-base font-semibold text-highlighted">{{ t('community.feed.myContent') }}</h2>
+              <p class="text-xs text-muted">{{ t('community.feed.myContentHint') }}</p>
+            </div>
+            <UButton
+              size="xs"
+              variant="ghost"
+              color="neutral"
+              icon="i-tabler-x"
+              :aria-label="t('common.cancel')"
+              @click="mineOpen = false"
+            />
+          </div>
+          <div class="flex items-center gap-1 border-b border-default px-4 py-2">
+            <UButton
+              size="xs"
+              :variant="myTab === 'builds' ? 'solid' : 'outline'"
+              :color="myTab === 'builds' ? 'primary' : 'neutral'"
+              @click="setMyTab('builds')"
+            >
+              {{ t('community.mine.builds') }}
+            </UButton>
+            <UButton
+              size="xs"
+              :variant="myTab === 'guides' ? 'solid' : 'outline'"
+              :color="myTab === 'guides' ? 'primary' : 'neutral'"
+              @click="setMyTab('guides')"
+            >
+              {{ t('community.mine.guides') }}
+            </UButton>
+          </div>
+          <div class="min-h-0 flex-1 overflow-y-auto p-4">
+            <template v-if="myTab === 'builds'">
+              <p v-if="myBuildsQuery.isPending.value" class="text-sm text-muted">{{ t('common.loading') }}</p>
+              <p v-else-if="myBuilds.length === 0" class="text-sm text-muted">{{ t('community.empty.myBuilds') }}</p>
+              <div v-else class="space-y-3">
+                <div
+                  v-for="build in myBuilds"
+                  :key="build.id"
+                  class="rounded-xl border border-default bg-elevated/20 p-3"
+                >
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <UBadge :color="statusColor(build.status)" variant="soft" size="sm">
+                          {{ t(`community.status.${build.status}`) }}
+                        </UBadge>
+                        <span class="text-xs text-muted">{{ build.targetName }}</span>
+                      </div>
+                      <p class="mt-1 font-medium text-highlighted">{{ build.title }}</p>
+                      <p v-if="build.reviewNote" class="mt-1 text-xs text-muted">
+                        {{ t('community.builds.reviewNote') }}：{{ build.reviewNote }}
+                      </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <UButton
+                        v-if="build.status !== 'hidden'"
+                        :to="{ name: 'community-build-edit', params: { id: build.id } }"
+                        size="xs"
+                        variant="outline"
+                        color="neutral"
+                        @click="mineOpen = false"
+                      >
+                        {{ t('community.card.edit') }}
+                      </UButton>
+                      <UButton
+                        size="xs"
+                        variant="outline"
+                        color="error"
+                        :loading="deletingKey === `build:${build.id}`"
+                        @click="removeBuild(build.id)"
+                      >
+                        {{ t('community.card.delete') }}
+                      </UButton>
+                      <UButton
+                        :to="{ name: 'community-build-detail', params: { id: build.id } }"
+                        size="xs"
+                        variant="soft"
+                        @click="mineOpen = false"
+                      >
+                        {{ t('community.card.view') }}
+                      </UButton>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <DatabasePagination
+                v-if="myBuildsQuery.data.value"
+                class="mt-3"
+                :page="myBuildsQuery.data.value.page"
+                :total-pages="myBuildsQuery.data.value.totalPages"
+                @update:page="myPage = $event"
+              />
+            </template>
+            <template v-else>
+              <p v-if="myGuidesQuery.isPending.value" class="text-sm text-muted">{{ t('common.loading') }}</p>
+              <p v-else-if="myGuides.length === 0" class="text-sm text-muted">{{ t('community.empty.myGuides') }}</p>
+              <div v-else class="space-y-3">
+                <div
+                  v-for="guide in myGuides"
+                  :key="guide.id"
+                  class="rounded-xl border border-default bg-elevated/20 p-3"
+                >
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <UBadge :color="statusColor(guide.status)" variant="soft" size="sm">
+                          {{ t(`community.status.${guide.status}`) }}
+                        </UBadge>
+                        <span class="text-xs text-muted">{{ guide.target.name }}</span>
+                      </div>
+                      <p class="mt-1 font-medium text-highlighted">{{ guide.title }}</p>
+                      <p v-if="guide.reviewNote" class="mt-1 text-xs text-muted">
+                        {{ t('community.shortReviews.reviewNote') }}：{{ guide.reviewNote }}
+                      </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <UButton
+                        v-if="guide.status !== 'hidden'"
+                        :to="{ name: 'community-guide-edit', params: { id: guide.id } }"
+                        size="xs"
+                        variant="outline"
+                        color="neutral"
+                        @click="mineOpen = false"
+                      >
+                        {{ t('community.card.edit') }}
+                      </UButton>
+                      <UButton
+                        size="xs"
+                        variant="outline"
+                        color="error"
+                        :loading="deletingKey === `guide:${guide.id}`"
+                        @click="removeGuide(guide.id)"
+                      >
+                        {{ t('community.card.delete') }}
+                      </UButton>
+                      <UButton
+                        :to="{ name: 'community-guide-detail', params: { id: guide.id } }"
+                        size="xs"
+                        variant="soft"
+                        @click="mineOpen = false"
+                      >
+                        {{ t('community.card.view') }}
+                      </UButton>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <DatabasePagination
+                v-if="myGuidesQuery.data.value"
+                class="mt-3"
+                :page="myGuidesQuery.data.value.page"
+                :total-pages="myGuidesQuery.data.value.totalPages"
+                @update:page="myPage = $event"
+              />
+            </template>
+          </div>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>

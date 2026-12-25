@@ -23,6 +23,7 @@ export const SELECTABLE_POLARITIES = [
   'unairu',
   'penjaga',
   'umbra',
+  'omni',
 ] as const
 
 export const MODIFIER_LABEL_MAP: Record<string, string> = {
@@ -149,6 +150,7 @@ const POLARITY_COLORS: Record<string, string> = {
   aura: '#ffd866',
   universal: '#d0d7de',
   none: '#6e7681',
+  omni: '#f2f2f2',
 }
 
 export function polarityColor(polarity: string | null | undefined): string {
@@ -187,6 +189,7 @@ export function isModAllowedInSlot(mod: SimulatorModDto, slot: SimulatorSlotDto)
   if (slot.kind === 'stance') return mod.slotClass === 'stance'
   if (slot.kind === 'normal') return mod.slotClass === 'normal'
   if (slot.kind === 'exilus') return mod.isExilus
+  if (slot.kind === 'connector') return mod.slotClass === 'connector'
   return false
 }
 
@@ -318,6 +321,15 @@ export function normalizeAndValidateLoadout(
         slotKey: slot.key,
         code: 'MOD_NOT_COMPATIBLE',
         message: 'Only Stance mods can be placed in the stance slot.',
+      })
+      normalizedSlots.push({ slotKey: slot.key, modId: null, rank: 0, polarity })
+      continue
+    }
+    if (slot.kind === 'connector' && mod.slotClass !== 'connector') {
+      errors.push({
+        slotKey: slot.key,
+        code: 'MOD_NOT_COMPATIBLE',
+        message: 'Only connector/posture mods can be placed in the connector slot.',
       })
       normalizedSlots.push({ slotKey: slot.key, modId: null, rank: 0, polarity })
       continue
@@ -713,6 +725,9 @@ export function isSimulatableItem(item: {
     return ['Pistol', 'Throwing', 'Dual Pistols'].includes(item.type ?? '')
   }
   if (item.categoryKey === 'melee') return item.type === 'Melee'
+  if (item.categoryKey === 'companions') {
+    return ['Pets', 'Sentinel', 'Companion Weapon', 'Warframe'].includes(item.type ?? '')
+  }
   return false
 }
 
@@ -746,9 +761,17 @@ const KNOWN_ERROR_CODES = new Set([
   'CONTENT_HIDDEN',
   'BUILD_NOT_FOUND',
   'GUIDE_NOT_FOUND',
+  'REVIEW_NOT_FOUND',
   'COMMENT_NOT_FOUND',
   'REPORT_NOT_FOUND',
   'BUILD_INVALID',
+  'GUIDE_INVALID',
+  'REVIEW_INVALID',
+  'LIKE_INVALID',
+  'REVIEW_EXISTS',
+  'PENDING_LIMIT_REACHED',
+  'PUBLISHED_LIMIT_REACHED',
+  'CANNOT_LIKE_OWN',
   'INVALID_ACTION',
   'TARGET_NOT_FOUND',
   'SIMULATOR_TARGET_NOT_FOUND',
@@ -779,6 +802,7 @@ const VALIDATION_KEY_BY_CODE: Record<string, string> = {
   DUPLICATE_ARCANE: 'community.validation.duplicateArcane',
   INVALID_RANK: 'community.validation.invalidRank',
   INVALID_POLARITY: 'community.validation.invalidPolarity',
+  MOD_NOT_CONNECTOR: 'community.validation.modNotConnector',
   INSUFFICIENT_CAPACITY: 'community.validation.insufficientCapacity',
 }
 

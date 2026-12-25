@@ -79,6 +79,7 @@ const CATEGORY_OPTIONS: { value: SimulatorCategory; key: string }[] = [
   { value: 'primary', key: 'primary' },
   { value: 'secondary', key: 'secondary' },
   { value: 'melee', key: 'melee' },
+  { value: 'companions', key: 'companions' },
 ]
 
 const { t } = useI18n()
@@ -104,11 +105,18 @@ const editId = computed(() => {
 const selectedTargetId = ref<string | null>(
   isEdit.value ? null : normalizeOptionalQuery(route.query.target),
 )
+const sourceId = computed(() =>
+  isEdit.value ? '' : (normalizeOptionalQuery(route.query.source) ?? ''),
+)
 
 watch(
-  () => route.query.target,
-  (value) => {
-    if (!isEdit.value) selectedTargetId.value = normalizeOptionalQuery(value)
+  () => [route.query.target, route.query.source],
+  ([value, source]) => {
+    if (isEdit.value) return
+    const nextSource = normalizeOptionalQuery(source) ?? ''
+    if (!nextSource) {
+      selectedTargetId.value = normalizeOptionalQuery(value)
+    }
   },
 )
 
@@ -120,9 +128,22 @@ const buildQuery = useQuery({
 })
 const build = computed(() => buildQuery.data.value ?? null)
 
-const configTargetId = computed(() =>
-  isEdit.value ? (build.value?.targetId ?? '') : (selectedTargetId.value ?? ''),
+const sourceQuery = useQuery({
+  queryKey: computed(() => communityKeys.build(realm.value, apiLang.value, sourceId.value)),
+  queryFn: () => fetchCommunityBuild(sourceId.value, { realm: realm.value, lang: apiLang.value }),
+  enabled: computed(() => Boolean(user.value) && !isEdit.value && Boolean(sourceId.value)),
+  retry: 1,
+})
+const sourceBuild = computed(() => sourceQuery.data.value ?? null)
+const copyMode = computed(
+  () => !isEdit.value && Boolean(sourceId.value) && !selectedTargetId.value,
 )
+
+const configTargetId = computed(() => {
+  if (isEdit.value) return build.value?.targetId ?? ''
+  if (copyMode.value) return sourceBuild.value?.targetId ?? ''
+  return selectedTargetId.value ?? ''
+})
 
 const configQuery = useQuery({
   queryKey: computed(() =>
@@ -134,7 +155,7 @@ const configQuery = useQuery({
     () =>
       Boolean(user.value) &&
       Boolean(configTargetId.value) &&
-      (!isEdit.value || Boolean(build.value)),
+      (isEdit.value ? Boolean(build.value) : copyMode.value ? Boolean(sourceBuild.value) : true),
   ),
   retry: 1,
 })
@@ -142,7 +163,7 @@ const config = computed<SimulatorConfigDto | null>(() => configQuery.data.value 
 const target = computed<SimulatorTargetDto | null>(() => config.value?.target ?? null)
 
 const showTargetPicker = computed(
-  () => !isEdit.value && !selectedTargetId.value,
+  () => !isEdit.value && !selectedTargetId.value && !sourceId.value,
 )
 
 const targetSearchInput = ref('')
@@ -211,12 +232,12 @@ function replaceQuery(patch: Record<string, string | undefined>) {
 
 function chooseTarget(id: string) {
   selectedTargetId.value = id
-  replaceQuery({ target: id })
+  replaceQuery({ target: id, source: undefined })
 }
 
 function clearTarget() {
   selectedTargetId.value = null
-  replaceQuery({ target: undefined })
+  replaceQuery({ target: undefined, source: undefined })
 }
 
 const buildTitle = ref('')
@@ -232,10 +253,12 @@ const serverStatus = computed<CommunityBuildStatus | null>(() =>
   isEdit.value ? (build.value?.status ?? null) : null,
 )
 const locked = computed(() => serverStatus.value === 'hidden')
-const isPublishedMode = computed(() => serverStatus.value === 'published')
+const isDraftMode = computed(
+  () => !isEdit.value || serverStatus.value === 'draft' || serverStatus.value === null,
+)
 
 watch(
-  [target, () => (isEdit.value ? build.value : null), isEdit, editId],
+  [target, () => (isEdit.value ? build.value : sourceBuild.value), isEdit, editId, copyMode],
   () => {
     const current = target.value
     if (!current) return
@@ -248,6 +271,15 @@ watch(
       buildTitle.value = loaded.title
       description.value = loaded.description
       loadout.value = normalizeLoadout(current, loaded.loadout)
+    } else if (copyMode.value) {
+      const source = sourceBuild.value
+      if (!source) return
+      const key = `copy:${source.id}:${source.updatedAt}`
+      if (initializedKey.value === key) return
+      initializedKey.value = key
+      buildTitle.value = source.title.slice(0, 80)
+      description.value = source.description
+      loadout.value = normalizeLoadout(current, source.loadout)
     } else {
       const key = `new:${current.id}`
       if (initializedKey.value === key) return
@@ -507,7 +539,9 @@ const headerTitle = computed(() =>
 const backLink = computed(() =>
   isEdit.value
     ? { name: 'community-build-detail', params: { id: editId.value } }
-    : { name: 'community' },
+    : copyMode.value && sourceId.value
+      ? { name: 'community-build-detail', params: { id: sourceId.value } }
+      : { name: 'community', query: { tab: 'builds' } },
 )
 
 useHead({ title: headerTitle })
@@ -682,6 +716,34 @@ async function removeBuild() {
         </div>
       </div>
 
+      <div
+        v-else-if="copyMode && sourceQuery.isPending.value"
+        class="space-y-4"
+        data-testid="build-editor-source-loading"
+      >
+        <div class="h-24 animate-pulse rounded-2xl bg-elevated/60" />
+        <div class="h-72 animate-pulse rounded-2xl bg-elevated/60" />
+      </div>
+
+      <div
+        v-else-if="copyMode && sourceQuery.isError.value"
+        class="rounded-2xl border border-error/40 bg-error/5 p-5"
+        data-testid="build-editor-source-error"
+      >
+        <p class="font-medium text-highlighted">{{ t('community.loadError') }}</p>
+        <p class="mt-1 text-sm text-muted">
+          {{ communityErrorMessage(sourceQuery.error.value, (key) => t(key)) }}
+        </p>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <UButton size="sm" variant="outline" color="neutral" @click="sourceQuery.refetch()">
+            {{ t('common.retry') }}
+          </UButton>
+          <UButton :to="{ name: 'community', query: { tab: 'builds' } }" size="sm" variant="outline" color="neutral">
+            {{ t('community.backToCommunity') }}
+          </UButton>
+        </div>
+      </div>
+
       <section
         v-else-if="showTargetPicker"
         class="space-y-4 rounded-2xl border border-default bg-elevated/20 p-4 sm:p-5"
@@ -851,6 +913,35 @@ async function removeBuild() {
               {{ t('community.editor.targetLockedNote') }}
             </span>
           </div>
+        </div>
+
+        <div
+          v-if="copyMode && sourceBuild"
+          class="rounded-2xl border border-info/30 bg-info/5 p-4 text-sm text-info"
+          data-testid="build-editor-copy-notice"
+        >
+          {{ t('community.editor.copyNotice', { name: sourceBuild.author.name }) }}
+        </div>
+
+        <div
+          v-if="serverStatus && serverStatus !== 'draft' && serverStatus !== 'hidden'"
+          class="rounded-2xl border p-4 text-sm"
+          :class="
+            serverStatus === 'approved'
+              ? 'border-success/40 bg-success/10 text-success'
+              : serverStatus === 'pending'
+                ? 'border-warning/40 bg-warning/10 text-warning'
+                : 'border-error/40 bg-error/10 text-error'
+          "
+          data-testid="build-editor-status"
+        >
+          <p class="font-medium">{{ t(`community.status.${serverStatus}`) }}</p>
+          <p v-if="serverStatus === 'pending'" class="mt-0.5">{{ t('community.builds.pendingNotice') }}</p>
+          <p v-else-if="serverStatus === 'approved'" class="mt-0.5">{{ t('community.editor.publishedNote') }}</p>
+          <p v-else-if="serverStatus === 'rejected'" class="mt-0.5">{{ t('community.builds.rejectedNotice') }}</p>
+          <p v-if="build?.reviewNote" class="mt-1 text-xs">
+            {{ t('community.builds.reviewNote') }}：{{ build.reviewNote }}
+          </p>
         </div>
 
         <div
@@ -1257,14 +1348,18 @@ async function removeBuild() {
 
               <p class="text-xs text-muted">
                 {{
-                  isEdit && isPublishedMode
+                  serverStatus === 'approved'
                     ? t('community.editor.publishedNote')
-                    : t('community.editor.draftNote')
+                    : serverStatus === 'pending'
+                      ? t('community.editor.pendingNote')
+                      : serverStatus === 'rejected'
+                        ? t('community.editor.rejectedNote')
+                        : t('community.editor.draftNote')
                 }}
               </p>
 
               <div class="flex flex-col gap-2">
-                <template v-if="!isEdit || !isPublishedMode">
+                <template v-if="isDraftMode">
                   <UButton
                     :loading="savingStatus === 'published'"
                     :disabled="!canPublish"

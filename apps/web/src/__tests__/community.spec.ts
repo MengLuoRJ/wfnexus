@@ -460,4 +460,68 @@ describe('community loadout helpers', () => {
     expect(formatCommunityDate(null, 'zh-CN')).toBe('')
     expect(formatCommunityDate('2026-12-22T12:00:00.000Z', 'en-US')).toMatch(/2026/)
   })
+
+  it('supports companion connector slots and omni polarity', () => {
+    const normalMod = makeMod({ id: 'companion-normal', slotClass: 'normal', baseDrain: 4 })
+    const postureMod = makeMod({
+      id: 'posture-mod',
+      slotClass: 'connector',
+      polarity: 'omni',
+      baseDrain: 1,
+      fusionLimit: 3,
+    })
+    const target: SimulatorTargetDto = {
+      id: 'item-carrier-prime',
+      uniqueName: '/Lotus/Types/Sentinels/SentinelPowersuits/PrimeCarrierPowerSuit',
+      name: 'Carrier Prime',
+      nameEn: 'Carrier Prime',
+      nameZh: '搬运者 Prime',
+      categoryKey: 'companions',
+      categoryName: 'Companions',
+      type: 'Sentinel',
+      typeName: 'Sentinel',
+      imageUrl: null,
+      isPrime: true,
+      baseStats: {},
+      baseDamage: [],
+      baseCapacity: 30,
+      polarities: [],
+      slots: [
+        { key: 'normal-0', kind: 'normal', index: 0, initialPolarity: 'none' },
+        { key: 'connector', kind: 'connector', index: 0, initialPolarity: 'none' },
+      ],
+      mods: [normalMod, postureMod],
+      arcanes: [],
+    }
+    expect(isSimulatableItem({ categoryKey: 'companions', type: 'Sentinel' })).toBe(true)
+    expect(isSimulatableItem({ categoryKey: 'companions', type: 'Pets' })).toBe(true)
+    expect(isSimulatableItem({ categoryKey: 'companions', type: 'Pistol' })).toBe(false)
+
+    const connectorSlot = target.slots[1]!
+    expect(isModAllowedInSlot(postureMod, connectorSlot)).toBe(true)
+    expect(isModAllowedInSlot(normalMod, connectorSlot)).toBe(false)
+    expect(getModsForSlot(target, connectorSlot).map((mod) => mod.id)).toEqual(['posture-mod'])
+    expect(polarityMatches('omni', 'omni')).toBe(true)
+
+    const valid = normalizeAndValidateLoadout(target, {
+      slots: [{ slotKey: 'connector', modId: 'posture-mod', rank: 1, polarity: 'omni' }],
+    })
+    expect(valid.errors).toEqual([])
+    expect(valid.loadout.slots.find((slot) => slot.slotKey === 'connector')).toMatchObject({
+      modId: 'posture-mod',
+      rank: 1,
+      polarity: 'omni',
+    })
+    expect(summarizeLoadout(target, valid.loadout)).toMatchObject({
+      modCount: 1,
+      capacityUsed: 2,
+      capacityMax: 30,
+      formaCount: 1,
+    })
+
+    const invalid = normalizeAndValidateLoadout(target, {
+      slots: [{ slotKey: 'connector', modId: 'companion-normal', rank: 0, polarity: 'omni' }],
+    })
+    expect(invalid.errors.map((error) => error.code)).toContain('MOD_NOT_COMPATIBLE')
+  })
 })

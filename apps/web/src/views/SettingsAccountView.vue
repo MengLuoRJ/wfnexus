@@ -12,6 +12,7 @@ import AccountFeedbackPanel from '@/components/AccountFeedbackPanel.vue'
 import AccountMessagesPanel from '@/components/AccountMessagesPanel.vue'
 import AccountSecurityPanel from '@/components/AccountSecurityPanel.vue'
 import SettingsExperienceCard from '@/components/SettingsExperienceCard.vue'
+import SettingsRewardCard from '@/components/SettingsRewardCard.vue'
 import {
   NICKNAME_ISSUE_KEYS,
   getNicknameIssue,
@@ -48,32 +49,22 @@ const { data: me, isPending, isError, refetch } = useQuery({
 })
 
 const spaces = computed(() => me.value?.spaces ?? [])
-const isAdmin = computed(() => me.value?.user.role === 'admin')
 
 const activeTab = computed<AccountTab>(() => {
   const value = route.query.tab
-  if (value === 'spaces') return isAdmin.value ? 'profile' : 'spaces'
-  if (value === 'feedback') return isAdmin.value ? 'profile' : 'feedback'
-  if (value === 'security' || value === 'messages') return value
+  if (value === 'spaces' || value === 'security' || value === 'messages' || value === 'feedback') {
+    return value
+  }
   return 'profile'
 })
 
-const tabs = computed<Array<{ key: AccountTab; label: string; icon: string }>>(() => {
-  const items: Array<{ key: AccountTab; label: string; icon: string }> = [
-    { key: 'profile', label: t('settings.tabProfile'), icon: 'i-tabler-user-circle' },
-  ]
-  if (!isAdmin.value) {
-    items.push({ key: 'spaces', label: t('settings.tabSpaces'), icon: 'i-tabler-database' })
-  }
-  items.push(
-    { key: 'security', label: t('settings.tabSecurity'), icon: 'i-tabler-shield-check' },
-    { key: 'messages', label: t('settings.tabMessages'), icon: 'i-tabler-mail' },
-  )
-  if (!isAdmin.value) {
-    items.push({ key: 'feedback', label: t('settings.tabFeedback'), icon: 'i-tabler-lifebuoy' })
-  }
-  return items
-})
+const tabs = computed<Array<{ key: AccountTab; label: string; icon: string }>>(() => [
+  { key: 'profile', label: t('settings.tabProfile'), icon: 'i-tabler-user-circle' },
+  { key: 'spaces', label: t('settings.tabSpaces'), icon: 'i-tabler-database' },
+  { key: 'security', label: t('settings.tabSecurity'), icon: 'i-tabler-shield-check' },
+  { key: 'messages', label: t('settings.tabMessages'), icon: 'i-tabler-mail' },
+  { key: 'feedback', label: t('settings.tabFeedback'), icon: 'i-tabler-lifebuoy' },
+])
 
 const displayName = computed(() => me.value?.user.nickname || me.value?.user.name || '')
 const nicknameLocked = computed(() => Boolean(me.value?.user.nicknameNextChangeAt))
@@ -283,7 +274,12 @@ function realmDescription(space: PlayerSpace) {
               </dl>
             </UCard>
 
-            <SettingsExperienceCard v-if="!isAdmin" />
+            <div class="grid gap-4 md:grid-cols-2">
+              <SettingsRewardCard kind="prestige" />
+              <SettingsRewardCard kind="points" />
+            </div>
+
+            <SettingsExperienceCard />
           </template>
 
           <template v-else-if="activeTab === 'spaces'">

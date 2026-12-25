@@ -66,3 +66,30 @@ export interface CheckinResultDto {
   nextResetAt: string
   serverTime: string
 }
+
+export interface RewardHistoryItemDto {
+  id: string
+  amount: number
+  source: string
+  createdAt: string
+}
+
+export interface PrestigeHistoryDto {
+  totalPrestige: number
+  page: number
+  pageSize: number
+  total: number
+  totalPages: number
+  items: RewardHistoryItemDto[]
+  serverTime: string
+}
+
+export interface PointsHistoryDto {
+  totalPoints: number
+  page: number
+  pageSize: number
+  total: number
+  totalPages: number
+  items: RewardHistoryItemDto[]
+  serverTime: string
+}

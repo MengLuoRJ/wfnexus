@@ -75,15 +75,6 @@ const heatmapWeeks = computed<HeatmapCell[][]>(() => {
 const totalXpLabel = computed(() =>
   new Intl.NumberFormat(locale.value).format(experience.value?.totalXp ?? 0),
 )
-const totalPrestigeLabel = computed(() =>
-  (experience.value?.totalPrestige ?? 0).toLocaleString(locale.value, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }),
-)
-const totalPointsLabel = computed(() =>
-  new Intl.NumberFormat(locale.value).format(experience.value?.totalPoints ?? 0),
-)
 
 const checkedIn = computed(() => checkins.value?.checkedIn ?? false)
 const rewardXp = computed(() => checkins.value?.rewardXp ?? 3)
@@ -179,32 +170,14 @@ function experienceKey(item: ExperienceItemDto) {
 
     <div class="space-y-6">
       <div class="rounded-xl border border-default p-4">
-        <div class="flex flex-wrap items-start justify-between gap-4">
-          <div class="grid flex-1 gap-4 sm:grid-cols-3">
-            <div>
-              <p class="text-xs font-medium uppercase tracking-wide text-muted">
-                {{ t('settings.experience.totalLabel') }}
-              </p>
-              <p class="mt-1 text-3xl font-bold tabular-nums text-highlighted" data-testid="experience-total">
-                {{ experience ? totalXpLabel : '—' }}
-              </p>
-            </div>
-            <div>
-              <p class="text-xs font-medium uppercase tracking-wide text-muted">
-                {{ t('settings.experience.prestigeLabel') }}
-              </p>
-              <p class="mt-1 text-2xl font-bold tabular-nums text-highlighted" data-testid="experience-prestige">
-                {{ experience ? totalPrestigeLabel : '—' }}
-              </p>
-            </div>
-            <div>
-              <p class="text-xs font-medium uppercase tracking-wide text-muted">
-                {{ t('settings.experience.pointsLabel') }}
-              </p>
-              <p class="mt-1 text-2xl font-bold tabular-nums text-highlighted" data-testid="experience-points">
-                {{ experience ? totalPointsLabel : '—' }}
-              </p>
-            </div>
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p class="text-xs font-medium uppercase tracking-wide text-muted">
+              {{ t('settings.experience.totalLabel') }}
+            </p>
+            <p class="mt-1 text-3xl font-bold tabular-nums text-highlighted" data-testid="experience-total">
+              {{ experience ? totalXpLabel : '—' }}
+            </p>
           </div>
           <UBadge
             v-if="checkins"

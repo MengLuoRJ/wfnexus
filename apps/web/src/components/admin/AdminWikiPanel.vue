@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { useQuery, useQueryClient } from '@tanstack/vue-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@nuxt/ui/composables'
 import {
@@ -13,20 +13,33 @@ import {
   rejectWikiRevision,
   updateAdminWikiPage,
   wikiKeys,
-  type WikiAdminRevisionListItemDto,
   type WikiAdminPageListItemDto,
+  type WikiAdminRevisionListItemDto,
+  type WikiAdminRevisionStatsDto,
   type WikiLlmVerdict,
   type WikiRevisionDetailDto,
   type WikiRevisionStatus,
 } from '@/api/wiki'
+import AdminStatCard from '@/components/admin/AdminStatCard.vue'
+import DatabasePagination from '@/components/DatabasePagination.vue'
 import WikiHistoryDialog from '@/components/WikiHistoryDialog.vue'
+
+type WikiTab = 'pending' | 'pages'
+type WikiStatusFilter = WikiRevisionStatus | 'all'
+
+const props = withDefaults(
+  defineProps<{
+    stats?: WikiAdminRevisionStatsDto | null
+  }>(),
+  { stats: null },
+)
 
 const { t, locale } = useI18n()
 const toast = useToast()
 const queryClient = useQueryClient()
 
-const tab = ref<'pending' | 'pages'>('pending')
-const status = ref<WikiRevisionStatus | 'all'>('pending')
+const tab = ref<WikiTab>('pending')
+const status = ref<WikiStatusFilter>('pending')
 const revisionPage = ref(1)
 const pageSearch = ref('')
 const pageQueryText = ref('')
@@ -46,11 +59,27 @@ const historyOpen = ref(false)
 const historyPageId = ref<string | null>(null)
 const historyLabel = ref('')
 
-const statusOptions = computed(() => [
-  { value: 'pending', label: t('adminWiki.statusPending') },
-  { value: 'approved', label: t('adminWiki.statusApproved') },
-  { value: 'rejected', label: t('adminWiki.statusRejected') },
-  { value: 'all', label: t('adminWiki.statusAll') },
+const statusCards = computed(() => [
+  {
+    value: 'pending' as const,
+    label: t('adminCenter.reviewCenter.cards.pendingRevisions'),
+    count: props.stats?.pending,
+  },
+  {
+    value: 'approved' as const,
+    label: t('adminCenter.reviewCenter.cards.approvedRevisions'),
+    count: props.stats?.approved,
+  },
+  {
+    value: 'rejected' as const,
+    label: t('adminCenter.reviewCenter.cards.rejectedRevisions'),
+    count: props.stats?.rejected,
+  },
+  {
+    value: 'all' as const,
+    label: t('adminCenter.reviewCenter.cards.allRevisions'),
+    count: props.stats?.total,
+  },
 ])
 
 const revisionsQuery = useQuery({
@@ -61,6 +90,7 @@ const revisionsQuery = useQuery({
       page: revisionPage.value,
     }),
   enabled: computed(() => tab.value === 'pending'),
+  placeholderData: keepPreviousData,
   retry: 1,
 })
 
@@ -72,6 +102,7 @@ const pagesQuery = useQuery({
       page: pagesPage.value,
     }),
   enabled: computed(() => tab.value === 'pages'),
+  placeholderData: keepPreviousData,
   retry: 1,
 })
 
@@ -83,6 +114,11 @@ const pages = computed(() => pagesData.value?.items ?? [])
 watch(status, () => {
   revisionPage.value = 1
 })
+
+function selectStatus(next: WikiStatusFilter) {
+  status.value = next
+  revisionPage.value = 1
+}
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }).format(
@@ -99,9 +135,21 @@ function localeLabel(value: string) {
 
 function entityLabel(item: WikiAdminRevisionListItemDto) {
   if (item.entity) {
-    return `${item.entity.title}（${item.revision.pageId ? item.page.entityKind : item.page.entityKind} · ${item.page.entityId}）`
+    return `${item.entity.title}（${item.page.entityKind} · ${item.page.entityId}）`
   }
   return `${item.page.entityKind} · ${item.page.entityId}`
+}
+
+function revisionStatusLabel(value: WikiRevisionStatus) {
+  if (value === 'pending') return t('adminWiki.statusPending')
+  if (value === 'approved') return t('adminWiki.statusApproved')
+  return t('adminWiki.statusRejected')
+}
+
+function revisionStatusColor(value: WikiRevisionStatus): 'warning' | 'success' | 'error' {
+  if (value === 'approved') return 'success'
+  if (value === 'rejected') return 'error'
+  return 'warning'
 }
 
 function verdictLabel(verdict: WikiLlmVerdict) {
@@ -246,6 +294,14 @@ function applyPageSearch() {
   pagesPage.value = 1
 }
 
+function refreshActive() {
+  if (tab.value === 'pending') {
+    void revisionsQuery.refetch()
+  } else {
+    void pagesQuery.refetch()
+  }
+}
+
 function goRevisionPage(next: number) {
   if (next < 1 || (revisionsData.value && next > revisionsData.value.totalPages)) return
   revisionPage.value = next
@@ -258,64 +314,85 @@ function goPagesPage(next: number) {
 </script>
 
 <template>
-  <div class="space-y-5" data-testid="admin-wiki-panel">
-    <div class="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h2 class="text-lg font-semibold text-highlighted">{{ t('adminWiki.title') }}</h2>
-        <p class="mt-1 text-sm text-muted">{{ t('adminWiki.subtitle') }}</p>
+  <div class="space-y-4" data-testid="admin-wiki-panel">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex rounded-lg border border-default p-0.5">
+        <button
+          type="button"
+          class="rounded-md px-3 py-1.5 text-xs font-medium transition-colors"
+          :class="tab === 'pending' ? 'bg-primary/10 text-primary' : 'text-muted hover:text-highlighted'"
+          data-testid="admin-wiki-tab-pending"
+          @click="tab = 'pending'"
+        >
+          {{ t('adminWiki.pendingTab') }}
+        </button>
+        <button
+          type="button"
+          class="rounded-md px-3 py-1.5 text-xs font-medium transition-colors"
+          :class="tab === 'pages' ? 'bg-primary/10 text-primary' : 'text-muted hover:text-highlighted'"
+          data-testid="admin-wiki-tab-pages"
+          @click="tab = 'pages'"
+        >
+          {{ t('adminWiki.pagesTab') }}
+        </button>
       </div>
+
       <div class="flex flex-wrap items-center gap-2">
-        <div class="flex rounded-lg border border-default p-0.5">
-          <button
-            type="button"
-            class="rounded-md px-3 py-1.5 text-xs font-medium transition-colors"
-            :class="tab === 'pending' ? 'bg-primary/10 text-primary' : 'text-muted hover:text-highlighted'"
-            data-testid="admin-wiki-tab-pending"
-            @click="tab = 'pending'"
-          >
-            {{ t('adminWiki.pendingTab') }}
-          </button>
-          <button
-            type="button"
-            class="rounded-md px-3 py-1.5 text-xs font-medium transition-colors"
-            :class="tab === 'pages' ? 'bg-primary/10 text-primary' : 'text-muted hover:text-highlighted'"
-            data-testid="admin-wiki-tab-pages"
-            @click="tab = 'pages'"
-          >
-            {{ t('adminWiki.pagesTab') }}
-          </button>
-        </div>
-        <template v-if="tab === 'pending'">
-          <select
-            v-model="status"
-            class="rounded-lg border border-default bg-default px-2 py-1.5 text-xs text-highlighted"
-            :aria-label="t('adminWiki.statusLabel')"
-            data-testid="admin-wiki-status-filter"
-          >
-            <option v-for="option in statusOptions" :key="option.value" :value="option.value">
-              {{ option.label }}
-            </option>
-          </select>
-        </template>
-        <template v-else>
+        <template v-if="tab === 'pages'">
           <UInput
             v-model="pageSearch"
             :placeholder="t('adminWiki.pages.searchPlaceholder')"
             icon="i-tabler-search"
             size="sm"
-            class="w-52"
+            class="w-56"
             data-testid="admin-wiki-page-search"
             @keyup.enter="applyPageSearch"
           />
-          <UButton size="xs" variant="outline" color="neutral" @click="applyPageSearch">
-            {{ t('adminWiki.preview') }}
+          <UButton
+            size="sm"
+            variant="outline"
+            color="neutral"
+            icon="i-tabler-search"
+            :aria-label="t('adminWiki.pages.search')"
+            @click="applyPageSearch"
+          >
+            {{ t('adminWiki.pages.search') }}
           </UButton>
         </template>
+        <span
+          v-if="tab === 'pending' && revisionsData"
+          class="text-xs text-muted"
+        >
+          {{ t('adminCenter.common.total', { total: revisionsData.total }) }}
+        </span>
+        <UButton
+          icon="i-tabler-refresh"
+          variant="outline"
+          color="neutral"
+          size="sm"
+          :loading="tab === 'pending' ? revisionsQuery.isFetching.value : pagesQuery.isFetching.value"
+          :aria-label="t('adminCenter.reviewCenter.actions.refresh')"
+          @click="refreshActive"
+        />
       </div>
     </div>
 
     <template v-if="tab === 'pending'">
-      <p v-if="revisionsQuery.isPending.value" class="text-sm text-muted">{{ t('adminWiki.loading') }}</p>
+      <div class="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="admin-wiki-status-cards">
+        <AdminStatCard
+          v-for="card in statusCards"
+          :key="card.value"
+          :label="card.label"
+          :value="card.count ?? '—'"
+          :active="status === card.value"
+          :data-testid="`admin-wiki-status-${card.value}`"
+          @select="selectStatus(card.value)"
+        />
+      </div>
+
+      <p v-if="revisionsQuery.isPending.value" class="rounded-xl border border-default p-6 text-center text-sm text-muted">
+        {{ t('adminWiki.loading') }}
+      </p>
       <UAlert
         v-else-if="revisionsQuery.isError.value"
         color="error"
@@ -329,182 +406,208 @@ function goPagesPage(next: number) {
       >
         {{ t('adminWiki.emptyPending') }}
       </p>
-      <div v-else class="space-y-3" data-testid="admin-wiki-revision-list">
-        <article
-          v-for="item in revisions"
-          :key="item.revision.id"
-          class="space-y-3 rounded-xl border border-default p-4"
-          data-testid="admin-wiki-revision-card"
-        >
-          <div class="flex flex-wrap items-start justify-between gap-2">
-            <div class="min-w-0 space-y-1">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="text-sm font-semibold text-highlighted">
-                  {{ entityLabel(item) }}
-                </span>
-                <UBadge color="neutral" variant="soft" size="sm">
-                  {{ localeLabel(item.page.locale) }}
-                </UBadge>
-                <UBadge
-                  :color="
-                    item.revision.status === 'pending'
-                      ? 'warning'
-                      : item.revision.status === 'approved'
-                        ? 'success'
-                        : 'error'
-                  "
-                  variant="soft"
-                  size="sm"
+      <template v-else>
+        <div class="overflow-x-auto rounded-xl border border-default" data-testid="admin-wiki-revision-list">
+          <table class="w-full min-w-[1180px] text-sm" data-testid="admin-wiki-revision-table">
+            <thead class="bg-elevated/30">
+              <tr class="border-b border-default text-left text-xs text-muted">
+                <th class="px-3 py-2.5 font-medium">{{ t('adminCenter.reviewCenter.columns.entity') }}</th>
+                <th class="px-3 py-2.5 font-medium">{{ t('adminCenter.reviewCenter.columns.editSummary') }}</th>
+                <th class="px-3 py-2.5 font-medium whitespace-nowrap">{{ t('adminCenter.reviewCenter.columns.submittedBy') }}</th>
+                <th class="px-3 py-2.5 font-medium">{{ t('adminCenter.reviewCenter.columns.aiReview') }}</th>
+                <th class="px-3 py-2.5 font-medium whitespace-nowrap">{{ t('adminCenter.reviewCenter.columns.status') }}</th>
+                <th class="px-3 py-2.5 font-medium">{{ t('adminCenter.reviewCenter.columns.actions') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <template v-for="item in revisions" :key="item.revision.id">
+                <tr class="border-b border-default/60 align-top last:border-0" data-testid="admin-wiki-revision-row">
+                  <td class="min-w-[220px] px-3 py-3">
+                    <p class="font-medium break-words text-highlighted">
+                      {{ item.entity?.title ?? `${item.page.entityKind} · ${item.page.entityId}` }}
+                    </p>
+                    <p class="mt-0.5 text-[11px] break-all text-muted">
+                      {{ item.page.entityKind }} · {{ item.page.entityId }}
+                    </p>
+                    <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                      <UBadge color="neutral" variant="soft" size="sm">
+                        {{ localeLabel(item.page.locale) }}
+                      </UBadge>
+                      <span class="text-[11px] text-muted">
+                        {{ t('wiki.history.version', { n: item.revision.revisionNo }) }}
+                      </span>
+                    </div>
+                  </td>
+                  <td class="max-w-[260px] min-w-[180px] px-3 py-3">
+                    <p
+                      class="line-clamp-3 text-xs break-words text-toned"
+                      :title="item.revision.editSummary"
+                    >
+                      {{ item.revision.editSummary || t('adminWiki.noSummary') }}
+                    </p>
+                  </td>
+                  <td class="px-3 py-3 whitespace-nowrap">
+                    <p class="text-xs text-toned">{{ item.revision.author.name }}</p>
+                    <p class="mt-0.5 text-[11px] text-muted">
+                      {{ formatDate(item.revision.createdAt) }}
+                    </p>
+                  </td>
+                  <td class="max-w-[240px] min-w-[180px] px-3 py-3">
+                    <div v-if="item.revision.llmReview" data-testid="admin-wiki-llm-review">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <UBadge
+                          :color="verdictColor(item.revision.llmReview.verdict)"
+                          variant="soft"
+                          size="sm"
+                        >
+                          {{ verdictLabel(item.revision.llmReview.verdict) }}
+                        </UBadge>
+                        <span class="text-[11px] text-muted">
+                          {{ item.revision.llmReview.model }}
+                        </span>
+                      </div>
+                      <p
+                        class="mt-1 line-clamp-2 text-[11px] break-words text-toned"
+                        :title="item.revision.llmReview.reason"
+                      >
+                        {{ item.revision.llmReview.reason }}
+                      </p>
+                    </div>
+                    <span v-else class="text-xs text-muted">—</span>
+                  </td>
+                  <td class="px-3 py-3 whitespace-nowrap">
+                    <UBadge
+                      :color="revisionStatusColor(item.revision.status)"
+                      variant="soft"
+                      size="sm"
+                    >
+                      {{ revisionStatusLabel(item.revision.status) }}
+                    </UBadge>
+                  </td>
+                  <td class="min-w-[250px] px-3 py-3">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <UButton
+                        size="xs"
+                        variant="outline"
+                        color="neutral"
+                        icon="i-tabler-file-text"
+                        data-testid="admin-wiki-preview"
+                        @click="openPreview(item.revision.id, entityLabel(item))"
+                      >
+                        {{ t('adminWiki.preview') }}
+                      </UButton>
+                      <UButton
+                        v-if="item.revision.status === 'pending'"
+                        size="xs"
+                        variant="outline"
+                        color="info"
+                        icon="i-tabler-sparkles"
+                        :loading="aiReviewingId === item.revision.id"
+                        data-testid="admin-wiki-ai-review"
+                        @click="runAiReview(item)"
+                      >
+                        {{
+                          aiReviewingId === item.revision.id
+                            ? t('adminWiki.aiReviewing')
+                            : t('adminWiki.aiReview')
+                        }}
+                      </UButton>
+                      <template
+                        v-if="
+                          item.revision.status === 'pending' &&
+                          rejectNoteId !== item.revision.id
+                        "
+                      >
+                        <UButton
+                          size="xs"
+                          color="success"
+                          icon="i-tabler-circle-check"
+                          :loading="actingId === item.revision.id"
+                          data-testid="admin-wiki-approve"
+                          @click="approve(item)"
+                        >
+                          {{ t('adminWiki.approve') }}
+                        </UButton>
+                        <UButton
+                          size="xs"
+                          color="error"
+                          variant="outline"
+                          icon="i-tabler-x"
+                          :disabled="Boolean(actingId)"
+                          data-testid="admin-wiki-reject"
+                          @click="beginReject(item.revision.id)"
+                        >
+                          {{ t('adminWiki.reject') }}
+                        </UButton>
+                      </template>
+                    </div>
+                  </td>
+                </tr>
+                <tr
+                  v-if="rejectNoteId === item.revision.id"
+                  class="border-b border-default/60 last:border-0"
                 >
-                  {{
-                    item.revision.status === 'pending'
-                      ? t('adminWiki.statusPending')
-                      : item.revision.status === 'approved'
-                        ? t('adminWiki.statusApproved')
-                        : t('adminWiki.statusRejected')
-                  }}
-                </UBadge>
-                <span class="text-xs text-muted">
-                  {{ t('wiki.history.version', { n: item.revision.revisionNo }) }}
-                </span>
-              </div>
-              <p class="text-xs text-muted">
-                {{ t('adminWiki.authorLabel') }}：{{ item.revision.author.name }} ·
-                {{ t('adminWiki.submittedAt') }}：{{ formatDate(item.revision.createdAt) }}
-              </p>
-              <p class="text-sm text-toned">
-                <span class="text-xs text-muted">{{ t('adminWiki.editSummary') }}：</span>
-                {{ item.revision.editSummary || t('adminWiki.noSummary') }}
-              </p>
-            </div>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <UButton
-                size="xs"
-                variant="outline"
-                color="neutral"
-                icon="i-tabler-file-text"
-                data-testid="admin-wiki-preview"
-                @click="openPreview(item.revision.id, entityLabel(item))"
-              >
-                {{ t('adminWiki.preview') }}
-              </UButton>
-              <UButton
-                v-if="item.revision.status === 'pending'"
-                size="xs"
-                variant="outline"
-                color="info"
-                icon="i-tabler-sparkles"
-                :loading="aiReviewingId === item.revision.id"
-                data-testid="admin-wiki-ai-review"
-                @click="runAiReview(item)"
-              >
-                {{ aiReviewingId === item.revision.id ? t('adminWiki.aiReviewing') : t('adminWiki.aiReview') }}
-              </UButton>
-            </div>
-          </div>
-
-          <div
-            v-if="item.revision.llmReview"
-            class="rounded-lg border border-default bg-elevated/30 p-3 text-xs"
-            data-testid="admin-wiki-llm-review"
-          >
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="font-medium text-muted">{{ t('adminWiki.aiVerdict') }}：</span>
-              <UBadge
-                :color="verdictColor(item.revision.llmReview.verdict)"
-                variant="soft"
-                size="sm"
-              >
-                {{ verdictLabel(item.revision.llmReview.verdict) }}
-              </UBadge>
-              <span class="text-muted">{{ item.revision.llmReview.model }}</span>
-              <span class="text-muted">{{ formatDate(item.revision.llmReview.reviewedAt) }}</span>
-            </div>
-            <p class="mt-1.5 text-toned">
-              <span class="text-muted">{{ t('adminWiki.aiReason') }}：</span>
-              {{ item.revision.llmReview.reason }}
-            </p>
-          </div>
-
-          <div v-if="rejectNoteId === item.revision.id" class="flex flex-wrap items-center gap-2">
-            <UInput
-              v-model="rejectNote"
-              :placeholder="t('adminWiki.rejectingNote')"
-              size="sm"
-              class="min-w-56 flex-1"
-              data-testid="admin-wiki-reject-note"
-            />
-            <UButton
-              size="xs"
-              color="error"
-              :loading="actingId === item.revision.id"
-              data-testid="admin-wiki-reject-confirm"
-              @click="confirmReject(item)"
-            >
-              {{ t('adminWiki.reject') }}
-            </UButton>
-            <UButton
-              size="xs"
-              variant="outline"
-              color="neutral"
-              @click="rejectNoteId = null"
-            >
-              {{ t('wiki.editor.cancel') }}
-            </UButton>
-          </div>
-          <div v-else-if="item.revision.status === 'pending'" class="flex flex-wrap items-center gap-2">
-            <UButton
-              size="xs"
-              color="success"
-              icon="i-tabler-circle-check"
-              :loading="actingId === item.revision.id"
-              data-testid="admin-wiki-approve"
-              @click="approve(item)"
-            >
-              {{ t('adminWiki.approve') }}
-            </UButton>
-            <UButton
-              size="xs"
-              color="error"
-              variant="outline"
-              icon="i-tabler-x"
-              :disabled="Boolean(actingId)"
-              data-testid="admin-wiki-reject"
-              @click="beginReject(item.revision.id)"
-            >
-              {{ t('adminWiki.reject') }}
-            </UButton>
-          </div>
-        </article>
-      </div>
-
-      <div v-if="revisionsData && revisionsData.totalPages > 1" class="flex items-center justify-between text-xs text-muted">
-        <span>{{ t('adminCenter.common.pageOf', { page: revisionsData.page, total: revisionsData.totalPages }) }}</span>
-        <div class="flex gap-2">
-          <UButton
-            size="xs"
-            variant="outline"
-            color="neutral"
-            :disabled="revisionPage <= 1"
-            @click="goRevisionPage(revisionPage - 1)"
-          >
-            {{ t('adminCenter.common.prevPage') }}
-          </UButton>
-          <UButton
-            size="xs"
-            variant="outline"
-            color="neutral"
-            :disabled="revisionPage >= revisionsData.totalPages"
-            @click="goRevisionPage(revisionPage + 1)"
-          >
-            {{ t('adminCenter.common.nextPage') }}
-          </UButton>
+                  <td colspan="6" class="bg-elevated/20 px-3 py-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <UInput
+                        v-model="rejectNote"
+                        :placeholder="t('adminWiki.rejectingNote')"
+                        size="sm"
+                        class="min-w-56 flex-1"
+                        data-testid="admin-wiki-reject-note"
+                      />
+                      <UButton
+                        size="xs"
+                        color="error"
+                        :loading="actingId === item.revision.id"
+                        data-testid="admin-wiki-reject-confirm"
+                        @click="confirmReject(item)"
+                      >
+                        {{ t('adminWiki.reject') }}
+                      </UButton>
+                      <UButton
+                        size="xs"
+                        variant="outline"
+                        color="neutral"
+                        @click="rejectNoteId = null"
+                      >
+                        {{ t('wiki.editor.cancel') }}
+                      </UButton>
+                    </div>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
         </div>
-      </div>
+
+        <DatabasePagination
+          v-if="revisionsData"
+          :page="revisionsData.page"
+          :total-pages="revisionsData.totalPages"
+          @update:page="goRevisionPage"
+        />
+      </template>
     </template>
 
     <template v-else>
-      <p v-if="pagesQuery.isPending.value" class="text-sm text-muted">{{ t('adminWiki.loading') }}</p>
+      <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div
+          class="flex flex-col gap-1 rounded-xl border border-default bg-elevated/20 px-4 py-3"
+          data-testid="admin-wiki-pages-total-card"
+        >
+          <span class="truncate text-xs text-muted">
+            {{ t('adminCenter.reviewCenter.cards.totalPages') }}
+          </span>
+          <span class="text-2xl leading-none font-semibold text-highlighted tabular-nums">
+            {{ pagesData?.total ?? '—' }}
+          </span>
+        </div>
+      </div>
+
+      <p v-if="pagesQuery.isPending.value" class="rounded-xl border border-default p-6 text-center text-sm text-muted">
+        {{ t('adminWiki.loading') }}
+      </p>
       <UAlert
         v-else-if="pagesQuery.isError.value"
         color="error"
@@ -518,106 +621,113 @@ function goPagesPage(next: number) {
       >
         {{ t('adminWiki.emptyPages') }}
       </p>
-      <div v-else class="space-y-3" data-testid="admin-wiki-pages-list">
-        <article
-          v-for="item in pages"
-          :key="item.id"
-          class="space-y-3 rounded-xl border border-default p-4"
-          data-testid="admin-wiki-page-card"
-        >
-          <div class="flex flex-wrap items-start justify-between gap-2">
-            <div class="min-w-0 space-y-1">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="text-sm font-semibold text-highlighted">{{ item.entity.title }}</span>
-                <UBadge color="neutral" variant="soft" size="sm">
-                  {{ localeLabel(item.locale) }}
-                </UBadge>
-                <UBadge :color="item.isHidden ? 'neutral' : 'success'" variant="soft" size="sm">
-                  {{ item.isHidden ? t('adminWiki.pages.hidden') : t('adminWiki.pages.visible') }}
-                </UBadge>
-                <UBadge :color="item.isProtected ? 'warning' : 'neutral'" variant="soft" size="sm">
-                  {{ item.isProtected ? t('adminWiki.pages.protected') : t('adminWiki.pages.editable') }}
-                </UBadge>
-                <UBadge v-if="item.pendingRevisionCount > 0" color="warning" variant="soft" size="sm">
-                  {{ t('adminWiki.pages.pendingCount', { count: item.pendingRevisionCount }) }}
-                </UBadge>
-              </div>
-              <p class="text-xs text-muted">
-                {{ item.entityKind }} · {{ item.entityId }} ·
-                {{ t('adminWiki.pages.revisions', { count: item.revisionsCount }) }} ·
-                {{ t('adminWiki.pages.lastUpdated', { date: formatDate(item.updatedAt) }) }}
-              </p>
-            </div>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <UButton
-                size="xs"
-                variant="outline"
-                color="neutral"
-                icon="i-tabler-history"
-                data-testid="admin-wiki-page-history"
-                @click="openHistory(item)"
+      <template v-else>
+        <div class="overflow-x-auto rounded-xl border border-default" data-testid="admin-wiki-pages-list">
+          <table class="w-full min-w-[1040px] text-sm" data-testid="admin-wiki-pages-table">
+            <thead class="bg-elevated/30">
+              <tr class="border-b border-default text-left text-xs text-muted">
+                <th class="px-3 py-2.5 font-medium">{{ t('adminCenter.reviewCenter.columns.pages') }}</th>
+                <th class="px-3 py-2.5 font-medium whitespace-nowrap">{{ t('adminCenter.reviewCenter.columns.locale') }}</th>
+                <th class="px-3 py-2.5 font-medium">{{ t('adminCenter.reviewCenter.columns.pageFlags') }}</th>
+                <th class="px-3 py-2.5 font-medium whitespace-nowrap">{{ t('adminCenter.reviewCenter.columns.revisionsCount') }}</th>
+                <th class="px-3 py-2.5 font-medium whitespace-nowrap">{{ t('adminCenter.reviewCenter.columns.updatedAt') }}</th>
+                <th class="px-3 py-2.5 font-medium whitespace-nowrap">{{ t('adminCenter.reviewCenter.columns.actions') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="item in pages"
+                :key="item.id"
+                class="border-b border-default/60 align-top last:border-0"
+                data-testid="admin-wiki-page-row"
               >
-                {{ t('adminWiki.pages.viewHistory') }}
-              </UButton>
-              <UButton
-                size="xs"
-                variant="outline"
-                :color="item.isHidden ? 'neutral' : 'warning'"
-                :icon="item.isHidden ? 'i-tabler-eye' : 'i-tabler-eye-off'"
-                :loading="flaggingId === item.id"
-                data-testid="admin-wiki-page-hide"
-                @click="togglePageFlag(item, { isHidden: !item.isHidden })"
-              >
-                {{ item.isHidden ? t('adminWiki.pages.show') : t('adminWiki.pages.hide') }}
-              </UButton>
-              <UButton
-                size="xs"
-                variant="outline"
-                :color="item.isProtected ? 'neutral' : 'warning'"
-                :icon="item.isProtected ? 'i-tabler-lock-open' : 'i-tabler-lock'"
-                :loading="flaggingId === item.id"
-                data-testid="admin-wiki-page-protect"
-                @click="togglePageFlag(item, { isProtected: !item.isProtected })"
-              >
-                {{ item.isProtected ? t('adminWiki.pages.unprotect') : t('adminWiki.pages.protect') }}
-              </UButton>
-              <UButton
-                size="xs"
-                variant="ghost"
-                color="neutral"
-                icon="i-tabler-external-link"
-                :to="{ path: item.entity.path }"
-              >
-                {{ t('adminWiki.entityLabel') }}
-              </UButton>
-            </div>
-          </div>
-        </article>
-      </div>
-
-      <div v-if="pagesData && pagesData.totalPages > 1" class="flex items-center justify-between text-xs text-muted">
-        <span>{{ t('adminCenter.common.pageOf', { page: pagesData.page, total: pagesData.totalPages }) }}</span>
-        <div class="flex gap-2">
-          <UButton
-            size="xs"
-            variant="outline"
-            color="neutral"
-            :disabled="pagesPage <= 1"
-            @click="goPagesPage(pagesPage - 1)"
-          >
-            {{ t('adminCenter.common.prevPage') }}
-          </UButton>
-          <UButton
-            size="xs"
-            variant="outline"
-            color="neutral"
-            :disabled="pagesPage >= pagesData.totalPages"
-            @click="goPagesPage(pagesPage + 1)"
-          >
-            {{ t('adminCenter.common.nextPage') }}
-          </UButton>
+                <td class="min-w-[200px] px-3 py-3">
+                  <p class="font-medium break-words text-highlighted">{{ item.entity.title }}</p>
+                  <p class="mt-0.5 text-[11px] break-all text-muted">
+                    {{ item.entityKind }} · {{ item.entityId }}
+                  </p>
+                </td>
+                <td class="px-3 py-3 whitespace-nowrap">
+                  <UBadge color="neutral" variant="soft" size="sm">
+                    {{ localeLabel(item.locale) }}
+                  </UBadge>
+                </td>
+                <td class="px-3 py-3">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <UBadge :color="item.isHidden ? 'neutral' : 'success'" variant="soft" size="sm">
+                      {{ item.isHidden ? t('adminWiki.pages.hidden') : t('adminWiki.pages.visible') }}
+                    </UBadge>
+                    <UBadge :color="item.isProtected ? 'warning' : 'neutral'" variant="soft" size="sm">
+                      {{ item.isProtected ? t('adminWiki.pages.protected') : t('adminWiki.pages.editable') }}
+                    </UBadge>
+                    <UBadge v-if="item.pendingRevisionCount > 0" color="warning" variant="soft" size="sm">
+                      {{ t('adminWiki.pages.pendingCount', { count: item.pendingRevisionCount }) }}
+                    </UBadge>
+                  </div>
+                </td>
+                <td class="px-3 py-3 text-xs whitespace-nowrap text-muted">
+                  {{ t('adminWiki.pages.revisions', { count: item.revisionsCount }) }}
+                </td>
+                <td class="px-3 py-3 text-xs whitespace-nowrap text-muted">
+                  {{ formatDate(item.updatedAt) }}
+                </td>
+                <td class="px-3 py-3">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <UButton
+                      size="xs"
+                      variant="outline"
+                      color="neutral"
+                      icon="i-tabler-history"
+                      data-testid="admin-wiki-page-history"
+                      @click="openHistory(item)"
+                    >
+                      {{ t('adminWiki.pages.viewHistory') }}
+                    </UButton>
+                    <UButton
+                      size="xs"
+                      variant="outline"
+                      :color="item.isHidden ? 'neutral' : 'warning'"
+                      :icon="item.isHidden ? 'i-tabler-eye' : 'i-tabler-eye-off'"
+                      :loading="flaggingId === item.id"
+                      data-testid="admin-wiki-page-hide"
+                      @click="togglePageFlag(item, { isHidden: !item.isHidden })"
+                    >
+                      {{ item.isHidden ? t('adminWiki.pages.show') : t('adminWiki.pages.hide') }}
+                    </UButton>
+                    <UButton
+                      size="xs"
+                      variant="outline"
+                      :color="item.isProtected ? 'neutral' : 'warning'"
+                      :icon="item.isProtected ? 'i-tabler-lock-open' : 'i-tabler-lock'"
+                      :loading="flaggingId === item.id"
+                      data-testid="admin-wiki-page-protect"
+                      @click="togglePageFlag(item, { isProtected: !item.isProtected })"
+                    >
+                      {{ item.isProtected ? t('adminWiki.pages.unprotect') : t('adminWiki.pages.protect') }}
+                    </UButton>
+                    <UButton
+                      size="xs"
+                      variant="ghost"
+                      color="neutral"
+                      icon="i-tabler-external-link"
+                      :to="{ path: item.entity.path }"
+                    >
+                      {{ t('adminCenter.reviewCenter.actions.viewEntity') }}
+                    </UButton>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-      </div>
+
+        <DatabasePagination
+          v-if="pagesData"
+          :page="pagesData.page"
+          :total-pages="pagesData.totalPages"
+          @update:page="goPagesPage"
+        />
+      </template>
     </template>
 
     <UModal

@@ -58,6 +58,33 @@ export function getCommunityErrorInfo(error: unknown): CommunityErrorInfo {
   return { message: '' }
 }
 
+export interface CommunityReportStats {
+  total: number
+  open: number
+  resolved: number
+  dismissed: number
+}
+
+export interface CommunityReviewStats {
+  total: number
+  pending: number
+  approved: number
+  rejected: number
+  hidden: number
+}
+
+export interface CommunityBuildStats extends CommunityReviewStats {
+  draft: number
+}
+
+export interface CommunityModerationStatsDto {
+  realm: CommunityRealm
+  reports: CommunityReportStats
+  reviews: CommunityReviewStats
+  guides: CommunityReviewStats
+  builds: CommunityBuildStats
+}
+
 export const communityKeys = {
   root: ['community'] as const,
   simulatorConfig: (realm: CommunityRealm, lang: CommunityLang, itemId: string) =>
@@ -137,6 +164,7 @@ export const communityKeys = {
     targetId: string,
     page: number,
   ) => ['community', 'comments', realm, lang, targetKind, targetId, page] as const,
+  adminStats: (realm: CommunityRealm) => ['community', 'admin', 'stats', realm] as const,
   adminReports: (realm: CommunityRealm, lang: CommunityLang, status: string, page: number) =>
     ['community', 'admin', 'reports', realm, lang, status, page] as const,
   adminReviews: (
@@ -427,6 +455,16 @@ export async function createCommunityReport(
     { params },
   )
   return data.report
+}
+
+export async function fetchAdminCommunityModerationStats(params: {
+  realm: CommunityRealm
+}): Promise<CommunityModerationStatsDto> {
+  const { data } = await http.get<CommunityModerationStatsDto>(
+    '/api/v1/community/admin/moderation/stats',
+    { params },
+  )
+  return data
 }
 
 export async function fetchAdminReports(params: {

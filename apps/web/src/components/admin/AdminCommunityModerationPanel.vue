@@ -12,12 +12,15 @@ import {
   fetchAdminGuides,
   fetchAdminReviews,
   type CommunityBuildDto,
+  type CommunityBuildStats,
   type CommunityBuildStatus,
   type CommunityGuideDto,
   type CommunityReviewDto,
+  type CommunityReviewStats,
   type CommunityReviewStatus,
 } from '@/api/community'
 import { toWorldStateLang } from '@/api/worldstate'
+import AdminStatCard from '@/components/admin/AdminStatCard.vue'
 import CatalogImage from '@/components/CatalogImage.vue'
 import CommunityBuildLoadoutPreview from '@/components/CommunityBuildLoadoutPreview.vue'
 import DatabasePagination from '@/components/DatabasePagination.vue'
@@ -46,6 +49,7 @@ interface AdminCard {
   createdAt: string
   updatedAt: string
   submittedBy: string
+  targetKind: string
   targetLabel: string
   targetRoute: ReturnType<typeof entityRouteForTarget> | null
   contentRoute: { name: string; params: { id: string } } | null
@@ -58,7 +62,19 @@ interface AdminCard {
   loadoutText: string
 }
 
-const props = defineProps<{ mode: Mode }>()
+interface StatusCard {
+  value: ModerationStatus
+  label: string
+  count: number | undefined
+}
+
+const props = withDefaults(
+  defineProps<{
+    mode: Mode
+    stats?: CommunityReviewStats | CommunityBuildStats | null
+  }>(),
+  { stats: null },
+)
 
 const { t, locale } = useI18n()
 const toast = useToast()
@@ -70,7 +86,11 @@ const status = ref<ModerationStatus>('pending')
 const page = ref(1)
 const searchInput = ref('')
 const searchQuery = ref('')
+const notes = reactive<Record<string, string>>({})
+const actingId = ref<string | null>(null)
+const expandedBuildId = ref<string | null>(null)
 let searchTimer: number | undefined
+
 watch(searchInput, (value) => {
   if (searchTimer !== undefined) window.clearTimeout(searchTimer)
   searchTimer = window.setTimeout(() => {
@@ -98,23 +118,53 @@ watch(status, () => {
   page.value = 1
 })
 
-const statusOptions = computed(() => {
-  const values: ModerationStatus[] = ['pending', 'approved', 'rejected', 'hidden']
-  if (props.mode === 'builds') values.push('draft')
-  values.push('all')
-  return values.map((value) => ({
-    value,
-    label:
-      value === 'all'
-        ? t('community.moderation.statusAll')
-        : t(`community.status.${value}`),
-  }))
-})
+const buildStats = computed(() =>
+  props.mode === 'builds' ? (props.stats as CommunityBuildStats | null) : null,
+)
 
-const heading = computed(() => ({
-  title: t(`community.moderation.${props.mode}Title`),
-  subtitle: t(`community.moderation.${props.mode}Subtitle`),
-}))
+const statusCards = computed<StatusCard[]>(() => {
+  const stats = props.stats
+  const cards: StatusCard[] = [
+    {
+      value: 'pending',
+      label: t('adminCenter.reviewCenter.cards.pending'),
+      count: stats?.pending,
+    },
+    {
+      value: 'approved',
+      label: t('adminCenter.reviewCenter.cards.approved'),
+      count: stats?.approved,
+    },
+    {
+      value: 'rejected',
+      label: t('adminCenter.reviewCenter.cards.rejected'),
+      count: stats?.rejected,
+    },
+  ]
+  if (props.mode === 'builds') {
+    cards.push({
+      value: 'draft',
+      label: t('adminCenter.reviewCenter.cards.draft'),
+      count: buildStats.value?.draft,
+    })
+  }
+  cards.push({
+    value: 'hidden',
+    label: t('adminCenter.reviewCenter.cards.hidden'),
+    count: stats?.hidden,
+  })
+  cards.push({
+    value: 'all',
+    label:
+      props.mode === 'reviews'
+        ? t('adminCenter.reviewCenter.cards.allReviews')
+        : props.mode === 'guides'
+          ? t('adminCenter.reviewCenter.cards.allGuides')
+          : t('adminCenter.reviewCenter.cards.allBuilds'),
+    count: stats?.total,
+  })
+  return cards
+})
 
 const listQuery = useQuery({
   queryKey: computed(() =>
@@ -186,6 +236,7 @@ const cards = computed<AdminCard[]>(() =>
         createdAt: review.createdAt,
         updatedAt: review.updatedAt,
         submittedBy: review.author.name,
+        targetKind: review.target.kind,
         targetLabel: review.target.name,
         targetRoute: entityRouteForTarget({ kind: review.target.kind, id: review.target.id }),
         contentRoute: null,
@@ -207,6 +258,7 @@ const cards = computed<AdminCard[]>(() =>
         createdAt: guide.createdAt,
         updatedAt: guide.updatedAt,
         submittedBy: guide.author.name,
+        targetKind: guide.target.kind,
         targetLabel: guide.target.name,
         targetRoute: entityRouteForTarget({ kind: guide.target.kind, id: guide.target.id }),
         contentRoute: { name: 'community-guide-detail', params: { id: guide.id } },
@@ -227,6 +279,7 @@ const cards = computed<AdminCard[]>(() =>
       createdAt: build.createdAt,
       updatedAt: build.updatedAt,
       submittedBy: build.author.name,
+      targetKind: 'item',
       targetLabel: build.targetName,
       targetRoute: entityRouteForTarget({ kind: 'item', id: build.targetId }),
       contentRoute: { name: 'community-build-detail', params: { id: build.id } },
@@ -247,9 +300,10 @@ const cards = computed<AdminCard[]>(() =>
   }),
 )
 
-const notes = reactive<Record<string, string>>({})
-const actingId = ref<string | null>(null)
-const expandedBuildId = ref<string | null>(null)
+function selectStatus(next: ModerationStatus) {
+  status.value = next
+  page.value = 1
+}
 
 function toggleBuild(id: string) {
   expandedBuildId.value = expandedBuildId.value === id ? null : id
@@ -305,36 +359,52 @@ function onPage(next: number) {
 </script>
 
 <template>
-  <div class="space-y-5" :data-testid="`admin-community-moderation-${mode}`">
-    <div class="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h2 class="text-lg font-semibold text-highlighted">{{ heading.title }}</h2>
-        <p class="mt-1 text-sm text-muted">{{ heading.subtitle }}</p>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <USelect
-          v-model="status"
-          :items="statusOptions"
-          value-key="value"
-          label-key="label"
+  <div class="space-y-4" :data-testid="`admin-community-moderation-${mode}`">
+    <div
+      class="grid grid-cols-2 gap-3 sm:grid-cols-3"
+      :class="mode === 'builds' ? 'xl:grid-cols-6' : 'xl:grid-cols-5'"
+      :data-testid="`admin-${mode}-status-cards`"
+    >
+      <AdminStatCard
+        v-for="card in statusCards"
+        :key="card.value"
+        :label="card.label"
+        :value="card.count ?? '—'"
+        :active="status === card.value"
+        :data-testid="`admin-${mode}-status-${card.value}`"
+        @select="selectStatus(card.value)"
+      />
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <UInput
+        v-model="searchInput"
+        icon="i-tabler-search"
+        :placeholder="t('community.moderation.searchPlaceholder')"
+        size="sm"
+        class="w-64"
+        autocomplete="off"
+        :data-testid="`admin-${mode}-search`"
+      />
+      <div class="flex items-center gap-2">
+        <span v-if="data" class="text-xs text-muted">
+          {{ t('adminCenter.common.total', { total: data.total }) }}
+        </span>
+        <UButton
+          icon="i-tabler-refresh"
+          variant="outline"
+          color="neutral"
           size="sm"
-          class="w-32"
-          :aria-label="t('community.moderation.filterLabel')"
-          :data-testid="`admin-${mode}-status-filter`"
-        />
-        <UInput
-          v-model="searchInput"
-          icon="i-tabler-search"
-          :placeholder="t('community.moderation.searchPlaceholder')"
-          size="sm"
-          class="w-56"
-          autocomplete="off"
-          :data-testid="`admin-${mode}-search`"
+          :loading="listQuery.isFetching.value"
+          :aria-label="t('adminCenter.reviewCenter.actions.refresh')"
+          @click="listQuery.refetch()"
         />
       </div>
     </div>
 
-    <p v-if="listQuery.isPending.value" class="text-sm text-muted">{{ t('common.loading') }}</p>
+    <p v-if="listQuery.isPending.value" class="rounded-xl border border-default p-6 text-center text-sm text-muted">
+      {{ t('common.loading') }}
+    </p>
     <UAlert
       v-else-if="listQuery.isError.value"
       color="error"
@@ -348,176 +418,368 @@ function onPage(next: number) {
     >
       {{ t('community.moderation.empty') }}
     </p>
-    <div v-else class="space-y-3" :data-testid="`admin-${mode}-list`">
-      <article
-        v-for="card in cards"
-        :key="card.id"
-        class="space-y-3 rounded-xl border border-default p-4"
-        :data-testid="`admin-${mode}-card`"
-      >
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap items-center gap-2">
-            <span
-              class="rounded-md px-2 py-0.5 text-xs font-medium"
-              :class="statusBadgeClass(card.status)"
-              :data-testid="`admin-${mode}-status`"
+    <template v-else>
+      <div class="overflow-x-auto rounded-xl border border-default" :data-testid="`admin-${mode}-list`">
+        <table
+          v-if="mode === 'reviews'"
+          class="w-full min-w-[1080px] text-sm"
+          :data-testid="`admin-${mode}-table`"
+        >
+          <thead class="bg-elevated/30">
+            <tr class="border-b border-default text-left text-xs text-muted">
+              <th class="px-3 py-2.5 font-medium">{{ t('adminCenter.reviewCenter.columns.reviewBody') }}</th>
+              <th class="px-3 py-2.5 font-medium">{{ t('adminCenter.reviewCenter.columns.target') }}</th>
+              <th class="px-3 py-2.5 font-medium whitespace-nowrap">{{ t('adminCenter.reviewCenter.columns.submittedBy') }}</th>
+              <th class="px-3 py-2.5 font-medium whitespace-nowrap">{{ t('adminCenter.reviewCenter.columns.submittedAt') }}</th>
+              <th class="px-3 py-2.5 font-medium whitespace-nowrap">{{ t('adminCenter.reviewCenter.columns.status') }}</th>
+              <th class="px-3 py-2.5 font-medium">{{ t('adminCenter.reviewCenter.columns.actions') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="card in cards"
+              :key="card.id"
+              class="border-b border-default/60 align-top last:border-0"
+              :data-testid="`admin-${mode}-row`"
             >
-              {{ t(`community.status.${card.status}`) }}
-            </span>
-            <RouterLink
-              v-if="card.targetRoute"
-              :to="card.targetRoute"
-              class="inline-flex items-center gap-1 text-xs text-primary hover:underline"
-            >
-              {{ t('community.moderation.target') }}：{{ card.targetLabel }}
-            </RouterLink>
-            <span class="text-xs text-muted">
-              {{ formatCommunityDate(card.createdAt, locale) }}
-            </span>
-          </div>
-          <span class="text-xs text-muted">
-            {{ t('community.moderation.author') }}：{{ card.submittedBy }}
-          </span>
-        </div>
-
-        <template v-if="mode === 'reviews'">
-          <p class="whitespace-pre-line break-words rounded-lg border border-default bg-elevated/30 p-3 text-sm text-toned">
-            {{ card.contentBody }}
-          </p>
-        </template>
-
-        <template v-else-if="mode === 'guides'">
-          <div class="rounded-lg border border-default bg-elevated/30 p-3">
-            <div class="flex flex-wrap items-center gap-2">
-              <RouterLink
-                v-if="card.contentRoute"
-                :to="card.contentRoute"
-                class="text-sm font-medium text-highlighted hover:text-primary hover:underline"
-              >
-                {{ card.contentTitle }}
-              </RouterLink>
-              <span v-else class="text-sm font-medium text-highlighted">
-                {{ card.contentTitle }}
-              </span>
-              <UBadge color="neutral" variant="soft" size="sm">
-                {{ t('community.guides.declarationLabel') }}：{{
-                  t(
-                    `community.guides.declaration${
-                      card.declaration === 'creator' ? 'Creator' : 'Recommender'
-                    }`,
-                  )
-                }}
-              </UBadge>
-            </div>
-            <p class="mt-2 whitespace-pre-line break-words text-sm text-toned">
-              {{ card.contentBody }}
-            </p>
-            <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-              <span>{{ t('community.guides.authorLabel') }}：{{ card.externalAuthor }}</span>
-            </div>
-            <a
-              :href="card.contentUrl"
-              target="_blank"
-              rel="noopener noreferrer nofollow"
-              class="mt-2 inline-flex max-w-full items-center gap-1 break-all text-xs text-primary hover:underline"
-            >
-              <UIcon name="i-tabler-external-link" class="size-3.5 shrink-0" />
-              {{ card.contentUrl }}
-            </a>
-          </div>
-        </template>
-
-        <template v-else>
-          <div class="rounded-lg border border-default bg-elevated/30 p-3">
-            <div class="flex flex-wrap items-start gap-3">
-              <CatalogImage
-                v-if="card.build"
-                :src="card.build.targetImageUrl"
-                :alt="card.build.targetName"
-                class="size-12 shrink-0"
-                icon="i-tabler-shield"
-              />
-              <div class="min-w-0 flex-1">
-                <div class="flex flex-wrap items-center gap-2">
-                  <RouterLink
-                    v-if="card.contentRoute"
-                    :to="card.contentRoute"
-                    class="text-sm font-medium text-highlighted hover:text-primary hover:underline"
-                  >
-                    {{ card.contentTitle }}
-                  </RouterLink>
-                  <span class="text-xs text-muted">{{ card.targetLabel }}</span>
-                </div>
-                <p v-if="card.contentBody" class="mt-1 whitespace-pre-line break-words text-sm text-toned">
-                  {{ card.contentBody }}
-                </p>
-                <p class="mt-1 text-xs text-muted">{{ card.loadoutText }}</p>
-                <UButton
-                  v-if="card.build"
-                  size="xs"
-                  variant="outline"
-                  color="neutral"
-                  class="mt-2"
-                  :icon="expandedBuildId === card.id ? 'i-tabler-chevron-up' : 'i-tabler-chevron-down'"
-                  :data-testid="`admin-build-toggle-${card.id}`"
-                  @click="toggleBuild(card.id)"
+              <td class="max-w-[360px] min-w-[240px] px-3 py-3">
+                <p class="text-sm break-words whitespace-pre-line text-toned">{{ card.contentBody }}</p>
+              </td>
+              <td class="px-3 py-3">
+                <RouterLink
+                  v-if="card.targetRoute"
+                  :to="card.targetRoute"
+                  class="text-xs text-primary hover:underline"
                 >
-                  {{ t('community.builds.previewTitle') }}
-                </UButton>
-              </div>
-            </div>
-            <div
-              v-if="card.build && expandedBuildId === card.id"
-              class="mt-3 border-t border-default pt-3"
-              :data-testid="`admin-build-preview-${card.id}`"
-            >
-              <CommunityBuildLoadoutPreview :build="card.build" dense />
-            </div>
-          </div>
-        </template>
+                  {{ card.targetLabel }}
+                </RouterLink>
+                <span v-else class="text-xs text-toned">{{ card.targetLabel }}</span>
+                <div class="mt-1">
+                  <UBadge color="neutral" variant="soft" size="sm">
+                    {{ t(`community.targetKinds.${card.targetKind}`) }}
+                  </UBadge>
+                </div>
+              </td>
+              <td class="px-3 py-3 text-xs whitespace-nowrap text-toned">{{ card.submittedBy }}</td>
+              <td class="px-3 py-3 text-xs whitespace-nowrap text-muted">
+                {{ formatCommunityDate(card.updatedAt, locale) }}
+              </td>
+              <td class="px-3 py-3 whitespace-nowrap">
+                <span
+                  class="rounded-md px-2 py-0.5 text-xs font-medium"
+                  :class="statusBadgeClass(card.status)"
+                  :data-testid="`admin-${mode}-status`"
+                >
+                  {{ t(`community.status.${card.status}`) }}
+                </span>
+              </td>
+              <td class="min-w-[270px] px-3 py-3">
+                <div v-if="card.status === 'pending'" class="space-y-2">
+                  <textarea
+                    v-model="notes[card.id]"
+                    rows="2"
+                    maxlength="500"
+                    class="w-full rounded-lg border border-default bg-default px-2 py-1.5 text-sm text-default"
+                    :placeholder="t('community.moderation.notePlaceholder')"
+                    :aria-label="t('community.moderation.noteLabel')"
+                    :disabled="actingId !== null"
+                    :data-testid="`admin-${mode}-note-${card.id}`"
+                  />
+                  <div class="flex flex-wrap justify-end gap-1.5">
+                    <UButton
+                      variant="outline"
+                      color="error"
+                      size="xs"
+                      :loading="actingId === card.id"
+                      :disabled="actingId !== null"
+                      :data-testid="`admin-${mode}-reject-${card.id}`"
+                      @click="act(card, 'reject')"
+                    >
+                      {{ t('community.moderation.reject') }}
+                    </UButton>
+                    <UButton
+                      color="success"
+                      size="xs"
+                      :loading="actingId === card.id"
+                      :disabled="actingId !== null"
+                      :data-testid="`admin-${mode}-approve-${card.id}`"
+                      @click="act(card, 'approve')"
+                    >
+                      {{ t('community.moderation.approve') }}
+                    </UButton>
+                  </div>
+                </div>
+                <template v-else>
+                  <p v-if="card.reviewNote" class="text-xs break-words text-muted">
+                    {{ t('adminCenter.reviewCenter.columns.reviewNote') }}：{{ card.reviewNote }}
+                  </p>
+                  <span v-else class="text-xs text-muted">—</span>
+                </template>
+              </td>
+            </tr>
+          </tbody>
+        </table>
 
-        <p v-if="card.reviewNote" class="text-xs text-muted">
-          {{ t('community.moderation.noteLabel') }}：{{ card.reviewNote }}
-        </p>
+        <table
+          v-else-if="mode === 'guides'"
+          class="w-full min-w-[1240px] text-sm"
+          :data-testid="`admin-${mode}-table`"
+        >
+          <thead class="bg-elevated/30">
+            <tr class="border-b border-default text-left text-xs text-muted">
+              <th class="px-3 py-2.5 font-medium">{{ t('adminCenter.reviewCenter.columns.guide') }}</th>
+              <th class="px-3 py-2.5 font-medium">{{ t('adminCenter.reviewCenter.columns.target') }}</th>
+              <th class="px-3 py-2.5 font-medium">{{ t('adminCenter.reviewCenter.columns.external') }}</th>
+              <th class="px-3 py-2.5 font-medium whitespace-nowrap">{{ t('adminCenter.reviewCenter.columns.submittedBy') }}</th>
+              <th class="px-3 py-2.5 font-medium whitespace-nowrap">{{ t('adminCenter.reviewCenter.columns.submittedAt') }}</th>
+              <th class="px-3 py-2.5 font-medium whitespace-nowrap">{{ t('adminCenter.reviewCenter.columns.status') }}</th>
+              <th class="px-3 py-2.5 font-medium">{{ t('adminCenter.reviewCenter.columns.actions') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="card in cards"
+              :key="card.id"
+              class="border-b border-default/60 align-top last:border-0"
+              :data-testid="`admin-${mode}-row`"
+            >
+              <td class="max-w-[320px] min-w-[220px] px-3 py-3">
+                <RouterLink
+                  v-if="card.contentRoute"
+                  :to="card.contentRoute"
+                  class="text-sm font-medium text-highlighted hover:text-primary hover:underline"
+                >
+                  {{ card.contentTitle }}
+                </RouterLink>
+                <span v-else class="text-sm font-medium text-highlighted">{{ card.contentTitle }}</span>
+                <p class="mt-1 line-clamp-3 text-xs break-words text-toned">{{ card.contentBody }}</p>
+              </td>
+              <td class="px-3 py-3">
+                <RouterLink
+                  v-if="card.targetRoute"
+                  :to="card.targetRoute"
+                  class="text-xs text-primary hover:underline"
+                >
+                  {{ card.targetLabel }}
+                </RouterLink>
+                <span v-else class="text-xs text-toned">{{ card.targetLabel }}</span>
+                <div class="mt-1">
+                  <UBadge color="neutral" variant="soft" size="sm">
+                    {{ t(`community.targetKinds.${card.targetKind}`) }}
+                  </UBadge>
+                </div>
+              </td>
+              <td class="max-w-[260px] px-3 py-3">
+                <p class="text-xs text-toned">
+                  {{ t('community.guides.authorLabel') }}：{{ card.externalAuthor }}
+                </p>
+                <div class="mt-1">
+                  <UBadge color="neutral" variant="soft" size="sm">
+                    {{ t(`community.guides.declaration${card.declaration === 'creator' ? 'Creator' : 'Recommender'}`) }}
+                  </UBadge>
+                </div>
+                <a
+                  :href="card.contentUrl"
+                  target="_blank"
+                  rel="noopener noreferrer nofollow"
+                  class="mt-1.5 line-clamp-2 inline-flex items-start gap-1 text-xs break-all text-primary hover:underline"
+                  :title="card.contentUrl"
+                >
+                  <UIcon name="i-tabler-external-link" class="mt-0.5 size-3.5 shrink-0" />
+                  {{ card.contentUrl }}
+                </a>
+              </td>
+              <td class="px-3 py-3 text-xs whitespace-nowrap text-toned">{{ card.submittedBy }}</td>
+              <td class="px-3 py-3 text-xs whitespace-nowrap text-muted">
+                {{ formatCommunityDate(card.updatedAt, locale) }}
+              </td>
+              <td class="px-3 py-3 whitespace-nowrap">
+                <span
+                  class="rounded-md px-2 py-0.5 text-xs font-medium"
+                  :class="statusBadgeClass(card.status)"
+                  :data-testid="`admin-${mode}-status`"
+                >
+                  {{ t(`community.status.${card.status}`) }}
+                </span>
+              </td>
+              <td class="min-w-[270px] px-3 py-3">
+                <div v-if="card.status === 'pending'" class="space-y-2">
+                  <textarea
+                    v-model="notes[card.id]"
+                    rows="2"
+                    maxlength="500"
+                    class="w-full rounded-lg border border-default bg-default px-2 py-1.5 text-sm text-default"
+                    :placeholder="t('community.moderation.notePlaceholder')"
+                    :aria-label="t('community.moderation.noteLabel')"
+                    :disabled="actingId !== null"
+                    :data-testid="`admin-${mode}-note-${card.id}`"
+                  />
+                  <div class="flex flex-wrap justify-end gap-1.5">
+                    <UButton
+                      variant="outline"
+                      color="error"
+                      size="xs"
+                      :loading="actingId === card.id"
+                      :disabled="actingId !== null"
+                      :data-testid="`admin-${mode}-reject-${card.id}`"
+                      @click="act(card, 'reject')"
+                    >
+                      {{ t('community.moderation.reject') }}
+                    </UButton>
+                    <UButton
+                      color="success"
+                      size="xs"
+                      :loading="actingId === card.id"
+                      :disabled="actingId !== null"
+                      :data-testid="`admin-${mode}-approve-${card.id}`"
+                      @click="act(card, 'approve')"
+                    >
+                      {{ t('community.moderation.approve') }}
+                    </UButton>
+                  </div>
+                </div>
+                <template v-else>
+                  <p v-if="card.reviewNote" class="text-xs break-words text-muted">
+                    {{ t('adminCenter.reviewCenter.columns.reviewNote') }}：{{ card.reviewNote }}
+                  </p>
+                  <span v-else class="text-xs text-muted">—</span>
+                </template>
+              </td>
+            </tr>
+          </tbody>
+        </table>
 
-        <div v-if="card.status === 'pending'" class="space-y-2 border-t border-default pt-3">
-          <label class="block text-xs text-muted">
-            {{ t('community.moderation.noteLabel') }}
-            <textarea
-              v-model="notes[card.id]"
-              rows="2"
-              maxlength="500"
-              class="mt-1 w-full rounded-lg border border-default bg-default px-2 py-1.5 text-sm text-default"
-              :placeholder="t('community.moderation.notePlaceholder')"
-              :disabled="actingId !== null"
-              :data-testid="`admin-${mode}-note-${card.id}`"
-            />
-          </label>
-          <div class="flex flex-wrap justify-end gap-2">
-            <UButton
-              variant="outline"
-              color="error"
-              size="sm"
-              :loading="actingId === card.id"
-              :disabled="actingId !== null"
-              :data-testid="`admin-${mode}-reject-${card.id}`"
-              @click="act(card, 'reject')"
-            >
-              {{ t('community.moderation.reject') }}
-            </UButton>
-            <UButton
-              color="success"
-              size="sm"
-              :loading="actingId === card.id"
-              :disabled="actingId !== null"
-              :data-testid="`admin-${mode}-approve-${card.id}`"
-              @click="act(card, 'approve')"
-            >
-              {{ t('community.moderation.approve') }}
-            </UButton>
-          </div>
-        </div>
-      </article>
+        <table
+          v-else
+          class="w-full min-w-[1120px] text-sm"
+          :data-testid="`admin-${mode}-table`"
+        >
+          <thead class="bg-elevated/30">
+            <tr class="border-b border-default text-left text-xs text-muted">
+              <th class="px-3 py-2.5 font-medium">{{ t('adminCenter.reviewCenter.columns.build') }}</th>
+              <th class="px-3 py-2.5 font-medium whitespace-nowrap">{{ t('adminCenter.reviewCenter.columns.preview') }}</th>
+              <th class="px-3 py-2.5 font-medium whitespace-nowrap">{{ t('adminCenter.reviewCenter.columns.submittedBy') }}</th>
+              <th class="px-3 py-2.5 font-medium whitespace-nowrap">{{ t('adminCenter.reviewCenter.columns.submittedAt') }}</th>
+              <th class="px-3 py-2.5 font-medium whitespace-nowrap">{{ t('adminCenter.reviewCenter.columns.status') }}</th>
+              <th class="px-3 py-2.5 font-medium">{{ t('adminCenter.reviewCenter.columns.actions') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <template v-for="card in cards" :key="card.id">
+              <tr class="border-b border-default/60 align-top" :data-testid="`admin-${mode}-row`">
+                <td class="max-w-[360px] min-w-[260px] px-3 py-3">
+                  <div class="flex items-start gap-2.5">
+                    <CatalogImage
+                      v-if="card.build"
+                      :src="card.build.targetImageUrl"
+                      :alt="card.build.targetName"
+                      class="size-10 shrink-0"
+                      icon="i-tabler-shield"
+                    />
+                    <div class="min-w-0 space-y-1">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <RouterLink
+                          v-if="card.contentRoute"
+                          :to="card.contentRoute"
+                          class="text-sm font-medium text-highlighted hover:text-primary hover:underline"
+                        >
+                          {{ card.contentTitle }}
+                        </RouterLink>
+                        <UBadge v-if="card.build?.targetCategoryName" color="neutral" variant="soft" size="sm">
+                          {{ card.build.targetCategoryName }}
+                        </UBadge>
+                      </div>
+                      <p class="text-xs text-muted">{{ card.targetLabel }}</p>
+                      <p v-if="card.contentBody" class="line-clamp-2 text-xs break-words text-toned">
+                        {{ card.contentBody }}
+                      </p>
+                      <p class="text-[11px] text-muted">{{ card.loadoutText }}</p>
+                    </div>
+                  </div>
+                </td>
+                <td class="px-3 py-3 whitespace-nowrap">
+                  <UButton
+                    v-if="card.build"
+                    size="xs"
+                    variant="outline"
+                    color="neutral"
+                    :icon="expandedBuildId === card.id ? 'i-tabler-chevron-up' : 'i-tabler-chevron-down'"
+                    :data-testid="`admin-build-toggle-${card.id}`"
+                    @click="toggleBuild(card.id)"
+                  >
+                    {{ t('community.builds.previewTitle') }}
+                  </UButton>
+                </td>
+                <td class="px-3 py-3 text-xs whitespace-nowrap text-toned">{{ card.submittedBy }}</td>
+                <td class="px-3 py-3 text-xs whitespace-nowrap text-muted">
+                  {{ formatCommunityDate(card.updatedAt, locale) }}
+                </td>
+                <td class="px-3 py-3 whitespace-nowrap">
+                  <span
+                    class="rounded-md px-2 py-0.5 text-xs font-medium"
+                    :class="statusBadgeClass(card.status)"
+                    :data-testid="`admin-${mode}-status`"
+                  >
+                    {{ t(`community.status.${card.status}`) }}
+                  </span>
+                </td>
+                <td class="min-w-[270px] px-3 py-3">
+                  <div v-if="card.status === 'pending'" class="space-y-2">
+                    <textarea
+                      v-model="notes[card.id]"
+                      rows="2"
+                      maxlength="500"
+                      class="w-full rounded-lg border border-default bg-default px-2 py-1.5 text-sm text-default"
+                      :placeholder="t('community.moderation.notePlaceholder')"
+                      :aria-label="t('community.moderation.noteLabel')"
+                      :disabled="actingId !== null"
+                      :data-testid="`admin-${mode}-note-${card.id}`"
+                    />
+                    <div class="flex flex-wrap justify-end gap-1.5">
+                      <UButton
+                        variant="outline"
+                        color="error"
+                        size="xs"
+                        :loading="actingId === card.id"
+                        :disabled="actingId !== null"
+                        :data-testid="`admin-${mode}-reject-${card.id}`"
+                        @click="act(card, 'reject')"
+                      >
+                        {{ t('community.moderation.reject') }}
+                      </UButton>
+                      <UButton
+                        color="success"
+                        size="xs"
+                        :loading="actingId === card.id"
+                        :disabled="actingId !== null"
+                        :data-testid="`admin-${mode}-approve-${card.id}`"
+                        @click="act(card, 'approve')"
+                      >
+                        {{ t('community.moderation.approve') }}
+                      </UButton>
+                    </div>
+                  </div>
+                  <template v-else>
+                    <p v-if="card.reviewNote" class="text-xs break-words text-muted">
+                      {{ t('adminCenter.reviewCenter.columns.reviewNote') }}：{{ card.reviewNote }}
+                    </p>
+                    <span v-else class="text-xs text-muted">—</span>
+                  </template>
+                </td>
+              </tr>
+              <tr
+                v-if="card.build && expandedBuildId === card.id"
+                class="border-b border-default/60 last:border-0"
+                :data-testid="`admin-build-preview-${card.id}`"
+              >
+                <td colspan="6" class="bg-elevated/20 px-3 py-3">
+                  <CommunityBuildLoadoutPreview :build="card.build" dense />
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
 
       <DatabasePagination
         v-if="data"
@@ -525,6 +787,6 @@ function onPage(next: number) {
         :total-pages="data.totalPages"
         @update:page="onPage"
       />
-    </div>
+    </template>
   </div>
 </template>

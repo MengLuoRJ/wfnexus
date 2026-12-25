@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@nuxt/ui/composables'
 import { fetchAdminMessages, sendAdminMessage } from '@/api/admin'
+import DatabasePagination from '@/components/DatabasePagination.vue'
 
 const { t, locale } = useI18n()
 const toast = useToast()
@@ -194,57 +195,72 @@ function goPage(next: number) {
         {{ t('adminCenter.messages.empty') }}
       </p>
       <template v-else>
-        <ul class="mt-3 divide-y divide-default">
-          <li
-            v-for="item in sent.items"
-            :key="item.id"
-            class="flex flex-wrap items-start justify-between gap-3 py-3"
-            data-testid="admin-sent-message"
-          >
-            <div class="min-w-0">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="font-medium text-highlighted">{{ item.title }}</span>
-                <UBadge color="neutral" variant="soft" size="sm">
-                  {{ t(`settings.messages.kinds.${item.kind}`) }}
-                </UBadge>
-              </div>
-              <p class="mt-1 line-clamp-2 text-xs text-muted">{{ item.body }}</p>
-              <p class="mt-1 text-xs text-muted">{{ formatDate(item.createdAt) }}</p>
-            </div>
-            <div class="text-right text-xs text-muted">
-              <p>{{ t('adminCenter.messages.recipients', { count: item.recipientCount }) }}</p>
-              <p>{{ t('adminCenter.messages.reads', { count: item.readCount }) }}</p>
-            </div>
-          </li>
-        </ul>
-        <div
-          v-if="sent.totalPages > 1"
-          class="mt-3 flex items-center justify-between gap-2 border-t border-default pt-3"
-        >
-          <span class="text-xs text-muted">
-            {{ t('adminCenter.common.pageOf', { page: sent.page, total: sent.totalPages }) }}
-          </span>
-          <div class="flex gap-2">
-            <UButton
-              variant="outline"
-              color="neutral"
-              size="sm"
-              :disabled="sent.page <= 1"
-              @click="goPage(sent.page - 1)"
-            >
-              {{ t('adminCenter.common.prevPage') }}
-            </UButton>
-            <UButton
-              variant="outline"
-              color="neutral"
-              size="sm"
-              :disabled="sent.page >= sent.totalPages"
-              @click="goPage(sent.page + 1)"
-            >
-              {{ t('adminCenter.common.nextPage') }}
-            </UButton>
-          </div>
+        <div class="mt-3 overflow-x-auto">
+          <table class="w-full min-w-[880px] text-sm" data-testid="admin-sent-messages-table">
+            <thead>
+              <tr class="border-b border-default text-left text-xs text-muted">
+                <th class="py-2 pr-3 font-medium">{{ t('adminCenter.messages.columns.title') }}</th>
+                <th class="py-2 pr-3 font-medium whitespace-nowrap">{{ t('adminCenter.messages.columns.kind') }}</th>
+                <th class="py-2 pr-3 font-medium">{{ t('adminCenter.messages.columns.content') }}</th>
+                <th class="py-2 pr-3 text-right font-medium whitespace-nowrap">{{ t('adminCenter.messages.columns.recipients') }}</th>
+                <th class="py-2 pr-3 text-right font-medium whitespace-nowrap">{{ t('adminCenter.messages.columns.reads') }}</th>
+                <th class="py-2 font-medium whitespace-nowrap">{{ t('adminCenter.messages.columns.sentAt') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="item in sent.items"
+                :key="item.id"
+                class="border-b border-default/60 align-top last:border-0"
+                data-testid="admin-sent-message"
+              >
+                <td class="max-w-[240px] py-2.5 pr-3">
+                  <p class="font-medium break-words text-highlighted">{{ item.title }}</p>
+                  <RouterLink
+                    v-if="item.link?.startsWith('/')"
+                    :to="item.link"
+                    class="mt-0.5 inline-block text-xs break-all text-primary hover:underline"
+                  >
+                    {{ item.link }}
+                  </RouterLink>
+                  <a
+                    v-else-if="item.link"
+                    :href="item.link"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="mt-0.5 inline-block text-xs break-all text-primary hover:underline"
+                  >
+                    {{ item.link }}
+                  </a>
+                </td>
+                <td class="py-2.5 pr-3 whitespace-nowrap">
+                  <UBadge color="neutral" variant="soft" size="sm">
+                    {{ t(`settings.messages.kinds.${item.kind}`) }}
+                  </UBadge>
+                </td>
+                <td class="max-w-[360px] py-2.5 pr-3">
+                  <p class="line-clamp-3 text-xs break-words text-toned">{{ item.body }}</p>
+                </td>
+                <td class="py-2.5 pr-3 text-right text-xs whitespace-nowrap text-toned tabular-nums">
+                  {{ item.recipientCount }}
+                </td>
+                <td class="py-2.5 pr-3 text-right text-xs whitespace-nowrap text-toned tabular-nums">
+                  {{ item.readCount }}
+                </td>
+                <td class="py-2.5 text-xs whitespace-nowrap text-muted">
+                  {{ formatDate(item.createdAt) }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
+        <DatabasePagination
+          v-if="sent"
+          class="mt-3"
+          :page="sent.page"
+          :total-pages="sent.totalPages"
+          @update:page="goPage"
+        />
       </template>
     </UCard>
   </div>

@@ -8,23 +8,13 @@ import { sessionQueryOptions } from '@/api/auth'
 import { fetchMe } from '@/api/me'
 import AdminAnalyticsPanel from '@/components/admin/AdminAnalyticsPanel.vue'
 import AdminAuditPanel from '@/components/admin/AdminAuditPanel.vue'
-import AdminCommunityModerationPanel from '@/components/admin/AdminCommunityModerationPanel.vue'
 import AdminMessagesPanel from '@/components/admin/AdminMessagesPanel.vue'
-import AdminModerationPanel from '@/components/admin/AdminModerationPanel.vue'
+import AdminModerationCenterPanel from '@/components/admin/AdminModerationCenterPanel.vue'
 import AdminTicketsPanel from '@/components/admin/AdminTicketsPanel.vue'
-import AdminWikiPanel from '@/components/admin/AdminWikiPanel.vue'
 
-type AdminTab =
-  | 'realtime'
-  | 'users'
-  | 'audit'
-  | 'messages'
-  | 'moderation'
-  | 'reviews'
-  | 'guides'
-  | 'builds'
-  | 'tickets'
-  | 'wiki'
+type AdminTab = 'realtime' | 'users' | 'audit' | 'messages' | 'moderation' | 'tickets'
+
+const LEGACY_MODERATION_TABS = new Set(['moderation', 'reviews', 'guides', 'builds', 'wiki'])
 
 const { t } = useI18n()
 const route = useRoute()
@@ -47,28 +37,15 @@ const tabs = computed<Array<{ key: AdminTab; label: string; icon: string }>>(() 
   { key: 'audit', label: t('adminCenter.tabs.audit'), icon: 'i-tabler-script' },
   { key: 'messages', label: t('adminCenter.tabs.messages'), icon: 'i-tabler-send' },
   { key: 'moderation', label: t('adminCenter.tabs.moderation'), icon: 'i-tabler-shield-exclamation' },
-  { key: 'reviews', label: t('adminCenter.tabs.reviews'), icon: 'i-tabler-message-2' },
-  { key: 'guides', label: t('adminCenter.tabs.guides'), icon: 'i-tabler-book-2' },
-  { key: 'builds', label: t('adminCenter.tabs.builds'), icon: 'i-tabler-adjustments' },
-  { key: 'wiki', label: t('adminCenter.tabs.wiki'), icon: 'i-tabler-book-2' },
   { key: 'tickets', label: t('adminCenter.tabs.tickets'), icon: 'i-tabler-lifebuoy' },
 ])
 
 const activeTab = computed<AdminTab>(() => {
   const value = route.query.tab
-  if (
-    value === 'users' ||
-    value === 'audit' ||
-    value === 'messages' ||
-    value === 'moderation' ||
-    value === 'reviews' ||
-    value === 'guides' ||
-    value === 'builds' ||
-    value === 'tickets' ||
-    value === 'wiki'
-  ) {
+  if (value === 'users' || value === 'audit' || value === 'messages' || value === 'tickets') {
     return value
   }
+  if (typeof value === 'string' && LEGACY_MODERATION_TABS.has(value)) return 'moderation'
   return 'realtime'
 })
 
@@ -149,11 +126,7 @@ async function selectTab(tab: AdminTab) {
         <AdminAnalyticsPanel v-else-if="activeTab === 'users'" mode="users" />
         <AdminAuditPanel v-else-if="activeTab === 'audit'" />
         <AdminMessagesPanel v-else-if="activeTab === 'messages'" />
-        <AdminModerationPanel v-else-if="activeTab === 'moderation'" />
-        <AdminCommunityModerationPanel v-else-if="activeTab === 'reviews'" mode="reviews" />
-        <AdminCommunityModerationPanel v-else-if="activeTab === 'guides'" mode="guides" />
-        <AdminCommunityModerationPanel v-else-if="activeTab === 'builds'" mode="builds" />
-        <AdminWikiPanel v-else-if="activeTab === 'wiki'" />
+        <AdminModerationCenterPanel v-else-if="activeTab === 'moderation'" />
         <AdminTicketsPanel v-else />
       </section>
     </div>

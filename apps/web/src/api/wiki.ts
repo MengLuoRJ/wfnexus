@@ -3,12 +3,20 @@ import { http } from '@/api/http'
 import type { WikiAdminLlmReviewDto, WikiAdminPageListDto, WikiAdminRevisionListDto, WikiEntityKind, WikiErrorInfo, WikiLocale, WikiPageDto, WikiPageResponseDto, WikiPreviewResultDto, WikiRevisionDetailDto, WikiRevisionStatus, WikiRevisionSummaryDto, WikiSubmitResultDto } from '@wfnexus/api-schema/wiki'
 export type * from '@wfnexus/api-schema/wiki'
 
+export interface WikiAdminRevisionStatsDto {
+  total: number
+  pending: number
+  approved: number
+  rejected: number
+}
+
 export const wikiKeys = {
   all: ['wiki'] as const,
   page: (entityKind: WikiEntityKind, entityId: string, locale: WikiLocale) =>
     ['wiki', 'page', entityKind, entityId, locale] as const,
   revisions: (pageId: string) => ['wiki', 'revisions', pageId] as const,
   revision: (revisionId: string) => ['wiki', 'revision', revisionId] as const,
+  adminStats: () => ['wiki', 'admin', 'stats'] as const,
   adminRevisions: (status: string, page: number) =>
     ['wiki', 'admin', 'revisions', status, page] as const,
   adminPages: (q: string, page: number) => ['wiki', 'admin', 'pages', q, page] as const,
@@ -57,6 +65,13 @@ export async function fetchWikiRevisions(
 export async function fetchWikiRevision(revisionId: string): Promise<WikiRevisionDetailDto> {
   const { data } = await http.get<WikiRevisionDetailDto>(
     `/api/v1/wiki/revisions/${encodeURIComponent(revisionId)}`,
+  )
+  return data
+}
+
+export async function fetchAdminWikiRevisionStats(): Promise<WikiAdminRevisionStatsDto> {
+  const { data } = await http.get<WikiAdminRevisionStatsDto>(
+    '/api/v1/admin/wiki/revisions/stats',
   )
   return data
 }

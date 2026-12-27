@@ -3665,7 +3665,7 @@ export default {
 },
   subscriptions: {
   "title": "订阅中心",
-  "subtitle": "选择要提醒的内容与触发时机，并指定通过哪些端接收通知。默认需要登录使用，通知记录会保存在独立的通知中心。",
+  "subtitle": "统一管理订阅规则、接收设备与通知记录。",
   "create": "新建订阅",
   "save": "保存",
   "cancel": "取消",
@@ -3884,6 +3884,10 @@ export default {
     "itemSearchFailed": "搜索物品失败，请稍后重试。",
     "saveFailed": "保存订阅失败，请稍后重试。",
     "devicesRequired": "请至少选择一台接收设备。"
+  },
+  "tabs": {
+    "subscriptions": "订阅管理",
+    "notifications": "通知记录"
   }
 },
 }

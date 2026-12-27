@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useHead } from '@unhead/vue'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
 import { useToast } from '@nuxt/ui/composables'
 import { sessionQueryOptions } from '@/api/auth'
 import {
@@ -24,6 +25,7 @@ import {
   type SubscriptionDto,
   type SubscriptionType,
 } from '@/api/notifications'
+import NotificationsView from '@/views/NotificationsView.vue'
 import SubscriptionEditorModal from '@/components/SubscriptionEditorModal.vue'
 import { conciseDeviceName } from '@/lib/deviceName'
 import {
@@ -32,12 +34,22 @@ import {
   getWebPushStatus,
   type WebPushStatus,
 } from '@/lib/webPush'
+import { useNotificationsStore } from '@/stores/notifications'
 import { usePreferencesStore } from '@/stores/preferences'
 
 const { t, locale } = useI18n()
+const route = useRoute()
+const router = useRouter()
 const toast = useToast()
 const queryClient = useQueryClient()
 const preferences = usePreferencesStore()
+const notificationsStore = useNotificationsStore()
+const activeTab = computed<'subscriptions' | 'notifications'>(() =>
+  route.query.tab === 'notifications' ? 'notifications' : 'subscriptions',
+)
+function setTab(tab: 'subscriptions' | 'notifications') {
+  void router.replace({ name: 'subscriptions', query: tab === 'notifications' ? { tab: 'notifications' } : {} })
+}
 
 useHead({ title: computed(() => t('subscriptions.title')) })
 
@@ -558,15 +570,6 @@ function formatDate(value: string): string {
         <UButton
           variant="outline"
           color="neutral"
-          :to="{ name: 'notifications' }"
-          icon="i-tabler-bell"
-          data-testid="subscriptions-notifications-link"
-        >
-          {{ t('nav.notifications') }}
-        </UButton>
-        <UButton
-          variant="outline"
-          color="neutral"
           :loading="testingNotification"
           icon="i-tabler-bell-ringing"
           data-testid="subscriptions-test-notification"
@@ -580,6 +583,37 @@ function formatDate(value: string): string {
       </div>
     </div>
 
+    <div class="inline-flex items-center rounded-full border border-default bg-elevated/60 p-0.5" role="group" data-testid="subscriptions-tabs">
+      <button
+        type="button"
+        class="rounded-full px-3 py-1 text-xs font-medium transition-colors"
+        :class="activeTab === 'subscriptions' ? 'bg-primary text-inverted' : 'text-muted hover:text-highlighted'"
+        :aria-pressed="activeTab === 'subscriptions'"
+        data-testid="subscriptions-tab-manage"
+        @click="setTab('subscriptions')"
+      >
+        {{ t('subscriptions.tabs.subscriptions') }}
+      </button>
+      <button
+        type="button"
+        class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors"
+        :class="activeTab === 'notifications' ? 'bg-primary text-inverted' : 'text-muted hover:text-highlighted'"
+        :aria-pressed="activeTab === 'notifications'"
+        data-testid="subscriptions-tab-notifications"
+        @click="setTab('notifications')"
+      >
+        {{ t('subscriptions.tabs.notifications') }}
+        <span
+          v-if="notificationsStore.unreadCount > 0"
+          class="rounded-full px-1.5 text-[10px] font-semibold"
+          :class="activeTab === 'notifications' ? 'bg-white/20 text-inverted' : 'bg-error/10 text-error'"
+        >
+          {{ notificationsStore.unreadCount }}
+        </span>
+      </button>
+    </div>
+
+    <template v-if="activeTab === 'subscriptions'">
     <div class="grid gap-4 lg:grid-cols-2">
       <UCard data-testid="browser-notification-card">
         <div class="flex items-start gap-3">
@@ -898,6 +932,9 @@ function formatDate(value: string): string {
         </li>
       </ul>
     </UCard>
+    </template>
+
+    <NotificationsView v-else embedded />
 
     <SubscriptionEditorModal
       v-model:open="editorOpen"

@@ -289,9 +289,10 @@ const router = createRouter({
     },
     {
       path: '/notifications',
-      name: 'notifications',
-      component: () => import('@/views/NotificationsView.vue'),
-      meta: { requiresAuth: true },
+      redirect: (to) => ({
+        name: 'subscriptions',
+        query: { ...to.query, tab: 'notifications' },
+      }),
     },
     {
       path: '/subscriptions',

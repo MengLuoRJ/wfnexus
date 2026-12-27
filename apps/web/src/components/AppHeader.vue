@@ -195,6 +195,7 @@ const navItems = computed(() => {
     { name: 'home', label: t('nav.home') },
     { name: 'world-state', label: t('nav.worldState') },
     { name: 'planning', label: t('nav.planning') },
+    { name: 'subscriptions', label: t('nav.subscriptions') },
     { name: 'fissures', label: t('nav.fissuresRelics') },
     { name: 'codex-home', label: t('nav.codex') },
     { name: 'community', label: t('nav.community') },
@@ -478,7 +479,7 @@ async function handleSignOut() {
 
         <template v-else-if="user">
           <RouterLink
-            :to="{ name: 'notifications' }"
+            :to="{ name: 'subscriptions', query: { tab: 'notifications' } }"
             class="relative flex size-9 shrink-0 items-center justify-center rounded-full border border-default bg-elevated/70 text-toned transition-colors hover:border-primary/40 hover:bg-elevated hover:text-highlighted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             :aria-label="t('nav.notifications')"
             data-testid="header-notifications"
@@ -541,22 +542,6 @@ async function handleSignOut() {
                 </div>
                 <div class="mx-1 mb-1 border-t border-default" />
                 <RouterLink
-                  :to="{ name: 'notifications' }"
-                  role="menuitem"
-                  class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-toned transition-colors hover:bg-elevated hover:text-highlighted focus-visible:bg-elevated focus-visible:outline-none"
-                  data-testid="header-menu-notifications"
-                  @click="closeUserMenu"
-                >
-                  <UIcon name="i-tabler-bell" class="size-4" />
-                  <span class="flex-1">{{ t('nav.notifications') }}</span>
-                  <span
-                    v-if="notifications.unreadCount > 0"
-                    class="rounded-full bg-error/10 px-1.5 text-[11px] font-semibold text-error"
-                  >
-                    {{ notifications.unreadCount }}
-                  </span>
-                </RouterLink>
-                <RouterLink
                   :to="{ name: 'subscriptions' }"
                   role="menuitem"
                   class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-toned transition-colors hover:bg-elevated hover:text-highlighted focus-visible:bg-elevated focus-visible:outline-none"
@@ -564,7 +549,13 @@ async function handleSignOut() {
                   @click="closeUserMenu"
                 >
                   <UIcon name="i-tabler-bell-ringing" class="size-4" />
-                  <span>{{ t('nav.subscriptions') }}</span>
+                  <span class="flex-1">{{ t('nav.subscriptions') }}</span>
+                  <span
+                    v-if="notifications.unreadCount > 0"
+                    class="rounded-full bg-error/10 px-1.5 text-[11px] font-semibold text-error"
+                  >
+                    {{ notifications.unreadCount }}
+                  </span>
                 </RouterLink>
                 <RouterLink
                   :to="{ name: 'account' }"
@@ -760,18 +751,6 @@ async function handleSignOut() {
               {{ t('nav.personalCenter') }}
             </UButton>
             <UButton
-              :to="{ name: 'notifications' }"
-              variant="outline"
-              color="neutral"
-              size="sm"
-              class="mb-2 w-full"
-              icon="i-tabler-bell"
-              data-testid="mobile-notifications"
-              @click="mobileMenuOpen = false"
-            >
-              {{ t('nav.notifications') }}<template v-if="notifications.unreadCount > 0"> ({{ notifications.unreadCount }})</template>
-            </UButton>
-            <UButton
               :to="{ name: 'subscriptions' }"
               variant="outline"
               color="neutral"
@@ -781,7 +760,7 @@ async function handleSignOut() {
               data-testid="mobile-subscriptions"
               @click="mobileMenuOpen = false"
             >
-              {{ t('nav.subscriptions') }}
+              {{ t('nav.subscriptions') }}<template v-if="notifications.unreadCount > 0"> ({{ notifications.unreadCount }})</template>
             </UButton>
             <UButton
               :to="{ name: 'market-me' }"

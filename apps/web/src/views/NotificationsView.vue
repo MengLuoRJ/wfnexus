@@ -20,6 +20,8 @@ import { openNotificationLink } from '@/lib/notificationNav'
 import { useNotificationsStore } from '@/stores/notifications'
 import { usePreferencesStore } from '@/stores/preferences'
 
+const props = withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false })
+
 const { t, locale } = useI18n()
 const router = useRouter()
 const toast = useToast()
@@ -27,7 +29,7 @@ const queryClient = useQueryClient()
 const preferences = usePreferencesStore()
 const notificationsStore = useNotificationsStore()
 
-useHead({ title: computed(() => t('notifications.title')) })
+useHead({ title: computed(() => (props.embedded ? t('subscriptions.title') : t('notifications.title'))) })
 
 const { data: session } = useQuery(sessionQueryOptions)
 const userId = computed(() => session.value?.user?.id ?? null)
@@ -188,7 +190,7 @@ function goPage(next: number) {
 <template>
   <div class="space-y-5" data-testid="notifications-view">
     <div class="flex flex-wrap items-start justify-between gap-3">
-      <div>
+      <div v-if="!embedded">
         <h1 class="text-2xl font-semibold text-highlighted">{{ t('notifications.title') }}</h1>
         <p class="mt-1 text-sm text-muted">{{ t('notifications.subtitle') }}</p>
       </div>
@@ -216,6 +218,7 @@ function goPage(next: number) {
           </button>
         </div>
         <UButton
+          v-if="!embedded"
           variant="outline"
           color="neutral"
           size="sm"

@@ -3735,7 +3735,7 @@ export default {
 },
   subscriptions: {
   "title": "Subscription Center",
-  "subtitle": "Choose what and when to notify, and which clients should receive it. Sign-in is required; notifications are stored in a dedicated Notification Center.",
+  "subtitle": "Manage subscriptions, receiving devices, and notification history in one place.",
   "create": "New subscription",
   "save": "Save",
   "cancel": "Cancel",
@@ -3954,6 +3954,10 @@ export default {
     "itemSearchFailed": "Failed to search items. Please try again.",
     "saveFailed": "Failed to save the subscription. Please try again.",
     "devicesRequired": "Select at least one receiving device."
+  },
+  "tabs": {
+    "subscriptions": "Subscriptions",
+    "notifications": "Notifications"
   }
 },
 }

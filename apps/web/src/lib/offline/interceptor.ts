@@ -10,7 +10,8 @@ import {
   handlePublicLocalRequest,
   OfflineUnavailableError,
 } from './localApi'
-import { getOfflineIdentity, markOfflineSessionUsed } from './session'
+import { getOfflineIdentity, markOfflineSessionUsed, offlineSessionState } from './session'
+import { idbGet, idbSet } from './db'
 import { handlePersonalLocalRequest, recordOnlinePersonalResponse } from './personalApi'
 
 const STATIC_PATHS = [
@@ -147,11 +148,18 @@ export function installOfflineInterceptors(instance: AxiosInstance): void {
     const adapter = async (adapterConfig: InternalAxiosRequestConfig) => {
       const path = pathOf(adapterConfig)
       const method = (adapterConfig.method ?? 'get').toUpperCase()
-      const isStatic = method === 'GET' && STATIC_PATHS.some((prefix) => path.startsWith(prefix))
+      const isNotifications = method === 'GET' && path.startsWith('/api/v1/notifications')
+      const isPersonal = PERSONAL_PATHS.some((prefix) => path === prefix || path.startsWith(`${prefix}/`) || path.startsWith(prefix))
+      const isStatic = method === 'GET' && !isPersonal && !isNotifications && STATIC_PATHS.some((prefix) => path.startsWith(prefix))
       const isLive =
         method === 'GET' && (path === '/api/v1/worldstate' || path === '/api/v1/fissures')
-      const isPersonal = PERSONAL_PATHS.some((prefix) => path === prefix || path.startsWith(`${prefix}/`) || path.startsWith(prefix))
       const offline = isOfflineNow()
+      const notificationKey = () => {
+        const uid = offlineSessionState.snapshot?.id ?? getOfflineIdentity()?.id ?? 'anonymous'
+        const p = parseParams(adapterConfig)
+        const search = new URLSearchParams(Object.entries(p).map(([k, v]) => [k, String(v)])).toString()
+        return `notifications:${uid}:${path}${search ? `?${search}` : ''}`
+      }
 
       async function tryLocal(): Promise<unknown | null> {
         try {
@@ -160,6 +168,14 @@ export function installOfflineInterceptors(instance: AxiosInstance): void {
           if (error instanceof OfflineUnavailableError) throw error
           throw new OfflineUnavailableError(error instanceof Error ? error.message : 'Offline')
         }
+      }
+
+      if (offline && path.startsWith('/api/v1/notifications')) {
+        if (isNotifications) {
+          const cached = await idbGet<unknown>('snapshots', notificationKey())
+          if (cached) return wrapResponse(cached, adapterConfig)
+        }
+        throw offlineError(adapterConfig, new OfflineUnavailableError('Notifications are unavailable offline.'))
       }
 
       if (offline && isPersonal && path === '/api/v1/me' && method === 'GET') {
@@ -216,6 +232,9 @@ export function installOfflineInterceptors(instance: AxiosInstance): void {
             parseBody(adapterConfig.data),
             response.data,
           ).catch(() => undefined)
+          if (isNotifications) {
+            await idbSet('snapshots', notificationKey(), response.data).catch(() => undefined)
+          }
         }
         return response
       } catch (error: any) {

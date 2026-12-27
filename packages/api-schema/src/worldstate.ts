@@ -209,12 +209,23 @@ export interface FlashSale {
   expiry: string
 }
 
+export type ShopWeaponElement =
+  | 'impact'
+  | 'heat'
+  | 'cold'
+  | 'electricity'
+  | 'toxin'
+  | 'magnetic'
+  | 'radiation'
+
 export interface ShopWeapon {
   uniqueName: string
   name: string
   nameEn: string
   category: string
   iconUrl: string | null
+  element?: ShopWeaponElement
+  bonus?: number
 }
 
 export interface RotatingShop {

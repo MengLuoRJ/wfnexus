@@ -971,6 +971,16 @@ export default {
       batch: 'Batch {batch}',
       weaponPoolCount: '{count} available this rotation',
       uniformPrice: 'Exchange cost per weapon: {price} {currency}',
+      elements: {
+        impact: 'Impact',
+        heat: 'Heat',
+        cold: 'Cold',
+        electricity: 'Electricity',
+        toxin: 'Toxin',
+        magnetic: 'Magnetic',
+        radiation: 'Radiation',
+      },
+      bonusValue: '{value}%',
       bonusUnavailable: 'The official world state feed does not expose the current elemental bonus or percentage; check the in-game shop for the live bonuses.',
       weaponRotationNote:
         'Ergo Glast offers Tenet Ferrox plus the four Tenet melee weapons each refresh; Eleanor alternates between two 7-weapon Coda batches. Both rotate every 4 days at 00:00 UTC.',

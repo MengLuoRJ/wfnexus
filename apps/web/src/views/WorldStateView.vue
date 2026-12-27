@@ -22,6 +22,7 @@ import {
   type WorldEvent,
 } from '@/api/worldstate'
 import TodoQuickAddButton from '@/components/TodoQuickAddButton.vue'
+import DamageTypeIcon from '@/components/DamageTypeIcon.vue'
 import WorldStateFactionBadge from '@/components/WorldStateFactionBadge.vue'
 import WorldStateItemIcon from '@/components/WorldStateItemIcon.vue'
 import WorldStateRewardTable from '@/components/WorldStateRewardTable.vue'
@@ -34,7 +35,6 @@ import { clampPercent, computeClockOffset, factionColor, formatDuration, remaini
 import { usePreferencesStore } from '@/stores/preferences'
 
 const SHOW_STALE_NOTICE = false
-const SHOW_SHOP_BONUS_NOTE = false
 
 const BOUNTY_HUB_ORDER: BountyHubId[] = [
   'cetus',
@@ -893,6 +893,15 @@ watch(activeView, () => {
 function weaponCategoryLabel(category: string): string {
   const key = `worldstate.shops.categories.${category}`
   return te(key) ? t(key) : category
+}
+
+function shopElementLabel(element: string): string {
+  const key = `worldstate.shops.elements.${element}`
+  return te(key) ? t(key) : element
+}
+
+function formatShopBonus(bonus: number): string {
+  return t('worldstate.shops.bonusValue', { value: bonus.toFixed(1) })
 }
 
 function shopCurrencyLabel(shop: RotatingShop): string {
@@ -3803,14 +3812,6 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                     }}
                   </span>
                 </div>
-                <UAlert
-                  v-if="SHOW_SHOP_BONUS_NOTE"
-                  color="info"
-                  variant="subtle"
-                  icon="i-tabler-info-circle"
-                  :description="t('worldstate.shops.bonusUnavailable')"
-                  data-testid="shop-bonus-note"
-                />
                 <ul class="grid gap-2 sm:grid-cols-2">
                   <li
                     v-for="weapon in activeWeaponShop.weapons"
@@ -3824,10 +3825,27 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                         {{ weapon.name }}
                       </div>
                       <div
-                        v-if="weapon.nameEn && weapon.nameEn !== weapon.name"
-                        class="truncate text-xs text-muted"
+                        v-if="(weapon.nameEn && weapon.nameEn !== weapon.name) || (weapon.element && typeof weapon.bonus === 'number')"
+                        class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted"
                       >
-                        {{ weapon.nameEn }}
+                        <span v-if="weapon.nameEn && weapon.nameEn !== weapon.name" class="truncate">
+                          {{ weapon.nameEn }}
+                        </span>
+                        <span
+                          v-if="weapon.element && typeof weapon.bonus === 'number'"
+                          class="inline-flex items-center gap-1 rounded-full border border-default bg-elevated/30 px-2 py-0.5 text-toned"
+                          :data-testid="`shop-weapon-bonus-${weapon.uniqueName}`"
+                        >
+                          <DamageTypeIcon
+                            :damage-key="weapon.element"
+                            :label="shopElementLabel(weapon.element)"
+                            size="sm"
+                          />
+                          <span>{{ shopElementLabel(weapon.element) }}</span>
+                          <span class="font-mono font-medium tabular-nums text-highlighted">
+                            {{ formatShopBonus(weapon.bonus) }}
+                          </span>
+                        </span>
                       </div>
                     </div>
                     <UBadge color="neutral" variant="soft" size="sm">

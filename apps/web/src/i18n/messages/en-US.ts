@@ -3709,7 +3709,7 @@ export default {
     settingsTitle: 'Personal Center',
   },
   notifications: {
-  "title": "Notifications",
+  "title": "Subscription Notifications",
   "subtitle": "Subscription notifications are kept separate from account messages.",
   "filterAll": "All",
   "filterUnread": "Unread",
@@ -3731,7 +3731,7 @@ export default {
   "pageInfo": "Page {page} / {total}",
   "prevPage": "Previous page",
   "nextPage": "Next page",
-  "typeTest": "Test notification"
+  "typeTest": "Test subscription push"
 },
   subscriptions: {
   "title": "Subscription Center",
@@ -3816,8 +3816,8 @@ export default {
     "saved": "Notification preferences saved"
   },
   "test": {
-    "button": "Send test notification",
-    "sent": "Test notification sent",
+    "button": "Test subscription push",
+    "sent": "Test subscription push sent",
     "deliveryCount": "{count} device deliveries queued",
     "noDevices": "Saved to Notification Center; no registered devices are available right now",
     "failed": "Failed to send test notification. Please try again."
@@ -3922,13 +3922,17 @@ export default {
     "endpointHint": "The Notification Center always keeps the record; choose which clients should receive real-time alerts and push. Desktop app is reserved for the future client.",
     "timezone": "Timezone",
     "timezoneHint": "Used for daily reminders, pre-expiry reminders and final reminders.",
-    "enabled": "Enable this subscription after saving",
+    "enabled": "Enable subscription",
     "devices": "Receiving devices",
-    "devicesHint": "New subscriptions select only the current device by default. Other devices are never pre-selected and must be confirmed manually.",
+    "devicesHint": "New subscriptions select only the current device by default. Confirm other devices manually or select all devices.",
     "currentDeviceTitle": "Enable notifications on this device",
     "currentDeviceHint": "This browser is not in your device list yet. Agreeing asks for notification permission and adds this device to the list.",
     "enableCurrentDevice": "Agree and add this device",
-    "otherDevicesHint": "The current device is selected by default; confirm each other device manually if you want it on this subscription."
+    "otherDevicesHint": "The current device is selected by default; confirm each other device manually if you want it on this subscription.",
+    "enabledHint": "You can save without devices while disabled; at least one device is required when enabled.",
+    "allDevices": "All devices",
+    "invasionRewards": "Specific rewards (optional)",
+    "invasionRewardSearchPlaceholder": "Search reward item"
   },
   "summary": {
     "any": "Any",
@@ -3953,11 +3957,12 @@ export default {
     "endpointsRequired": "Select at least one endpoint.",
     "itemSearchFailed": "Failed to search items. Please try again.",
     "saveFailed": "Failed to save the subscription. Please try again.",
-    "devicesRequired": "Select at least one receiving device."
+    "devicesRequired": "Select at least one receiving device.",
+    "devicesRequiredWhenEnabled": "Select at least one receiving device when the subscription is enabled."
   },
   "tabs": {
     "subscriptions": "Subscriptions",
-    "notifications": "Notifications"
+    "notifications": "Notification History"
   }
 },
 }

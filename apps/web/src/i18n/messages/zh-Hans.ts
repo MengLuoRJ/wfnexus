@@ -3639,7 +3639,7 @@ export default {
     settingsTitle: '个人中心',
   },
   notifications: {
-  "title": "通知中心",
+  "title": "订阅通知记录",
   "subtitle": "这里只显示订阅通知，与站内消息分开保存。",
   "filterAll": "全部",
   "filterUnread": "未读",
@@ -3661,7 +3661,7 @@ export default {
   "pageInfo": "第 {page} / {total} 页",
   "prevPage": "上一页",
   "nextPage": "下一页",
-  "typeTest": "测试通知"
+  "typeTest": "测试订阅推送"
 },
   subscriptions: {
   "title": "订阅中心",
@@ -3746,8 +3746,8 @@ export default {
     "saved": "通知偏好已保存"
   },
   "test": {
-    "button": "发送测试通知",
-    "sent": "测试通知已发送",
+    "button": "测试订阅推送",
+    "sent": "测试订阅推送已发送",
     "deliveryCount": "已生成 {count} 条设备推送",
     "noDevices": "已写入通知中心；当前没有可用的已注册设备",
     "failed": "发送测试通知失败，请稍后重试。"
@@ -3852,13 +3852,17 @@ export default {
     "endpointHint": "通知中心始终会保存记录；这里选择需要实时提醒与推送的端。桌面应用端已预留，客户端上线后可用。",
     "timezone": "时区",
     "timezoneHint": "用于计算每日提醒、结束前提醒与最后提醒的本地时间。",
-    "enabled": "保存后启用这条订阅",
+    "enabled": "启用订阅",
     "devices": "接收设备",
-    "devicesHint": "新增订阅默认只勾选当前设备；其他设备不会自动勾选，需要你手动确认选择。",
+    "devicesHint": "新增订阅默认只勾选当前设备；其他设备需要手动确认，也可以一键选择全部设备。",
     "currentDeviceTitle": "开启本设备通知",
     "currentDeviceHint": "当前浏览器尚未加入接收设备表。同意开启后会请求通知权限，并把本设备加入设备表。",
     "enableCurrentDevice": "同意并添加本设备",
-    "otherDevicesHint": "当前设备已默认勾选；其他设备需要你手动确认是否加入这条订阅。"
+    "otherDevicesHint": "当前设备已默认勾选；其他设备需要你手动确认是否加入这条订阅。",
+    "enabledHint": "停用时可先不选择接收设备；启用时至少选择一台接收设备。",
+    "allDevices": "全部设备",
+    "invasionRewards": "特定奖励（可选）",
+    "invasionRewardSearchPlaceholder": "搜索奖励物品名称"
   },
   "summary": {
     "any": "不限",
@@ -3883,11 +3887,12 @@ export default {
     "endpointsRequired": "请至少选择一个接收端。",
     "itemSearchFailed": "搜索物品失败，请稍后重试。",
     "saveFailed": "保存订阅失败，请稍后重试。",
-    "devicesRequired": "请至少选择一台接收设备。"
+    "devicesRequired": "请至少选择一台接收设备。",
+    "devicesRequiredWhenEnabled": "启用订阅时至少选择一台接收设备。"
   },
   "tabs": {
     "subscriptions": "订阅管理",
-    "notifications": "通知记录"
+    "notifications": "订阅通知记录"
   }
 },
 }

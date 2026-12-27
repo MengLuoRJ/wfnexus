@@ -7788,6 +7788,276 @@
       "感知利爪",
       "感知之爪",
       "MOD"
+    ],
+    [
+      "Alliancesetmod",
+      "Alliancesetmod",
+      "胞绊套装",
+      "MOD"
+    ],
+    [
+      "Amarsetmod",
+      "Amarsetmod",
+      "欺谋狼主套装",
+      "MOD"
+    ],
+    [
+      "Ashensetmod",
+      "Ashensetmod",
+      "肉碾虫套装",
+      "MOD"
+    ],
+    [
+      "Augursetmod",
+      "Augursetmod",
+      "预言者套装",
+      "MOD"
+    ],
+    [
+      "Bonebladesetmod",
+      "Bonebladesetmod",
+      "喉骨刃者套装",
+      "MOD"
+    ],
+    [
+      "Borealsetmod",
+      "Borealsetmod",
+      "诡文枭主套装",
+      "MOD"
+    ],
+    [
+      "Femursetmod",
+      "Femursetmod",
+      "重岩者套装",
+      "MOD"
+    ],
+    [
+      "Gladiatorsetmod",
+      "Gladiatorsetmod",
+      "角斗士套装",
+      "MOD"
+    ],
+    [
+      "Hawksetmod",
+      "Hawksetmod",
+      "空之套装",
+      "MOD"
+    ],
+    [
+      "Huntersetmod",
+      "Huntersetmod",
+      "猎手套装",
+      "MOD"
+    ],
+    [
+      "Mechasetmod",
+      "Mechasetmod",
+      "机械套装",
+      "MOD"
+    ],
+    [
+      "Nirasetmod",
+      "Nirasetmod",
+      "混沌蛇主套装",
+      "MOD"
+    ],
+    [
+      "Raptorsetmod",
+      "Raptorsetmod",
+      "跃动套装",
+      "MOD"
+    ],
+    [
+      "Sacrificesetmod",
+      "Sacrificesetmod",
+      "牺牲套装",
+      "MOD"
+    ],
+    [
+      "Spidersetmod",
+      "Spidersetmod",
+      "质子套装",
+      "MOD"
+    ],
+    [
+      "Strainsetmod",
+      "Strainsetmod",
+      "菌株套装",
+      "MOD"
+    ],
+    [
+      "Synthsetmod",
+      "Synthsetmod",
+      "合成套装",
+      "MOD"
+    ],
+    [
+      "Teksetmod",
+      "Teksetmod",
+      "技术套装",
+      "MOD"
+    ],
+    [
+      "Umbrasetmod",
+      "Umbrasetmod",
+      "暗影套装",
+      "MOD"
+    ],
+    [
+      "Vigilantesetmod",
+      "Vigilantesetmod",
+      "警备官套装",
+      "MOD"
+    ],
+    [
+      "Lorak Tauron Strike",
+      "Lorak Tauron Strike",
+      "落书陶荣打击",
+      "专精"
+    ],
+    [
+      "Thara Tauron Strike",
+      "Thara Tauron Strike",
+      "狂勇陶荣打击",
+      "专精"
+    ],
+    [
+      "Vexoric Tauron Strike",
+      "Vexoric Tauron Strike",
+      "断命陶荣打击",
+      "专精"
+    ],
+    [
+      "Cogron Tauron Strike",
+      "Cogron Tauron Strike",
+      "克戎陶荣打击",
+      "专精"
+    ],
+    [
+      "Nidri Tauron Strike",
+      "Nidri Tauron Strike",
+      "义决陶荣打击",
+      "专精"
+    ],
+    [
+      "Prismatic Beam",
+      "Prismatic Beam",
+      "棱彩光束",
+      "专精"
+    ],
+    [
+      "Spectral Pages",
+      "Spectral Pages",
+      "无限能量",
+      "专精"
+    ],
+    [
+      "Boundless Energy",
+      "Boundless Energy",
+      "幻影书页",
+      "专精"
+    ],
+    [
+      "Brilliant Insight",
+      "Brilliant Insight",
+      "灵光乍现",
+      "专精"
+    ],
+    [
+      "Spectral Blades",
+      "Spectral Blades",
+      "幻影之刃",
+      "专精"
+    ],
+    [
+      "Astral Cut",
+      "Astral Cut",
+      "星斩",
+      "专精"
+    ],
+    [
+      "Flowing Strikes",
+      "Flowing Strikes",
+      "流动打击",
+      "专精"
+    ],
+    [
+      "Hungering Blades",
+      "Hungering Blades",
+      "饥饿之刃",
+      "专精"
+    ],
+    [
+      "Rain Of Arrows",
+      "Rain Of Arrows",
+      "箭雨",
+      "专精"
+    ],
+    [
+      "Downpour",
+      "Downpour",
+      "倾盆大雨",
+      "专精"
+    ],
+    [
+      "Overwhelming Power",
+      "Overwhelming Power",
+      "压倒性力量",
+      "专精"
+    ],
+    [
+      "Surging Storm",
+      "Surging Storm",
+      "涌动风暴",
+      "专精"
+    ],
+    [
+      "Great Quake",
+      "Great Quake",
+      "大地震",
+      "专精"
+    ],
+    [
+      "Sundered Bounty",
+      "Sundered Bounty",
+      "撕裂馈赠",
+      "专精"
+    ],
+    [
+      "Tempered Benison",
+      "Tempered Benison",
+      "温和祝福",
+      "专精"
+    ],
+    [
+      "Seismic Impact",
+      "Seismic Impact",
+      "震荡冲击",
+      "专精"
+    ],
+    [
+      "Rift Waters",
+      "Rift Waters",
+      "裂隙水域",
+      "专精"
+    ],
+    [
+      "Eroding Rapids",
+      "Eroding Rapids",
+      "侵蚀急流",
+      "专精"
+    ],
+    [
+      "Deathless Currents",
+      "Deathless Currents",
+      "不朽之流",
+      "专精"
+    ],
+    [
+      "Swelling Deluge",
+      "Swelling Deluge",
+      "洪水泛滥",
+      "专精"
     ]
   ],
   "frameCn": {

@@ -99,6 +99,26 @@ describe.skipIf(!hasData)('generated dataset integration', () => {
     expect(catalog.resources.find((resource) => resource.nameEn === 'Sentient Vitalizer')?.nameCn).toBe(
       '灵煞活化剂',
     )
+    expect(catalog.resources.find((resource) => resource.nameEn === 'Ayatan Ayr Sculpture')?.nameCn).toBe(
+      '阿耶檀识 Ayr 塑像',
+    )
+    expect(catalog.mods.find((mod) => mod.nameEn === 'Augursetmod')?.nameCn).toBe('预言者套装')
+    expect(catalog.mods.find((mod) => mod.nameEn === 'Alliancesetmod')?.nameCn).toBe('胞绊套装')
+
+    const rainAndShine = catalog.items.find((item) => item.nameEn === 'Rain & Shine')
+    expect(rainAndShine?.descriptionCn).toContain('幽都暗探')
+    const dabormu = catalog.items.find((item) => item.nameEn === 'Dabormu')
+    expect(dabormu?.descriptionCn).toContain('灵煞')
+    expect(dabormu?.descriptionCn).toContain('陶异常状态')
+    expect(codex.entries.some((entry) => Boolean(entry.descriptionCn))).toBe(true)
+    expect(codex.entries.some((entry) => Boolean(entry.transmissionCn))).toBe(true)
+
+    const focusNamed = catalog.mods.filter(
+      (mod) => mod.type === 'Focus Way' && /[\u4e00-\u9fff]/.test(mod.nameCn ?? ''),
+    )
+    expect(focusNamed).toHaveLength(25)
+    expect(catalog.mods.find((mod) => mod.nameEn === 'Lorak Tauron Strike')?.nameCn).toBe('落书陶荣打击')
+    expect(catalog.mods.find((mod) => mod.nameEn === 'Thara Tauron Strike')?.nameCn).toBe('狂勇陶荣打击')
     expect(codex.entries.every((entry) => Boolean(entry.nameCn))).toBe(true)
     expect(relics.relics.every((relic) => Boolean(relic.nameCn))).toBe(true)
     expect(market.items.every((item) => Boolean(item.nameCn))).toBe(true)

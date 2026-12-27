@@ -192,6 +192,7 @@ export interface CodexEntry {
   nameCn?: string
   descriptionEn?: string
   descriptionZh?: string
+  descriptionCn?: string
   variant: string
   faction?: string
   health?: number
@@ -209,6 +210,7 @@ export interface CodexEntry {
   resistances?: CodexResistance[]
   transmissionEn?: string
   transmissionZh?: string
+  transmissionCn?: string
 }
 
 export interface CodexMeta {

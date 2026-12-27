@@ -24,8 +24,8 @@ WFNexus 游戏数据（资料库 / 图鉴 / 遗物）构建管线与数据快照
 | 浮印 glyphs | WFCD `Glyphs.json` + `i18n/zh.json` + 官方 raw `dict.*` | browse.wf `supplemental-data/glyphs.json`（兑换码/创作者信息/掉落）；CN 名称来自 `overrides/cn/cn-terms.json` |
 | 调色板 palettes | 社区固定版本 `warframe-color-picker@4333548` 色块 + 官方 raw `dict.*` 名称/描述 | 获取方式来自 `overrides/library/library-palette-acquisition.json`；CN 名称映射自维护 |
 | 称号 titles | WFCD `Honoria.json` + 官方 raw `dict.*` Titles 词条 + 本包 catalog 兑换材料 | `overrides/cn/cn-terms.json` 及脚本内置人工中文修正 |
-| 国服中文名称表 | `overrides/cn/cn-terms.json`（1,298 条显式对照 + 193 战甲 + 50 任务，含全部 178 个 Prime 与 45 个 Incarnon 显式条目） | `overrides/worldstate/node-names.json`（281/281 节点 CN 名，U45 陶星系节点按国服官方公告校对）；匹配顺序：显式表 → Prime/Incarnon 后缀 → 前缀 → 术语替换 → `nameZh` 回退 |
-| 国服长文本（技能/被动/描述/效果） | `overrides/cn/cn-strings.json`（按官方 `uniqueName` 维护；首批录入 U45 新战甲幽都暗探的官方国服文本） | 输出可选 `descriptionCn` / `passiveCn` / `abilities[].nameCn` / `abilities[].descriptionCn` / `effects[].cn`；未录入字段由消费端回退到官方国际服中文 `descriptionZh` 等 |
+| 国服中文名称表 | `overrides/cn/cn-terms.json`（1,343 条显式对照 + 193 战甲 + 50 任务，含全部 178 个 Prime、45 个 Incarnon、20 个套装卡与 25 个陶荣专精节点显式条目） | `overrides/worldstate/node-names.json`（281/281 节点 CN 名，U45 陶星系节点按国服官方公告校对）；匹配顺序：显式表 → Prime/Incarnon 后缀 → 前缀 → 术语替换 → `nameZh` 回退 |
+| 国服长文本（技能/被动/描述/效果） | `overrides/cn/cn-strings.json`（按官方 `uniqueName` 维护；首批录入 U45 新战甲幽都暗探的官方国服文本）+ 构建时确定性 CN 术语归一化 | 输出可选 `descriptionCn` / `passiveCn` / `abilities[].nameCn` / `abilities[].descriptionCn` / `effects[].cn`、codex `descriptionCn` / `transmissionCn`；未显式覆盖且术语归一化后与 Global zh 相同的字段由消费端回退到官方 `descriptionZh` / `zh` |
 | 数据来源标记（内部） | catalog 每条 item/mod/resource 输出 `dataSource: 'official' \| 'wfcd'` | 仅数据层内部使用，**界面不展示 WFCD 字样**；当前 207 条 WFCD-only MOD：Focus Way 105 + Plexus Mod 82 + Mod Set Mod 20 |
 | worldstate 静态辅助 | 官方网页 `ExportRegions`（节点等级 281）+ WFCD drop-data（`rewards.json` 可用本包合并掉落替代）+ browse.wf `arbys.txt` / `sp-incursions.txt` 日程快照 | `overrides/worldstate/{node-names,hubs,market-zh}.json` 为自维护静态表；**不含动态世界状态 feed/解析** |
 | market（市场物品目录） | Warframe Market v2 公共 API：`/versions`、`/items`（`Language: zh-hans`，带 UA） | 本包 catalog 提供图标/实体/libraryRef/modMeta；排除 riven 标签；第三方数据独立刷新 |
@@ -34,21 +34,22 @@ WFNexus 游戏数据（资料库 / 图鉴 / 遗物）构建管线与数据快照
 | invigoration（Helminth 每周活化） | 官方 raw `ExportWarframes.json`（Suits 基础战甲）+ `dict.en/zh.json` + 本包 catalog 名称/图标 | 池顺序参与抽取：`overrides/invigoration/invigoration-pool-order.json` 为经 oracle 对拍验证的当前游戏池顺序（集合须与上游一致）；20 条增益静态表（9 进攻 + 11 功能，含 Hildryn/Lavos 剔除的能量类） |
 | 图标 | 官方 `ExportManifest` → `content.warframe.com/PublicExport/...` | WFCD jsDelivr CDN + `WFCD_IMAGE_REMAP` |
 | 掉落表（catalog） | 官方 `droptables` 优先 + WFCD `warframe-drop-data` 独有来源 | 合并去重：归一化地点/稀有度后，官方 23,869 行 + WFCD 独有 34,705 行 = 58,574 行；掉落名称/实体链接沿用 WFCD 别名与官方新名称补全 |
-| 国服中文 | **不在本包内**，由 WFNexus 自行维护 | 官方 zh 仅作为国际服简中基础 |
+| 国服中文 | 本包内自维护（`overrides/cn/*`） | 官方 zh 作为国际服简中基础；CN 名称/长文本通过显式表 + 确定性术语归一化生成，不依赖自动机器翻译 |
 
 说明：
 
 - `PublicExport` 网页清单只包含 16 个本地化导出文件；图鉴/遗物部分字段需要官方客户端原始导出（当前使用固定版本的 `warframe-public-export-plus` 镜像）。
 - 官方 zh 导出中武器名可能带有 `（英文：XXX）` 注记，构建时会清理。
-- 资源目录包含 WFCD `Resources.json`、Misc 中实际的经典 `MiscItems` 资源、以及佩里塔稀有标本（Medallion）；伪条目（周常挑战 `Challenges/...`、`MuseumDogTag` 占位）与不可玩战甲伪条目 `Helminth` 会过滤。
+- 资源目录包含 WFCD `Resources.json`、Misc 中实际的经典 `MiscItems` 资源、佩里塔稀有标本（Medallion）与阿耶檀识塑像（Ayatan Sculpture）；伪条目（周常挑战 `Challenges/...`、`MuseumDogTag` 占位）与不可玩战甲伪条目 `Helminth` 会过滤。
 
 ### 国服长文本（技能/效果/描述）
 
 国服没有公开的 `PublicExport` 本地化导出（`content-zhpt.wf.qq.com/PublicExport/*` 返回 404），因此长文本不依赖抓取官方接口，而采用：
 
-1. **显式覆盖表**：`overrides/cn/cn-strings.json` 以官方 `uniqueName` 为键，维护 `descriptionCn`、`passiveCn`、`abilities[].nameCn/descriptionCn`、`effectsCn`，构建时写入快照可选 `*Cn` 字段；首批已按国服 U45 官方公告录入幽都暗探。
-2. **国际服中文回退**：未覆盖的条目继续保留官方 `descriptionZh` / `effects[].zh`，消费端可按 `cn ?? zh` 回退；不自动机器翻译。
-3. **后续批量补齐**：每次国服更新公告（含新战甲技能/新资源说明）+ 国服维基/人工校对录入覆盖表；同一 `uniqueName` 下可逐字段更新，不要求一次填满。
+1. **显式覆盖表**：`overrides/cn/cn-strings.json` 以官方 `uniqueName` 为键，维护 `descriptionCn`、`passiveCn`、`abilities[].nameCn/descriptionCn`、`effectsCn`，构建时写入快照可选 `*Cn` 字段；首批已按国服官方公告录入幽都暗探。
+2. **确定性术语归一化**：`localizeCnText()` 基于国服名称表的战甲名与术语（Sentient→灵煞、Tau→陶、Tauron→陶荣、Corpus→科普斯、Grineer→克隆尼、Tenno→天诺、Helminth→赫明斯等）改写 Global zh 长文本，只在与 Global zh 不同时写入 `*Cn` 字段；不调用机器翻译。当前派生覆盖：物品描述 329 / 被动 77 / 技能描述 293 / 效果 451，MOD 效果 949，资源描述 121，图鉴描述 303 / 通讯 16。
+3. **国际服中文回退**：未显式覆盖且归一化后相同的字段继续由消费端按 `cn ?? zh` 回退到官方 `descriptionZh` / `effects[].zh`。
+4. **后续批量补齐**：每次国服更新公告（含新战甲技能/新资源说明）+ 国服维基/人工校对录入显式覆盖表；同一 `uniqueName` 下可逐字段更新，不要求一次填满。
 
 ## 使用
 
@@ -188,12 +189,14 @@ import {
 
 待办：
 - 官方 UI 图标覆盖不足时的完整清单与兜底策略；Codex 敌人图标目前仍使用本地化路径（`/codex/enemies/*.webp`）由后续静态资源构建处理。
-- 掉落名称规则化补全：未链接实体名称已按规则补充常见中文（Credits/Endo/Relic/Kuva/Forma/Booster/Adapter 等），并在 report 输出 `localizedNames`；当前 unlinked 1,441（已补中文 159），其余多为不在 catalog 的货币/遗物/Railjack 部件/场景等，保留英文回退及报告。
+- 掉落名称规则化补全：未链接实体名称已按规则补充常见中文（Credits/Endo/Relic/Kuva/Forma/Booster/Adapter 等），并在 report 输出 `localizedNames`；当前 unlinked 1,433（已补中文 158），其余多为不在 catalog 的货币/遗物/Railjack 部件/场景等，保留英文回退及报告。
 - 新增 `data:verify-cache` 缓存完整性校验（当前 64 个文件通过）。
 - 新增 `data:diff <dirA> <dirB>` 数据集差异对比（各模块新增/移除/计数），以及基于已生成 `data/` 的加载器+校验器集成测试。
 - 国服中文名称表补全：战甲 193（补齐 Bonewidow/Voidrig/Brysko=幽都暗探/Helminth 等）、任务 50（U45 `Tau` = 陶星系）、Prime 178 项全部有显式对照（新增 32 项/21 个基础武器）、Incarnon Genesis 45 项全部显式（含 Okina）、节点 281/281 均有 CN 名（新增 31 个 2026 节点，U45 陶星系节点按国服公告补全）。catalog/codex/relics/crafting/riven/market 快照新增 `nameCn` 字段（遗物奖励物品为 `cn`），不再依赖运行时转换。
 - 掉落名称三语补齐：`dropNames` 新增 `cn` 字段；已链接项使用实体 CN 名（修复 `Systems/Chassis` 等部件后缀翻译，如 `Brysko Systems Blueprint` → 幽都暗探 系统蓝图），未链接项套用 CN 术语替换（如 `Lith P10 Relic` → 丽斯 P10 遗物）；worldstate 奖励行同步输出 `cn`。
 - 官方 zh 文本清理：移除 623 条物品描述开头的 `（英文：XXX）` 注记（新增 `cleanOfficialZhDescription`）。
-- 资源目录补全：517 → 600（补入 `MiscItems` 经典资源如 Neurodes/Ferrite/Nitain Extract、6 条佩里塔标本，移除周常挑战伪资源与 `MuseumDogTag` 占位）；新增 `dataSource` 内部来源字段。
+- 资源目录补全：517 → 611（补入 `MiscItems` 经典资源如 Neurodes/Ferrite/Nitain Extract、6 条佩里塔标本、11 条阿耶檀识塑像，移除周常挑战伪资源与 `MuseumDogTag` 占位）；新增 `dataSource` 内部来源字段。
+- 国服名称与长文本续补：20 个 Mod Set 卡补齐中文名（如 `Augursetmod` → 预言者套装）；25 个 Tauron 节点按官方 41 更新说明 + 国服「陶荣」术语补中文名（如 `Lorak Tauron Strike` → 落书陶荣打击）；派生 CN 长文本字段写入 catalog/codex。
+- 未完成：旧版 80 条专精节点（Focus 2.0 路线）中文名暂无公开权威国服来源，仍显示英文；`SampleAntiqueUpgrade` 占位 MOD 仍保留。
 - 官方匹配剩 13 条：U45 新增 13 个奥术（WFCD 已含中英文名称与 6 级效果，官方 raw 导出镜像暂未收录）；已移除不可玩伪战甲 `Helminth`，图标缺失数为 0。
 - 与 WFNexus server/web/mobile 的迁移另行安排。

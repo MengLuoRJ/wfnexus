@@ -7,6 +7,7 @@ import {
   cnNameForEn,
   explicitCnName,
   applyCnTermReplacements,
+  localizeCnText,
 } from '../src/localization/cn.js'
 
 function readData<T>(relativePath: string): T {
@@ -16,7 +17,7 @@ function readData<T>(relativePath: string): T {
 describe('CN name matching table', () => {
   it('has expanded frames, quests, Prime and Incarnon explicit entries', () => {
     const stats = cnCoverageStats()
-    expect(stats.entries).toBeGreaterThanOrEqual(1298)
+    expect(stats.entries).toBeGreaterThanOrEqual(1343)
     expect(stats.frameCn).toBeGreaterThanOrEqual(193)
     expect(stats.questCn).toBe(50)
 
@@ -47,6 +48,8 @@ describe('CN name matching table', () => {
     expect(cnNameForEn('Sentient Vitalizer', 'Sentient 活化剂')).toBe('灵煞活化剂')
     expect(cnNameForEn('Fornax Alliance Ace Card', '熔城联盟 A 牌')).toBe('熔城联盟波陶 A 牌')
     expect(cnNameForEn('Sensate Claws', '感知利爪')).toBe('感知之爪')
+    expect(cnNameForEn('Lorak Tauron Strike', 'Lorak Tauron Strike')).toBe('落书陶荣打击')
+    expect(cnNameForEn('Prismatic Beam', 'Prismatic Beam')).toBe('棱彩光束')
     expect(cnNameForEn('A MAN OF FEW WORDS', '沉默寡言的男人')).toBe('沉默寡言的男人')
     // Rule fallback for a Prime item whose base is known but which is not in the explicit table.
     expect(cnNameForEn('Caliban Prime (Test)', 'Caliban Prime (Test)')).toBe(
@@ -61,6 +64,14 @@ describe('CN name matching table', () => {
     expect(applyCnTermReplacements('中纪 A3 遗物')).toBe('尼奥 A3 遗物')
     expect(applyCnTermReplacements('后纪 A4 遗物')).toBe('亚希 A4 遗物')
     expect(cnNameForEn('Axi A1', '后纪 A1 遗物')).toBe('亚希 A1 遗物')
+  })
+
+  it('normalizes CN long text deterministically', () => {
+    expect(localizeCnText('复活 Brysko 所需的 Sentient 核心。')).toBe('复活幽都暗探所需的灵煞核心。')
+    expect(localizeCnText('在熔城的阴影里，Harrow 使用 Tau 伤害。')).toBe('在熔城的阴影里，驱魔使者使用陶伤害。')
+    expect(localizeCnText('第一行\n\n第二行 Brysko')).toBe('第一行\n\n第二行幽都暗探')
+    expect(localizeCnText('古纪 A1 遗物')).toBe('丽斯 A1 遗物')
+    expect(localizeCnText('精准锁定目标')).toBe('精准锁定目标')
   })
 
   it('covers every current star-chart node with a CN name', () => {

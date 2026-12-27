@@ -14,7 +14,7 @@ import type {
   SourceRef,
 } from '../types.js'
 import { hashId, sha1Hex } from '../util/hash.js'
-import { cnNameForEn } from '../localization/cn.js'
+import { cnNameForEn, localizeCnText } from '../localization/cn.js'
 import {
   cleanOfficialZhName,
   cleanText,
@@ -526,6 +526,14 @@ export async function buildCodexSnapshot(options: {
 
   for (const entry of entries) {
     entry.nameCn = cnNameForEn(entry.nameEn, entry.nameZh) ?? entry.nameZh
+    if (entry.descriptionZh) {
+      const descriptionCn = localizeCnText(entry.descriptionZh)
+      if (descriptionCn && descriptionCn !== entry.descriptionZh) entry.descriptionCn = descriptionCn
+    }
+    if (entry.transmissionZh) {
+      const transmissionCn = localizeCnText(entry.transmissionZh)
+      if (transmissionCn && transmissionCn !== entry.transmissionZh) entry.transmissionCn = transmissionCn
+    }
   }
   const counts: Record<string, number> = {}
   for (const category of CYPHER_CATEGORIES) {

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "dataVersion": "public-export@10a7f363/bec153cb+raw-export@8ca032d0+wfcd-items@a4ee6215+wfcd-drops@6e95fef8+droptables@2573a069+library@7543d899.eed7e4ae+riven@u45-2026-12-22+market@202612180856+worldstate@007b46e6.4b8bc7e0",
-  "generatedAt": "2026-12-27T14:42:25.625Z",
+  "generatedAt": "2026-12-27T15:25:46.170Z",
   "sources": [
     {
       "id": "public-export",
@@ -54,27 +54,27 @@
         "catalog/meta.json": {
           "file": "catalog/meta.json",
           "bytes": 170352,
-          "sha256": "e75cabcce8c2d259dda1a7eca9bb40524fb225af8494b2ecca3787dbe66606ae"
+          "sha256": "a9c2c45fd82692bfc59c3274b97e2987e40adfa032a9562798407c215272eeab"
         },
         "catalog/items.json": {
           "file": "catalog/items.json",
-          "bytes": 2629741,
-          "sha256": "f62686e30e89bf678478b764a4081d9f65768a35949eda4f56b6a5266a7f870a"
+          "bytes": 2802078,
+          "sha256": "2c67b89e5e92e2cb5e25cc2fe02ccfe7a99fb9c0830cafb49fdf98fde78b35bc"
         },
         "catalog/mods.json": {
           "file": "catalog/mods.json",
-          "bytes": 2812489,
-          "sha256": "43518f8e88a80b5c839d703161c10c5cc2a90f51e4dadd9df45b26cb1d7de16f"
+          "bytes": 2902344,
+          "sha256": "ce4e4d0269c0e87ce0ce94cc0e87274dc53c2fd2f204ac8d785699fc8fb5126c"
         },
         "catalog/resources.json": {
           "file": "catalog/resources.json",
-          "bytes": 541960,
-          "sha256": "2bf7112a95bcd6785bb3b2544a371ef75d27bd9a79305042328535c926536b4f"
+          "bytes": 573787,
+          "sha256": "d1774e64d1a6ce701fae376b57d2f45206ec9c444546714454fcefd57a4db247"
         },
         "catalog/drop-names.json": {
           "file": "catalog/drop-names.json",
-          "bytes": 835566,
-          "sha256": "325580efc3585e8be4bc75feaa61c52340b342fa420a1350dc85084e458a8e45"
+          "bytes": 836186,
+          "sha256": "930b6cfe347bb85cb26dda11af232cc06ed80ec71f36e6efa1bc79ec4a98a8a8"
         },
         "catalog/drop-rows.json": {
           "file": "catalog/drop-rows.json",
@@ -85,7 +85,7 @@
       "counts": {
         "items": 1287,
         "mods": 1839,
-        "resources": 600,
+        "resources": 611,
         "dropNames": 4425,
         "dropRows": 58574,
         "places": 6023
@@ -96,12 +96,12 @@
         "codex/meta.json": {
           "file": "codex/meta.json",
           "bytes": 3271,
-          "sha256": "d0762086eb498827a24a7e7a785ee0e75ac0202eee9715f9e185d0b080fd015e"
+          "sha256": "0aeb926726b7fcbb74d496078d4faeae95faa157f7d5595b769d5e496f3232d5"
         },
         "codex/entries.json": {
           "file": "codex/entries.json",
-          "bytes": 2849094,
-          "sha256": "cf85f918a4d4d74b1b9570bb39c392efe13026c06c54ba079ee855670d24fcf1"
+          "bytes": 2920739,
+          "sha256": "4879009c5c318723b59d7ef0687f3849dfafcc8489c971dacf768d657ca51409"
         }
       },
       "counts": {
@@ -113,7 +113,7 @@
         "relics/meta.json": {
           "file": "relics/meta.json",
           "bytes": 2079,
-          "sha256": "22ffcef2588d03adb3f71a53e7d69d2c9e7c0acb6c4c27287e62cca66f3a0337"
+          "sha256": "9c1871057a1f6ea0cc9e9cd75260f60a1433a91aee95ebc692f94b933790f19a"
         },
         "relics/items.json": {
           "file": "relics/items.json",
@@ -136,17 +136,17 @@
         "library/glyphs.json": {
           "file": "library/glyphs.json",
           "bytes": 1030567,
-          "sha256": "c6f45c18838ea570c0c3543443cf760c374508e9f896c151acc1d52b2020b46c"
+          "sha256": "1792a0407a774b189efb3f106d065317c379c314404e4055cf1b9d17e235d061"
         },
         "library/palettes.json": {
           "file": "library/palettes.json",
           "bytes": 226675,
-          "sha256": "b0cd0be8174dc59338b4d35b164041671836a0de0d3438de78e879d90b204163"
+          "sha256": "53fb1d0a8f057dfb9bca351d8d78a5304cbcf7af4cee9bb5bc7b84f91a6656df"
         },
         "library/titles.json": {
           "file": "library/titles.json",
           "bytes": 170567,
-          "sha256": "347d84786d7f011d814b5d33e9839003ef0e93ac4ad57637f63812ff1dcb1c07"
+          "sha256": "d715b27846ad88882475ebc1478be886ba985d44a409792428ce5e80ce22bec7"
         }
       },
       "counts": {
@@ -161,7 +161,7 @@
         "crafting/meta.json": {
           "file": "crafting/meta.json",
           "bytes": 1188,
-          "sha256": "fc06f1f2d87fb1457167479ce40030afd46bb2e202296d06cc90ab2800df0f07"
+          "sha256": "588723fc58113c02638b9297b869ea125ef33b914f3d01dca712846874cc69a8"
         },
         "crafting/targets.json": {
           "file": "crafting/targets.json",
@@ -190,7 +190,7 @@
         "riven/meta.json": {
           "file": "riven/meta.json",
           "bytes": 1233,
-          "sha256": "68da7c12e7ee51448a9c8ee595fb2f4e584641f230213b6bb780bb0b4332d0ad"
+          "sha256": "d771cc8e5e4dc7254bbea08ff7a7e04dd585f94e56b37efe08479d6d70a1dd86"
         },
         "riven/stats.json": {
           "file": "riven/stats.json",
@@ -213,12 +213,12 @@
         "market/meta.json": {
           "file": "market/meta.json",
           "bytes": 539,
-          "sha256": "0d0c2810ea0242ce196adc52b54d47fba0c0e0db1e3c45f62b749d1237da3840"
+          "sha256": "1c1ca09807f37fd45c2b8b2c5e4125f171748a4cc1687877481d2f3564c19ebd"
         },
         "market/items.json": {
           "file": "market/items.json",
-          "bytes": 2460454,
-          "sha256": "adf6efaa0654aab43dadefc7d9ce2d138754260004f104ad3eb42f2bca890e5e"
+          "bytes": 2462447,
+          "sha256": "de7c6220b14286d426ddb851531a7d3737b34bf1f94918bab172ff6803450f95"
         }
       },
       "counts": {
@@ -230,7 +230,7 @@
         "worldstate/meta.json": {
           "file": "worldstate/meta.json",
           "bytes": 711,
-          "sha256": "e79e5e3403a59639044c23562bf647252874040d9251ae2293ca7bcececc8ce8"
+          "sha256": "adea734f58131b9611f28745583feffe4e460b30214302c988840ad40d99a9b8"
         },
         "worldstate/node-levels.json": {
           "file": "worldstate/node-levels.json",
@@ -254,8 +254,8 @@
         },
         "worldstate/rewards.json": {
           "file": "worldstate/rewards.json",
-          "bytes": 100563,
-          "sha256": "17fc97adfc74cf3496fef06792f00c68c85335ac67a2dae11053e021769991ef"
+          "bytes": 100620,
+          "sha256": "1eb36ff2edd38cb0bbe132ad11c6d63bdcda6753fece013de5d22e16a315df94"
         },
         "worldstate/schedules.json": {
           "file": "worldstate/schedules.json",
@@ -279,7 +279,7 @@
         "invigoration/meta.json": {
           "file": "invigoration/meta.json",
           "bytes": 827,
-          "sha256": "7a3c874b013d9f18209a3f3b5b844b69363b0ff92324866e3a5fd5a2b7374f43"
+          "sha256": "8b81160b0e1b2c39f7dacc9f6c9d158a49db6cb9a458e99053cecc97f86da734"
         },
         "invigoration/pool.json": {
           "file": "invigoration/pool.json",
@@ -302,7 +302,7 @@
         "droptables/meta.json": {
           "file": "droptables/meta.json",
           "bytes": 1842,
-          "sha256": "dcddbdcd5075b85a362e25a5369aa1e289cc7097bc4194ae698a9ddb18b1b537"
+          "sha256": "0ff63de10ea122562262feb7f7eb8e4c93795c8774099faa20cd26f8a0762c81"
         },
         "droptables/sections/missionRewards.json": {
           "file": "droptables/sections/missionRewards.json",
@@ -440,18 +440,18 @@
   "shared": {
     "ids.json": {
       "file": "ids.json",
-      "bytes": 912362,
-      "sha256": "ec3f85d6a07ebea49dc48e352411bbafcb030f412af3d7e42eff274d99656007"
+      "bytes": 913188,
+      "sha256": "6c9af3382e7184c723a7e0b19ac0644310c40a755dc978a5cc616171f3bf3045"
     },
     "images.json": {
       "file": "images.json",
-      "bytes": 851760,
-      "sha256": "666396e9578f3bab8531c28539ee4d4ab7815d6ca54b7e1982abcacd6d4af1b3"
+      "bytes": 854116,
+      "sha256": "14c64768e931f5ec79fd4a2fc7b2f205575655f4d32e6e522201ee19f1fc4827"
     },
     "report.json": {
       "file": "report.json",
       "bytes": 2647,
-      "sha256": "10317ba1a2916bbf71f7907542873074ce9b2b2e52e7a97208401b451c734aad"
+      "sha256": "dac00060dc1ac34c5221e38682ba4ab81bc8566ce469e05df56ad6675ee78ceb"
     }
   }
 }

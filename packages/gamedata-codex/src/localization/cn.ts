@@ -86,6 +86,39 @@ function explicitLookup(value: string): string | null {
   return normalized ? (EXPLICIT_BY_NORMALIZED.get(normalized) ?? null) : null
 }
 
+const LATIN_TEXT_REPLACEMENTS = new Map<string, string>()
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function addLatinTextReplacement(source: string, target: string): void {
+  const key = source.trim().toLowerCase()
+  if (!key || target.trim() === source.trim()) return
+  if (!/^[a-z0-9][a-z0-9 .&'\-]*$/i.test(source.trim())) return
+  if (!LATIN_TEXT_REPLACEMENTS.has(key)) LATIN_TEXT_REPLACEMENTS.set(key, target.trim())
+}
+
+for (const [en, cn] of Object.entries(CN_TERMS.frameCn ?? {})) {
+  if (en && cn && cn !== en) addLatinTextReplacement(en, cn)
+}
+for (const [en, cn] of [
+  ['Tauron', '陶荣'],
+  ['Tau', '陶'],
+  ['Sentient', '灵煞'],
+  ['Corpus', '科普斯'],
+  ['Grineer', '克隆尼'],
+  ['Tenno', '天诺'],
+  ['Helminth', '赫明斯'],
+] as Array<[string, string]>) {
+  addLatinTextReplacement(en, cn)
+}
+
+const LATIN_TEXT_KEYS = [...LATIN_TEXT_REPLACEMENTS.keys()].sort((a, b) => b.length - a.length)
+const LATIN_TEXT_PATTERN = LATIN_TEXT_KEYS.length
+  ? new RegExp(`(?<![A-Za-z0-9])(${LATIN_TEXT_KEYS.map(escapeRegExp).join('|')})(?![A-Za-z0-9])`, 'gi')
+  : null
+
 const TERM_REPLACEMENTS: Array<[string, string]> = [
   ['古纪', '丽斯'],
   ['前纪', '美索'],
@@ -154,6 +187,27 @@ function mapExactLocalizedName(value: string): string {
   const prefixed = applyPrefixRules(trimmed)
   if (prefixed) return applyCnTermReplacements(prefixed)
   return applyCnTermReplacements(trimmed)
+}
+
+/**
+ * Deterministic CN text normalization applied on top of official Global zh text.
+ * Explicit CN overrides in overrides/cn/cn-strings.json take precedence over this output.
+ */
+export function localizeCnText(value: string | null | undefined): string {
+  if (!value) return ''
+  let out = value
+  if (LATIN_TEXT_PATTERN) {
+    out = out.replace(LATIN_TEXT_PATTERN, (match) => {
+      const replacement = LATIN_TEXT_REPLACEMENTS.get(match.toLowerCase())
+      return replacement ?? match
+    })
+  }
+  out = applyCnTermReplacements(out)
+  out = out
+    .replace(/([\u4e00-\u9fff])[ \t]+(?=[\u4e00-\u9fff])/g, '$1')
+    .replace(/([\u4e00-\u9fff])[ \t]+(?=[，。；：！？、）】》])/g, '$1')
+    .replace(/([（【《，。；：！？、])[ \t]+(?=[\u4e00-\u9fff])/g, '$1')
+  return out.trim()
 }
 
 /**

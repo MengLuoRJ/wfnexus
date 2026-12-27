@@ -3,7 +3,7 @@ import { parseDroptables } from '../sources/droptables.js'
 import { arcaneDisplayName, renderArcaneLevelStats } from '../sources/arcane-text.js'
 import { mergeDropSources } from '../merge/drops.js'
 import { localizeUnlinkedDropNameZh } from '../merge/drop-names.js'
-import { applyCnTermReplacements, cnNameForEn } from '../localization/cn.js'
+import { applyCnTermReplacements, cnNameForEn, localizeCnText } from '../localization/cn.js'
 import { cnEntityStrings } from '../localization/cn-strings.js'
 import {
   loadPublicExportOrNull,
@@ -70,6 +70,7 @@ const RESOURCE_MISC_TYPES = new Set([
   'Conservation Tag',
   'Eidolon Shard',
   'Ayatan Star',
+  'Ayatan Sculpture',
   'Medallion',
 ])
 
@@ -94,6 +95,7 @@ const RESOURCE_TYPE_ORDER = [
   'Conservation Tag',
   'Eidolon Shard',
   'Ayatan Star',
+  'Ayatan Sculpture',
   'Medallion',
 ]
 
@@ -113,6 +115,30 @@ function isMiscResource(raw: AnyRecord | undefined): boolean {
   return /^\/Lotus\/Types\/Gameplay\/TauHighMoon\/Pickups\/HMSyndicateMedallion[A-F]$/.test(
     raw.uniqueName,
   )
+}
+
+function applyDerivedCnText(entity: {
+  descriptionZh?: string
+  descriptionCn?: string
+  passiveZh?: string
+  passiveCn?: string
+  abilities?: AbilityEntry[]
+  effects?: EffectEntry[]
+}): void {
+  const derive = (zh: string | undefined, existing: string | undefined): string | undefined => {
+    if (existing || !zh) return existing
+    const cn = localizeCnText(zh)
+    return cn && cn !== zh ? cn : undefined
+  }
+  entity.descriptionCn = derive(entity.descriptionZh, entity.descriptionCn)
+  entity.passiveCn = derive(entity.passiveZh, entity.passiveCn)
+  for (const ability of entity.abilities ?? []) {
+    ability.nameCn = derive(ability.nameZh, ability.nameCn)
+    ability.descriptionCn = derive(ability.descriptionZh, ability.descriptionCn)
+  }
+  for (const effect of entity.effects ?? []) {
+    effect.cn = derive(effect.zh, effect.cn)
+  }
 }
 
 function applyCnStrings(
@@ -739,7 +765,6 @@ export async function buildCatalogSnapshot(options: {
         drops: [...directDrops, ...componentDrops],
         dataSource: officialEn || officialZh || rawArcanes[uniqueName] ? 'official' : 'wfcd',
       }
-      applyCnStrings(item, cnEntityStrings('items', uniqueName))
       if (source.category === 'arcanes') {
         const rawArcane = rawArcanes[uniqueName]
         if (rawArcane) {
@@ -761,6 +786,8 @@ export async function buildCatalogSnapshot(options: {
           officialItemsMatched.add(uniqueName)
         }
       }
+      applyCnStrings(item, cnEntityStrings('items', uniqueName))
+      applyDerivedCnText(item)
       if (officialEn || officialZh) {
         officialItemsMatched.add(uniqueName)
         if (officialZh) officialZhOverlayCount += 1
@@ -820,6 +847,7 @@ export async function buildCatalogSnapshot(options: {
       dataSource: officialEn || officialZh ? 'official' : 'wfcd',
     }
     applyCnStrings(item, cnEntityStrings('items', uniqueName))
+    applyDerivedCnText(item)
     if (officialEn || officialZh) {
       officialItemsMatched.add(uniqueName)
       if (officialZh) officialZhOverlayCount += 1
@@ -886,6 +914,7 @@ export async function buildCatalogSnapshot(options: {
       dataSource: officialEn || officialZh ? 'official' : 'wfcd',
     })
     applyCnStrings(modsOut[modsOut.length - 1], cnEntityStrings('mods', uniqueName))
+    applyDerivedCnText(modsOut[modsOut.length - 1])
   }
 
   const resourcesOut: CatalogResource[] = []
@@ -929,6 +958,7 @@ export async function buildCatalogSnapshot(options: {
       dataSource: officialEn || officialZh ? 'official' : 'wfcd',
     })
     applyCnStrings(resourcesOut[resourcesOut.length - 1], cnEntityStrings('resources', uniqueName))
+    applyDerivedCnText(resourcesOut[resourcesOut.length - 1])
   }
   for (const raw of resources) addResource(raw)
   for (const raw of misc) {

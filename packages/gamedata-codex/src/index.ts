@@ -120,6 +120,7 @@ export {
   cnCoverageStats,
   cnNameForEn,
   explicitCnName,
+  localizeCnText,
 } from './localization/cn.js'
 export {
   cnEntityStrings,

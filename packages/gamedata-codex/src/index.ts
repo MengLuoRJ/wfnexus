@@ -54,6 +54,7 @@ export { buildCodexSnapshot } from './build/codex.js'
 export { buildRelicsSnapshot } from './build/relics.js'
 export { buildLibrarySnapshots } from './build/library.js'
 export { buildCraftingSnapshot } from './build/crafting.js'
+export { attachComponentRecipes, buildExtendedEntities } from './build/extended.js'
 export { buildRivenSnapshot, RIVEN_RULES_VERSION, RIVEN_DISPOSITION, RIVEN_MAX_RANK } from './build/riven.js'
 export { buildMarketSnapshot } from './build/market.js'
 export { buildWorldstateHelpers } from './build/worldstate.js'
@@ -72,6 +73,11 @@ export {
   loadIdMap,
   loadImageMap,
   loadCraftingSnapshot,
+  loadComponentsSnapshot,
+  loadCosmeticsSnapshot,
+  loadCurrenciesSnapshot,
+  loadConsumablesSnapshot,
+  loadRailjackSnapshot,
   loadLibraryGlyphs,
   loadLibraryPalettes,
   loadLibrarySnapshots,
@@ -112,6 +118,12 @@ export {
   validateRivenSnapshot,
   validateWorldstateHelpers,
   validateInvigorationSnapshot,
+  validateComponentsSnapshot,
+  validateCosmeticsSnapshot,
+  validateCurrenciesSnapshot,
+  validateConsumablesSnapshot,
+  validateRailjackSnapshot,
+  validateGlobalDropEntityRefs,
 } from './validate.js'
 
 export { hashId, sha1Hex, sha256Hex } from './util/hash.js'

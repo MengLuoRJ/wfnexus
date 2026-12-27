@@ -7,7 +7,12 @@ import {
   loadCatalogSnapshot,
   loadCodexSnapshot,
   loadCraftingSnapshot,
+  loadComponentsSnapshot,
+  loadCosmeticsSnapshot,
+  loadConsumablesSnapshot,
+  loadCurrenciesSnapshot,
   loadDatasetManifest,
+  loadRailjackSnapshot,
   loadDroptablesSections,
   loadLibrarySnapshots,
   loadMarketSnapshot,
@@ -19,8 +24,14 @@ import {
 import {
   validateCatalogSnapshot,
   validateCodexSnapshot,
+  validateComponentsSnapshot,
+  validateCosmeticsSnapshot,
+  validateConsumablesSnapshot,
   validateCraftingSnapshot,
+  validateCurrenciesSnapshot,
+  validateGlobalDropEntityRefs,
   validateLibrarySnapshots,
+  validateRailjackSnapshot,
   validateMarketSnapshot,
   validateRelicsSnapshot,
   validateRivenSnapshot,
@@ -35,13 +46,32 @@ describe.skipIf(!hasData)('generated dataset integration', () => {
     expect(manifest.modules.catalog?.counts.items).toBeGreaterThan(0)
     expect(await verifyManifestFiles(DATA_DIR)).toEqual([])
 
-    const [catalog, codex, relics, library, crafting, riven, market, worldstate, droptables] =
-      await Promise.all([
+    const [
+      catalog,
+      codex,
+      relics,
+      library,
+      crafting,
+      components,
+      cosmetics,
+      currencies,
+      consumables,
+      railjack,
+      riven,
+      market,
+      worldstate,
+      droptables,
+    ] = await Promise.all([
         loadCatalogSnapshot(DATA_DIR),
         loadCodexSnapshot(DATA_DIR),
         loadRelicsSnapshot(DATA_DIR),
         loadLibrarySnapshots(DATA_DIR),
         loadCraftingSnapshot(DATA_DIR),
+        loadComponentsSnapshot(DATA_DIR),
+        loadCosmeticsSnapshot(DATA_DIR),
+        loadCurrenciesSnapshot(DATA_DIR),
+        loadConsumablesSnapshot(DATA_DIR),
+        loadRailjackSnapshot(DATA_DIR),
         loadRivenSnapshot(DATA_DIR),
         loadMarketSnapshot(DATA_DIR),
         loadWorldstateHelpers(DATA_DIR),
@@ -127,6 +157,14 @@ describe.skipIf(!hasData)('generated dataset integration', () => {
     expect(validateRelicsSnapshot(relics)).toEqual([])
     expect(validateLibrarySnapshots(library)).toEqual([])
     expect(validateCraftingSnapshot(crafting)).toEqual([])
+    expect(validateComponentsSnapshot(components)).toEqual([])
+    expect(validateCosmeticsSnapshot(cosmetics)).toEqual([])
+    expect(validateCurrenciesSnapshot(currencies)).toEqual([])
+    expect(validateConsumablesSnapshot(consumables)).toEqual([])
+    expect(validateRailjackSnapshot(railjack)).toEqual([])
+    expect(
+      validateGlobalDropEntityRefs({ catalog, components, cosmetics, currencies, consumables, railjack, relics }),
+    ).toEqual([])
     expect(validateRivenSnapshot(riven)).toEqual([])
     expect(validateMarketSnapshot(market)).toEqual([])
     expect(validateWorldstateHelpers(worldstate)).toEqual([])
@@ -137,6 +175,47 @@ describe.skipIf(!hasData)('generated dataset integration', () => {
         expect(relics.items[reward.itemId]).toBeDefined()
       }
     }
+
+    const mantis = catalog.items.find((item) => item.nameEn === 'Mantis' && item.category === 'landingCraft')
+    expect(mantis?.nameCn).toBe('螳螂')
+    const equinox = catalog.items.find((item) => item.nameEn === 'Equinox')
+    expect(equinox).toBeDefined()
+    const dayAspect = components.entities.find((entity) => entity.nameEn === 'Equinox Day Aspect')
+    const nightAspect = components.entities.find((entity) => entity.nameEn === 'Equinox Night Aspect')
+    expect(dayAspect?.parent?.id).toBe(equinox?.id)
+    expect(nightAspect?.parent?.id).toBe(equinox?.id)
+    expect(dayAspect?.recipe?.items.map((item) => item.nameEn)).toEqual([
+      'Equinox Day Neuroptics',
+      'Equinox Day Chassis',
+      'Equinox Day Systems',
+      'Orokin Cell',
+    ])
+    expect(components.entities.find((entity) => entity.nameEn === 'Equinox Day Chassis')?.drops.length).toBeGreaterThan(0)
+
+    const mantisFuselage = components.entities.find((entity) => entity.nameEn === 'Mantis Fuselage')
+    expect(mantisFuselage?.parent?.id).toBe(mantis?.id)
+    expect(mantisFuselage?.recipe?.items.length).toBeGreaterThan(0)
+    expect(mantisFuselage?.drops.length).toBeGreaterThan(0)
+    expect(components.entities.find((entity) => entity.nameEn === 'Forma Blueprint')?.uniqueName).toContain('FormaBlueprint')
+
+    expect(cosmetics.entities.find((entity) => entity.nameEn === 'Corpus Depository Scene')?.imageUrl).toBeTruthy()
+    expect(cosmetics.entities.find((entity) => entity.nameEn === 'Elixis Latron Shoulder Plate')?.nameZh).toBe('镀铜拉特昂肩甲')
+    expect(currencies.entities.find((entity) => entity.key === 'credits')?.drops.length).toBeGreaterThan(0)
+    expect(consumables.entities.find((entity) => entity.nameEn === '3 Day Affinity Booster')?.durationDays).toBe(3)
+    expect(railjack.entities.find((entity) => entity.nameEn === 'Lavan Engines MK I')?.drops.length).toBeGreaterThan(0)
+
+    const linked = catalog.dropNames.filter((entry) => entry.entity)
+    expect(linked.length / catalog.dropNames.length).toBeGreaterThan(0.8)
+    expect(dropName('Mantis Fuselage Blueprint')?.entity?.module).toBe('components')
+    expect(dropName('Equinox Day Chassis Blueprint')?.entity?.module).toBe('components')
+    expect(dropName('Lavan Engines Mk I')?.entity?.module).toBe('railjack')
+    expect(dropName('Lith P10 Relic')?.entity?.module).toBe('relics')
+    expect(dropName('2,000 Credits Cache')?.quantity).toBe(2000)
+    expect(dropName('Blazing Step Ephemera Blueprint')).toBeDefined()
+    expect(crafting.targets.some((target) => target.kind === 'component')).toBe(true)
+    expect(crafting.nodes['/Lotus/Types/Recipes/WarframeRecipes/AnimusChassisComponent']?.entity?.id).toBe(
+      components.entities.find((entity) => entity.nameEn === 'Equinox Day Chassis')?.id,
+    )
   })
 
   it('reports no differences against itself', async () => {

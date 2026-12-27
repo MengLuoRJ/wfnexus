@@ -13,6 +13,11 @@ import type {
   ImageMap,
   InvigorationSnapshot,
   CraftingSnapshot,
+  ComponentsSnapshot,
+  CosmeticsSnapshot,
+  CurrenciesSnapshot,
+  ConsumablesSnapshot,
+  RailjackSnapshot,
   LibraryGlyphsSnapshot,
   LibraryPalettesSnapshot,
   LibrarySnapshots,
@@ -60,6 +65,11 @@ export interface EmitInputs {
   market?: MarketSnapshot
   worldstate?: WorldstateHelpersSnapshot
   invigoration?: InvigorationSnapshot
+  components?: ComponentsSnapshot
+  cosmetics?: CosmeticsSnapshot
+  currencies?: CurrenciesSnapshot
+  consumables?: ConsumablesSnapshot
+  railjack?: RailjackSnapshot
   droptables?: DroptablesEmitInput
   ids: IdMap
   images: ImageMap
@@ -80,6 +90,11 @@ export async function emitDataset(inputs: EmitInputs, dataDir = DATA_DIR): Promi
     market,
     worldstate,
     invigoration,
+    components,
+    cosmetics,
+    currencies,
+    consumables,
+    railjack,
     droptables,
     ids,
     images,
@@ -128,6 +143,11 @@ export async function emitDataset(inputs: EmitInputs, dataDir = DATA_DIR): Promi
   const marketFiles: Record<string, ModuleFileEntry> = {}
   const worldstateFiles: Record<string, ModuleFileEntry> = {}
   const invigorationFiles: Record<string, ModuleFileEntry> = {}
+  const componentsFiles: Record<string, ModuleFileEntry> = {}
+  const cosmeticsFiles: Record<string, ModuleFileEntry> = {}
+  const currenciesFiles: Record<string, ModuleFileEntry> = {}
+  const consumablesFiles: Record<string, ModuleFileEntry> = {}
+  const railjackFiles: Record<string, ModuleFileEntry> = {}
 
   const entries: [Record<string, ModuleFileEntry>, string, unknown][] = [
     [catalogFiles, 'catalog/meta.json', catalogMeta],
@@ -228,6 +248,42 @@ export async function emitDataset(inputs: EmitInputs, dataDir = DATA_DIR): Promi
     invigorationFiles['invigoration/meta.json'] = await writeJsonArtifact(dataDir, 'invigoration/meta.json', meta)
     invigorationFiles['invigoration/pool.json'] = await writeJsonArtifact(dataDir, 'invigoration/pool.json', invigoration.pool)
     invigorationFiles['invigoration/buffs.json'] = await writeJsonArtifact(dataDir, 'invigoration/buffs.json', invigoration.buffs)
+  }
+
+  if (components) {
+    componentsFiles['components/entities.json'] = await writeJsonArtifact(
+      dataDir,
+      'components/entities.json',
+      components,
+    )
+  }
+  if (cosmetics) {
+    cosmeticsFiles['cosmetics/entities.json'] = await writeJsonArtifact(
+      dataDir,
+      'cosmetics/entities.json',
+      cosmetics,
+    )
+  }
+  if (currencies) {
+    currenciesFiles['currencies/currencies.json'] = await writeJsonArtifact(
+      dataDir,
+      'currencies/currencies.json',
+      currencies,
+    )
+  }
+  if (consumables) {
+    consumablesFiles['consumables/entities.json'] = await writeJsonArtifact(
+      dataDir,
+      'consumables/entities.json',
+      consumables,
+    )
+  }
+  if (railjack) {
+    railjackFiles['railjack/parts.json'] = await writeJsonArtifact(
+      dataDir,
+      'railjack/parts.json',
+      railjack,
+    )
   }
 
   let droptableCounts: Record<string, number> | undefined
@@ -366,6 +422,46 @@ export async function emitDataset(inputs: EmitInputs, dataDir = DATA_DIR): Promi
             },
           }
         : {}),
+      ...(components
+        ? {
+            components: {
+              files: componentsFiles,
+              counts: { entities: components.entities.length },
+            },
+          }
+        : {}),
+      ...(cosmetics
+        ? {
+            cosmetics: {
+              files: cosmeticsFiles,
+              counts: { entities: cosmetics.entities.length },
+            },
+          }
+        : {}),
+      ...(currencies
+        ? {
+            currencies: {
+              files: currenciesFiles,
+              counts: { entities: currencies.entities.length },
+            },
+          }
+        : {}),
+      ...(consumables
+        ? {
+            consumables: {
+              files: consumablesFiles,
+              counts: { entities: consumables.entities.length },
+            },
+          }
+        : {}),
+      ...(railjack
+        ? {
+            railjack: {
+              files: railjackFiles,
+              counts: { entities: railjack.entities.length },
+            },
+          }
+        : {}),
       ...(droptables
         ? { droptables: { files: droptableFiles, counts: droptableCounts ?? {} } }
         : {}),
@@ -461,6 +557,26 @@ export async function loadInvigorationSnapshot(
   return { ...meta, pool, buffs }
 }
 
+export async function loadComponentsSnapshot(dataDir = DATA_DIR): Promise<ComponentsSnapshot> {
+  return readArtifact<ComponentsSnapshot>(dataDir, 'components/entities.json')
+}
+
+export async function loadCosmeticsSnapshot(dataDir = DATA_DIR): Promise<CosmeticsSnapshot> {
+  return readArtifact<CosmeticsSnapshot>(dataDir, 'cosmetics/entities.json')
+}
+
+export async function loadCurrenciesSnapshot(dataDir = DATA_DIR): Promise<CurrenciesSnapshot> {
+  return readArtifact<CurrenciesSnapshot>(dataDir, 'currencies/currencies.json')
+}
+
+export async function loadConsumablesSnapshot(dataDir = DATA_DIR): Promise<ConsumablesSnapshot> {
+  return readArtifact<ConsumablesSnapshot>(dataDir, 'consumables/entities.json')
+}
+
+export async function loadRailjackSnapshot(dataDir = DATA_DIR): Promise<RailjackSnapshot> {
+  return readArtifact<RailjackSnapshot>(dataDir, 'railjack/parts.json')
+}
+
 export async function loadMarketSnapshot(dataDir = DATA_DIR): Promise<MarketSnapshot> {
   const [meta, items] = await Promise.all([
     readArtifact<Omit<MarketSnapshot, 'items'>>(dataDir, 'market/meta.json'),
@@ -553,6 +669,11 @@ export async function verifyManifestFiles(dataDir = DATA_DIR): Promise<string[]>
     ...Object.values(manifest.modules.market?.files ?? {}),
     ...Object.values(manifest.modules.worldstate?.files ?? {}),
     ...Object.values(manifest.modules.invigoration?.files ?? {}),
+    ...Object.values(manifest.modules.components?.files ?? {}),
+    ...Object.values(manifest.modules.cosmetics?.files ?? {}),
+    ...Object.values(manifest.modules.currencies?.files ?? {}),
+    ...Object.values(manifest.modules.consumables?.files ?? {}),
+    ...Object.values(manifest.modules.railjack?.files ?? {}),
     ...Object.values(manifest.shared ?? {}),
   ]
   for (const entry of allEntries) {

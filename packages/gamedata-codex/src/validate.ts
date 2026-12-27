@@ -67,8 +67,11 @@ export function validateCatalogSnapshot(snapshot: CatalogSnapshot): string[] {
   for (const [index, dropName] of (snapshot.dropNames ?? []).entries()) {
     if (!dropName.en) errors.push(`dropNames[${index}] has blank en`)
     pushIfBlank(errors, `dropNames[${index}] cn`, dropName.cn)
-    if (dropName.entityId && !entityIds.has(dropName.entityId)) {
-      errors.push(`dropNames[${index}] references missing entityId ${dropName.entityId}`)
+    if (dropName.entity?.module === 'catalog' && !entityIds.has(dropName.entity.id)) {
+      errors.push(`dropNames[${index}] references missing catalog entityId ${dropName.entity.id}`)
+    }
+    if (dropName.entity && (!dropName.entity.module || !dropName.entity.kind || !dropName.entity.id)) {
+      errors.push(`dropNames[${index}] has malformed entity ref`)
     }
   }
 
@@ -403,6 +406,125 @@ export function validateInvigorationSnapshot(
   }
   if (utility.filter((buff) => buff.energyBased).length !== 2) {
     errors.push('invigoration utility buffs must flag exactly 2 energy-based buffs')
+  }
+  return errors
+}
+
+
+export function validateComponentsSnapshot(snapshot: import('./types.js').ComponentsSnapshot): string[] {
+  const errors: string[] = []
+  if (!Array.isArray(snapshot.entities) || snapshot.entities.length === 0) {
+    errors.push('components.entities is empty')
+  }
+  const ids = new Set<string>()
+  for (const entity of snapshot.entities ?? []) {
+    if (ids.has(entity.id)) errors.push(`duplicate component id: ${entity.id}`)
+    ids.add(entity.id)
+    pushIfBlank(errors, `component ${entity.id} nameEn`, entity.nameEn)
+    pushIfBlank(errors, `component ${entity.id} nameZh`, entity.nameZh)
+    for (const drop of entity.drops ?? []) {
+      if (!drop.place || !Number.isFinite(drop.chance)) errors.push(`component ${entity.id} has invalid drop`)
+    }
+  }
+  return errors
+}
+
+export function validateCosmeticsSnapshot(snapshot: import('./types.js').CosmeticsSnapshot): string[] {
+  const errors: string[] = []
+  if (!Array.isArray(snapshot.entities) || snapshot.entities.length === 0) {
+    errors.push('cosmetics.entities is empty')
+  }
+  const ids = new Set<string>()
+  for (const entity of snapshot.entities ?? []) {
+    if (ids.has(entity.id)) errors.push(`duplicate cosmetic id: ${entity.id}`)
+    ids.add(entity.id)
+    pushIfBlank(errors, `cosmetic ${entity.id} nameEn`, entity.nameEn)
+    pushIfBlank(errors, `cosmetic ${entity.id} nameZh`, entity.nameZh)
+    for (const drop of entity.drops ?? []) {
+      if (!drop.place || !Number.isFinite(drop.chance)) errors.push(`cosmetic ${entity.id} has invalid drop`)
+    }
+  }
+  return errors
+}
+
+export function validateCurrenciesSnapshot(snapshot: import('./types.js').CurrenciesSnapshot): string[] {
+  const errors: string[] = []
+  if (!Array.isArray(snapshot.entities) || snapshot.entities.length === 0) {
+    errors.push('currencies.entities is empty')
+  }
+  const ids = new Set<string>()
+  for (const entity of snapshot.entities ?? []) {
+    if (ids.has(entity.id)) errors.push(`duplicate currency id: ${entity.id}`)
+    ids.add(entity.id)
+    pushIfBlank(errors, `currency ${entity.id} key`, entity.key)
+    pushIfBlank(errors, `currency ${entity.id} nameEn`, entity.nameEn)
+    pushIfBlank(errors, `currency ${entity.id} nameZh`, entity.nameZh)
+  }
+  return errors
+}
+
+export function validateConsumablesSnapshot(snapshot: import('./types.js').ConsumablesSnapshot): string[] {
+  const errors: string[] = []
+  if (!Array.isArray(snapshot.entities) || snapshot.entities.length === 0) {
+    errors.push('consumables.entities is empty')
+  }
+  const ids = new Set<string>()
+  for (const entity of snapshot.entities ?? []) {
+    if (ids.has(entity.id)) errors.push(`duplicate consumable id: ${entity.id}`)
+    ids.add(entity.id)
+    pushIfBlank(errors, `consumable ${entity.id} nameEn`, entity.nameEn)
+    pushIfBlank(errors, `consumable ${entity.id} nameZh`, entity.nameZh)
+  }
+  return errors
+}
+
+export function validateRailjackSnapshot(snapshot: import('./types.js').RailjackSnapshot): string[] {
+  const errors: string[] = []
+  if (!Array.isArray(snapshot.entities) || snapshot.entities.length === 0) {
+    errors.push('railjack.entities is empty')
+  }
+  const ids = new Set<string>()
+  for (const entity of snapshot.entities ?? []) {
+    if (ids.has(entity.id)) errors.push(`duplicate railjack id: ${entity.id}`)
+    ids.add(entity.id)
+    pushIfBlank(errors, `railjack ${entity.id} nameEn`, entity.nameEn)
+    pushIfBlank(errors, `railjack ${entity.id} nameZh`, entity.nameZh)
+  }
+  return errors
+}
+
+export function validateGlobalDropEntityRefs(input: {
+  catalog: import('./types.js').CatalogSnapshot
+  components?: import('./types.js').ComponentsSnapshot
+  cosmetics?: import('./types.js').CosmeticsSnapshot
+  currencies?: import('./types.js').CurrenciesSnapshot
+  consumables?: import('./types.js').ConsumablesSnapshot
+  railjack?: import('./types.js').RailjackSnapshot
+  relics?: import('./types.js').RelicsSnapshot
+}): string[] {
+  const errors: string[] = []
+  const modules: Record<string, Set<string>> = {
+    catalog: new Set([
+      ...(input.catalog.items ?? []).map((x) => x.id),
+      ...(input.catalog.mods ?? []).map((x) => x.id),
+      ...(input.catalog.resources ?? []).map((x) => x.id),
+    ]),
+    components: new Set((input.components?.entities ?? []).map((x) => x.id)),
+    cosmetics: new Set((input.cosmetics?.entities ?? []).map((x) => x.id)),
+    currencies: new Set((input.currencies?.entities ?? []).map((x) => x.id)),
+    consumables: new Set((input.consumables?.entities ?? []).map((x) => x.id)),
+    railjack: new Set((input.railjack?.entities ?? []).map((x) => x.id)),
+    relics: new Set((input.relics?.relics ?? []).map((x) => x.id)),
+  }
+  for (const entry of input.catalog.dropNames ?? []) {
+    const ref = entry.entity
+    if (!ref) continue
+    const ids = modules[ref.module]
+    if (!ids) {
+      errors.push(`dropName ${entry.en} references unknown module ${ref.module}`)
+    } else if (!ids.has(ref.id)) {
+      errors.push(`dropName ${entry.en} references missing ${ref.module} entity ${ref.id}`)
+    }
   }
   return errors
 }

@@ -60,7 +60,7 @@ function addMapping(en: string, zh: string, cn: string, prefixRule: boolean): vo
 }
 
 for (const [en, zh, cn, type] of CN_TERMS.entries ?? []) {
-  addMapping(en, zh, cn, type === '武器' || type === '战甲' || type === '同伴' || type === '守护武器')
+  addMapping(en, zh, cn, type === '武器' || type === '战甲' || type === '同伴' || type === '守护武器' || type === '登陆艇')
 }
 for (const [en, cn] of Object.entries(CN_TERMS.frameCn ?? {})) {
   addMapping(en, en, cn, true)

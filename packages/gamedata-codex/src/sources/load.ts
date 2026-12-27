@@ -80,6 +80,7 @@ export const CATEGORIES: (LocalizedLabel & { key: string })[] = [
   { key: 'companions', en: 'Companions', zh: '同伴' },
   { key: 'archwing', en: 'Archwing', zh: '曲翼与空战' },
   { key: 'arcanes', en: 'Arcanes', zh: '赋能' },
+  { key: 'landingCraft', en: 'Landing Crafts', zh: '登陆艇' },
   { key: 'gear', en: 'Gear', zh: '装备与道具' },
 ]
 

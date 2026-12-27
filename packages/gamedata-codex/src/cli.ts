@@ -8,7 +8,12 @@ import {
   loadCatalogSnapshot,
   loadCodexSnapshot,
   loadCraftingSnapshot,
+  loadComponentsSnapshot,
+  loadCosmeticsSnapshot,
+  loadCurrenciesSnapshot,
+  loadConsumablesSnapshot,
   loadDatasetManifest,
+  loadRailjackSnapshot,
   loadLibrarySnapshots,
   loadMarketSnapshot,
   loadRivenSnapshot,
@@ -27,6 +32,12 @@ import {
   validateRivenSnapshot,
   validateWorldstateHelpers,
   validateInvigorationSnapshot,
+  validateComponentsSnapshot,
+  validateCosmeticsSnapshot,
+  validateCurrenciesSnapshot,
+  validateConsumablesSnapshot,
+  validateRailjackSnapshot,
+  validateGlobalDropEntityRefs,
 } from './validate.js'
 
 function usage(): void {
@@ -89,12 +100,32 @@ async function main(): Promise<void> {
   if (command === 'verify') {
     const manifestErrors = await verifyManifestFiles()
     const manifest = await loadDatasetManifest()
-    const [catalog, codex, relics, library, crafting, riven, market, worldstate, invigoration] = await Promise.all([
+    const [
+      catalog,
+      codex,
+      relics,
+      library,
+      crafting,
+      components,
+      cosmetics,
+      currencies,
+      consumables,
+      railjack,
+      riven,
+      market,
+      worldstate,
+      invigoration,
+    ] = await Promise.all([
       loadCatalogSnapshot(),
       loadCodexSnapshot(),
       loadRelicsSnapshot(),
       manifest.modules.library ? loadLibrarySnapshots() : Promise.resolve(null),
       manifest.modules.crafting ? loadCraftingSnapshot() : Promise.resolve(null),
+      manifest.modules.components ? loadComponentsSnapshot() : Promise.resolve(null),
+      manifest.modules.cosmetics ? loadCosmeticsSnapshot() : Promise.resolve(null),
+      manifest.modules.currencies ? loadCurrenciesSnapshot() : Promise.resolve(null),
+      manifest.modules.consumables ? loadConsumablesSnapshot() : Promise.resolve(null),
+      manifest.modules.railjack ? loadRailjackSnapshot() : Promise.resolve(null),
       manifest.modules.riven ? loadRivenSnapshot() : Promise.resolve(null),
       manifest.modules.market ? loadMarketSnapshot() : Promise.resolve(null),
       manifest.modules.worldstate ? loadWorldstateHelpers() : Promise.resolve(null),
@@ -111,6 +142,12 @@ async function main(): Promise<void> {
       ...(market ? validateMarketSnapshot(market) : []),
       ...(worldstate ? validateWorldstateHelpers(worldstate) : []),
       ...(invigoration ? validateInvigorationSnapshot(invigoration) : []),
+      ...(components ? validateComponentsSnapshot(components) : []),
+      ...(cosmetics ? validateCosmeticsSnapshot(cosmetics) : []),
+      ...(currencies ? validateCurrenciesSnapshot(currencies) : []),
+      ...(consumables ? validateConsumablesSnapshot(consumables) : []),
+      ...(railjack ? validateRailjackSnapshot(railjack) : []),
+      ...validateGlobalDropEntityRefs({ catalog, components: components ?? undefined, cosmetics: cosmetics ?? undefined, currencies: currencies ?? undefined, consumables: consumables ?? undefined, railjack: railjack ?? undefined, relics }),
     ]
     if (errors.length > 0) {
       console.error(`Verification failed (${errors.length} errors):`)
@@ -119,7 +156,7 @@ async function main(): Promise<void> {
       return
     }
     console.log(
-      `Verified ${manifest.dataVersion}: items=${catalog.items.length} mods=${catalog.mods.length} resources=${catalog.resources.length} dropRows=${catalog.dropRows.length} codex=${codex.entries.length} relics=${relics.relics.length} glyphs=${library?.glyphs.entries.length ?? 0} palettes=${library?.palettes.palettes.length ?? 0} titles=${library?.titles.entries.length ?? 0} craftingTargets=${crafting?.targets.length ?? 0} rivenWeapons=${riven?.weapons.length ?? 0} marketItems=${market?.items.length ?? 0} worldstateNodes=${worldstate ? Object.keys(worldstate.nodeLevels).length : 0} invigorationPool=${invigoration?.pool.length ?? 0} invigorationBuffs=${invigoration?.buffs.length ?? 0}`,
+      `Verified ${manifest.dataVersion}: items=${catalog.items.length} mods=${catalog.mods.length} resources=${catalog.resources.length} dropRows=${catalog.dropRows.length} codex=${codex.entries.length} relics=${relics.relics.length} glyphs=${library?.glyphs.entries.length ?? 0} palettes=${library?.palettes.palettes.length ?? 0} titles=${library?.titles.entries.length ?? 0} craftingTargets=${crafting?.targets.length ?? 0} rivenWeapons=${riven?.weapons.length ?? 0} marketItems=${market?.items.length ?? 0} worldstateNodes=${worldstate ? Object.keys(worldstate.nodeLevels).length : 0} invigorationPool=${invigoration?.pool.length ?? 0} invigorationBuffs=${invigoration?.buffs.length ?? 0} components=${components?.entities.length ?? 0} cosmetics=${cosmetics?.entities.length ?? 0} currencies=${currencies?.entities.length ?? 0} consumables=${consumables?.entities.length ?? 0} railjack=${railjack?.entities.length ?? 0}`,
     )
     return
   }

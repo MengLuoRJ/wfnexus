@@ -130,5 +130,6 @@ export const CATEGORY_ORDER = [
   'companions',
   'archwing',
   'arcanes',
+  'landingCraft',
   'gear',
 ] as const

@@ -15,6 +15,7 @@ import { buildIdMap } from '../merge/ids.js'
 import { ImageResolver } from '../merge/images.js'
 import type {
   AbilityEntry,
+  EntityRef,
   CatalogItem,
   CatalogMod,
   CatalogResource,
@@ -857,6 +858,77 @@ export async function buildCatalogSnapshot(options: {
     itemNameZhByUnique.set(uniqueName, nameZh)
   }
 
+  // Landing craft / orbiter ships live in WFCD Misc.json under type Orbiter.
+  for (const raw of misc) {
+    if (!raw || raw.type !== 'Orbiter' || typeof raw.uniqueName !== 'string' || typeof raw.name !== 'string') continue
+    const uniqueName = raw.uniqueName
+    if (itemByUnique.has(uniqueName)) continue
+    const localized = zh[uniqueName] ?? {}
+    const nameEn = cleanOfficialName(raw.name) || cleanText(raw.name) || raw.name
+    const nameZh = cleanOfficialZhName(cleanText(localized.name)) || nameEn
+    let recipe: Recipe | null = null
+    const officialRecipe = maps.recipesByResult.get(uniqueName)
+    if (officialRecipe && Array.isArray(officialRecipe.ingredients)) {
+      const officialItems = officialRecipe.ingredients
+        .filter((ing: AnyRecord) => ing && typeof ing.ItemType === 'string')
+        .map((ing: AnyRecord) => {
+          const itemType = ing.ItemType as string
+          const comp = componentByUnique.get(itemType)
+          return {
+            uniqueName: itemType,
+            nameEn:
+              comp && comp.name === 'Blueprint'
+                ? `${nameEn} Blueprint`
+                : cleanText(comp?.name) || (itemType.split('/').pop() ?? itemType),
+            nameZh: localizeRecipeName(itemType, { nameZh, nameEn }, comp),
+            count:
+              typeof ing.ItemCount === 'number' && ing.ItemCount > 0 ? Math.trunc(ing.ItemCount) : 1,
+          }
+        })
+      if (officialItems.length > 0) {
+        recipe = {
+          credits: finiteNumber(officialRecipe.buildPrice),
+          buildTime: finiteNumber(officialRecipe.buildTime),
+          items: officialItems,
+        }
+      }
+    }
+    const item: CatalogItem = {
+      id: hashId('item', uniqueName),
+      uniqueName,
+      nameEn,
+      nameZh,
+      descriptionEn: cleanText(raw.description),
+      descriptionZh: cleanOfficialZhDescription(localized.description) || cleanText(raw.description),
+      category: 'landingCraft',
+      sourceCategory: 'Misc',
+      type: 'Landing Craft',
+      imageName: cleanText(raw.imageName) || null,
+      masteryReq: finiteNumber(raw.masteryReq) ?? 0,
+      polarities: [],
+      aura: null,
+      exilusPolarity: null,
+      stancePolarity: null,
+      isPrime: false,
+      tradable: false,
+      releaseDate: null,
+      stats: {},
+      damage: [],
+      passiveEn: '',
+      passiveZh: '',
+      effects: [],
+      abilities: [],
+      recipe,
+      drops: [],
+      dataSource: 'wfcd',
+    }
+    applyCnStrings(item, cnEntityStrings('items', uniqueName))
+    applyDerivedCnText(item)
+    items.push(item)
+    itemByUnique.set(uniqueName, item)
+    itemNameZhByUnique.set(uniqueName, nameZh)
+  }
+
   const modsOut: CatalogMod[] = []
   let officialModsMatched = 0
   for (const raw of mods) {
@@ -1036,7 +1108,7 @@ export async function buildCatalogSnapshot(options: {
     }
   }
 
-  type EntityRef = {
+  type CatalogEntityRef = {
     kind: 'item' | 'mod' | 'resource'
     id: string
     en: string
@@ -1044,7 +1116,7 @@ export async function buildCatalogSnapshot(options: {
     cn: string
     uniqueName: string
   }
-  const entityByName = new Map<string, EntityRef>()
+  const entityByName = new Map<string, CatalogEntityRef>()
   for (const mod of modsOut) {
     const key = normalizeName(mod.nameEn)
     if (!entityByName.has(key)) {
@@ -1078,20 +1150,18 @@ export async function buildCatalogSnapshot(options: {
     return out
   }
 
-  const dropNameMap = new Map<string, DropName & { uniqueName?: string | null }>()
-  const dropNameByNormalized = new Map<string, DropName & { uniqueName?: string | null }>()
+  const dropNameMap = new Map<string, DropName>()
+  const dropNameByNormalized = new Map<string, DropName>()
   const recipeIndexByDropName = new Map<string, number>()
 
-  function registerDropName(rawName: unknown): DropName & { uniqueName?: string | null } | null {
+  function registerDropName(rawName: unknown): DropName | null {
     const en = cleanText(rawName) || String(rawName ?? '').trim()
     if (!en) return null
     const existing = dropNameMap.get(en) ?? dropNameByNormalized.get(normalizeName(en))
     if (existing) return existing
     let zh = en
     let cn = en
-    let kind: DropName['kind'] = null
-    let entityId: string | null = null
-    let uniqueName: string | null = null
+    let entityRef: EntityRef | null = null
     let recipeIndex: number | undefined
 
     const owner = componentDropOwners.get(normalizeName(en))
@@ -1111,9 +1181,7 @@ export async function buildCatalogSnapshot(options: {
         ? `${partNameCn}${isBlueprint && !/蓝图/.test(partNameCn) ? '蓝图' : ''}`
         : `${ownerCn} ${partNameCn}${isBlueprint && !/蓝图/.test(partNameCn) ? '蓝图' : ''}`
       cn = baseCn.trim()
-      kind = 'item'
-      entityId = owner.item.id
-      uniqueName = owner.item.uniqueName
+      entityRef = { module: 'catalog', kind: 'item', id: owner.item.id }
       recipeIndex = owner.recipeIndex
     } else {
       const quantityMatch = /^(\d+)X\s+(.+)$/i.exec(en)
@@ -1142,15 +1210,19 @@ export async function buildCatalogSnapshot(options: {
           zh = entity.zh
           cn = entity.cn
         }
-        kind = entity.kind
-        entityId = entity.id
-        uniqueName = entity.uniqueName
+        entityRef = { module: 'catalog', kind: entity.kind, id: entity.id }
       } else {
         zh = localizeUnlinkedDropNameZh(en) ?? en
         cn = applyCnTermReplacements(zh)
       }
     }
-    const entry: DropName & { uniqueName?: string | null } = { en, zh, cn, kind, entityId, uniqueName }
+    const entry: DropName = {
+      en,
+      zh,
+      cn,
+      entity: entityRef,
+      ...(/ Blueprint$/i.test(en) ? { blueprint: true } : {}),
+    }
     dropNameMap.set(en, entry)
     const normalized = normalizeName(en)
     if (!dropNameByNormalized.has(normalized)) dropNameByNormalized.set(normalized, entry)
@@ -1203,24 +1275,24 @@ export async function buildCatalogSnapshot(options: {
     if (row.source === 'official') officialDropRows += 1
     else wfcdDropRows += 1
 
-    if (nameEntry.entityId) {
+    if (nameEntry.entity?.module === 'catalog') {
       const recipeIndex =
-        nameEntry.kind === 'item' ? recipeIndexByDropName.get(nameEntry.en) : undefined
+        nameEntry.entity.kind === 'item' ? recipeIndexByDropName.get(nameEntry.en) : undefined
       const drop: EntityDrop =
         recipeIndex !== undefined
           ? [placeIdx, rarityIdx, value, recipeIndex]
           : [placeIdx, rarityIdx, value]
       const dropKey = drop.join('|')
-      let seen = entityDropSeenById.get(nameEntry.entityId)
+      let seen = entityDropSeenById.get(nameEntry.entity.id)
       if (!seen) {
         seen = new Set<string>()
-        entityDropSeenById.set(nameEntry.entityId, seen)
+        entityDropSeenById.set(nameEntry.entity.id, seen)
       }
       if (!seen.has(dropKey)) {
         seen.add(dropKey)
-        const list = entityDropsById.get(nameEntry.entityId) ?? []
+        const list = entityDropsById.get(nameEntry.entity.id) ?? []
         list.push(drop)
-        entityDropsById.set(nameEntry.entityId, list)
+        entityDropsById.set(nameEntry.entity.id, list)
       }
     }
   }
@@ -1290,7 +1362,7 @@ export async function buildCatalogSnapshot(options: {
   void ids
   void itemNameZhByUnique
 
-  const localizedDropNames = dropNameList.filter((entry) => !entry.entityId && entry.zh !== entry.en).length
+  const localizedDropNames = dropNameList.filter((entry) => !entry.entity && entry.zh !== entry.en).length
   const zhFallbacks = {
     items: items.filter((x) => x.nameZh === x.nameEn).length,
     mods: modsOut.filter((x) => x.nameZh === x.nameEn).length,

@@ -31,7 +31,9 @@ export interface RecipeItem {
   uniqueName: string
   nameEn: string
   nameZh: string
+  nameCn?: string
   count: number
+  entity?: EntityRef
 }
 
 export interface Recipe {
@@ -138,13 +140,45 @@ export interface CatalogResource {
   dataSource: DataSource
 }
 
+export type EntityModule =
+  | 'catalog'
+  | 'components'
+  | 'cosmetics'
+  | 'currencies'
+  | 'consumables'
+  | 'railjack'
+  | 'relics'
+
+export type EntityKind =
+  | 'item'
+  | 'mod'
+  | 'resource'
+  | 'component'
+  | 'cosmetic'
+  | 'currency'
+  | 'consumable'
+  | 'railjack'
+  | 'relic'
+
+export interface EntityRef {
+  module: EntityModule
+  kind: EntityKind
+  id: string
+}
+
+export interface NamedDrop {
+  place: string
+  rarity: string
+  chance: number
+}
+
 export interface DropName {
   en: string
   zh: string
   cn: string
-  kind: 'item' | 'mod' | 'resource' | null
-  entityId: string | null
-  uniqueName?: string | null
+  entity: EntityRef | null
+  quantity?: number
+  blueprint?: boolean
 }
 
 export type DropRow = [placeIndex: number, dropNameIndex: number, rarityIndex: number, chance: number]
@@ -327,6 +361,11 @@ export interface DatasetManifest {
     market?: { files: Record<string, ModuleFileEntry>; counts: Record<string, number> }
     worldstate?: { files: Record<string, ModuleFileEntry>; counts: Record<string, number> }
     invigoration?: { files: Record<string, ModuleFileEntry>; counts: Record<string, number> }
+    components?: { files: Record<string, ModuleFileEntry>; counts: Record<string, number> }
+    cosmetics?: { files: Record<string, ModuleFileEntry>; counts: Record<string, number> }
+    currencies?: { files: Record<string, ModuleFileEntry>; counts: Record<string, number> }
+    consumables?: { files: Record<string, ModuleFileEntry>; counts: Record<string, number> }
+    railjack?: { files: Record<string, ModuleFileEntry>; counts: Record<string, number> }
   }
   shared: Record<string, ModuleFileEntry>
 }
@@ -432,6 +471,15 @@ export interface BuildReport {
     official: number
     wfcd: number
     missing: number
+  }
+  entities?: {
+    components: number
+    cosmetics: number
+    currencies: number
+    consumables: number
+    railjack: number
+    linkedDrops: number
+    unlinkedDrops: number
   }
   warnings: string[]
 }
@@ -571,7 +619,7 @@ export interface CraftingTarget {
   nameEn: string
   nameZh: string
   nameCn?: string
-  kind: 'item' | 'resource'
+  kind: 'item' | 'resource' | 'component'
   categoryKey: string
   categoryNameEn: string
   categoryNameZh: string
@@ -609,7 +657,7 @@ export interface CraftingNode {
   nameCn?: string
   kind: string
   isPrime: boolean
-  entity: { kind: string; id: string } | null
+  entity: { kind: string; id: string; module?: string } | null
   imageName: string | null
   imageUrl?: string | null
   drops: CraftingNodeDrop[]
@@ -763,6 +811,148 @@ export interface WorldstateHelpersSnapshot {
   marketZh: Record<string, string>
   rewards: WorldstateRewards
   schedules: WorldstateSchedules
+}
+
+export interface ComponentEntity {
+  id: string
+  uniqueName: string
+  nameEn: string
+  nameZh: string
+  nameCn?: string
+  descriptionEn: string
+  descriptionZh: string
+  descriptionCn?: string
+  kind: 'aspect' | 'part' | 'blueprint'
+  parent: EntityRef | null
+  slot: string | null
+  variant: string | null
+  blueprintName: string | null
+  recipe: Recipe | null
+  drops: NamedDrop[]
+  imageName: string | null
+  imageUrl: string | null
+  imageSource?: ImageSource
+  dataSource: DataSource | 'official-dict'
+}
+
+export interface ComponentsSnapshot {
+  schemaVersion: number
+  dataVersion: string
+  dataGeneratedAt: string
+  sources: SourceRef[]
+  entities: ComponentEntity[]
+}
+
+export type CosmeticKind =
+  | 'scene'
+  | 'decoration'
+  | 'noggle'
+  | 'ephemera'
+  | 'sigil'
+  | 'armor'
+  | 'skin'
+
+export interface CosmeticEntity {
+  id: string
+  uniqueName: string | null
+  kind: CosmeticKind
+  nameEn: string
+  nameZh: string
+  nameCn?: string
+  descriptionEn: string
+  descriptionZh: string
+  descriptionCn?: string
+  imageName: string | null
+  imageUrl: string | null
+  imageSource?: ImageSource
+  tradable: boolean
+  recipe: Recipe | null
+  drops: NamedDrop[]
+  dataSource: DataSource | 'official-dict'
+}
+
+export interface CosmeticsSnapshot {
+  schemaVersion: number
+  dataVersion: string
+  dataGeneratedAt: string
+  sources: SourceRef[]
+  entities: CosmeticEntity[]
+}
+
+export interface CurrencyEntity {
+  id: string
+  key: string
+  uniqueName: string | null
+  nameEn: string
+  nameZh: string
+  nameCn?: string
+  descriptionEn: string
+  descriptionZh: string
+  descriptionCn?: string
+  imageUrl: string | null
+  imageSource?: ImageSource
+  resourceId?: string
+  drops: NamedDrop[]
+  dataSource: DataSource | 'official-dict'
+}
+
+export interface CurrenciesSnapshot {
+  schemaVersion: number
+  dataVersion: string
+  dataGeneratedAt: string
+  sources: SourceRef[]
+  entities: CurrencyEntity[]
+}
+
+export interface ConsumableEntity {
+  id: string
+  uniqueName: string | null
+  kind: 'booster' | 'consumable'
+  nameEn: string
+  nameZh: string
+  nameCn?: string
+  descriptionEn: string
+  descriptionZh: string
+  descriptionCn?: string
+  durationDays: number | null
+  iconUrl: string | null
+  iconSource?: ImageSource
+  drops: NamedDrop[]
+  dataSource: DataSource | 'official-dict'
+}
+
+export interface ConsumablesSnapshot {
+  schemaVersion: number
+  dataVersion: string
+  dataGeneratedAt: string
+  sources: SourceRef[]
+  entities: ConsumableEntity[]
+}
+
+export interface RailjackPartEntity {
+  id: string
+  uniqueName: null
+  key: string
+  nameEn: string
+  nameZh: string
+  nameCn?: string
+  descriptionEn: string
+  descriptionZh: string
+  descriptionCn?: string
+  house: 'Lavan' | 'Vidar' | 'Zetki' | null
+  category: 'engine' | 'reactor' | 'plating' | 'shield' | 'weapon' | 'other'
+  mark: 'I' | 'II' | 'III' | 'IV' | null
+  imageUrl: null
+  drops: NamedDrop[]
+  dataSource: 'official-dict'
+}
+
+export interface RailjackSnapshot {
+  schemaVersion: number
+  dataVersion: string
+  dataGeneratedAt: string
+  sources: SourceRef[]
+  entities: RailjackPartEntity[]
 }
 
 export type AnyJsonObject = Record<string, any>

@@ -15,6 +15,7 @@ import { buildCodexSnapshot } from './codex.js'
 import { buildRelicsSnapshot } from './relics.js'
 import { buildLibrarySnapshots } from './library.js'
 import { buildCraftingSnapshot } from './crafting.js'
+import { attachComponentRecipes, buildExtendedEntities } from './extended.js'
 import { buildRivenSnapshot, RIVEN_RULES_VERSION } from './riven.js'
 import { buildMarketSnapshot } from './market.js'
 import { buildWorldstateHelpers } from './worldstate.js'
@@ -40,6 +41,12 @@ import {
   validateRivenSnapshot,
   validateWorldstateHelpers,
   validateInvigorationSnapshot,
+  validateComponentsSnapshot,
+  validateCosmeticsSnapshot,
+  validateCurrenciesSnapshot,
+  validateConsumablesSnapshot,
+  validateRailjackSnapshot,
+  validateGlobalDropEntityRefs,
 } from '../validate.js'
 
 export async function resolveDataVersion(): Promise<string> {
@@ -153,6 +160,22 @@ export async function runBuild(options: RunBuildOptions = {}): Promise<RunBuildR
   const relicsResult = await buildRelicsSnapshot({ dataVersion, generatedAt })
   relicsResult.snapshot.sources = sources
 
+  const extendedResult = await buildExtendedEntities({
+    catalog: catalogResult.snapshot,
+    relics: relicsResult.snapshot,
+    dataVersion,
+    generatedAt,
+  })
+  for (const snapshot of [
+    extendedResult.components,
+    extendedResult.cosmetics,
+    extendedResult.currencies,
+    extendedResult.consumables,
+    extendedResult.railjack,
+  ]) {
+    snapshot.sources = sources
+  }
+
   const libraryResult = await buildLibrarySnapshots({
     dataVersion,
     generatedAt,
@@ -164,9 +187,11 @@ export async function runBuild(options: RunBuildOptions = {}): Promise<RunBuildR
 
   const craftingResult = await buildCraftingSnapshot({
     catalog: catalogResult.snapshot,
+    components: extendedResult.components,
     dataVersion,
     generatedAt,
   })
+  attachComponentRecipes(extendedResult.components, craftingResult.snapshot)
   const rivenResult = await buildRivenSnapshot({
     catalog: catalogResult.snapshot,
     dataVersion,
@@ -203,6 +228,20 @@ export async function runBuild(options: RunBuildOptions = {}): Promise<RunBuildR
   const marketErrors = validateMarketSnapshot(marketResult.snapshot)
   const worldstateErrors = validateWorldstateHelpers(worldstateResult.snapshot)
   const invigorationErrors = validateInvigorationSnapshot(invigorationResult)
+  const componentErrors = validateComponentsSnapshot(extendedResult.components)
+  const cosmeticErrors = validateCosmeticsSnapshot(extendedResult.cosmetics)
+  const currencyErrors = validateCurrenciesSnapshot(extendedResult.currencies)
+  const consumableErrors = validateConsumablesSnapshot(extendedResult.consumables)
+  const railjackErrors = validateRailjackSnapshot(extendedResult.railjack)
+  const globalRefErrors = validateGlobalDropEntityRefs({
+    catalog: catalogResult.snapshot,
+    components: extendedResult.components,
+    cosmetics: extendedResult.cosmetics,
+    currencies: extendedResult.currencies,
+    consumables: extendedResult.consumables,
+    railjack: extendedResult.railjack,
+    relics: relicsResult.snapshot,
+  })
   const validationErrors = [
     ...catalogErrors,
     ...codexErrors,
@@ -213,6 +252,12 @@ export async function runBuild(options: RunBuildOptions = {}): Promise<RunBuildR
     ...marketErrors,
     ...worldstateErrors,
     ...invigorationErrors,
+    ...componentErrors,
+    ...cosmeticErrors,
+    ...currencyErrors,
+    ...consumableErrors,
+    ...railjackErrors,
+    ...globalRefErrors,
   ]
   if (validationErrors.length > 0) {
     throw new Error(`Snapshot validation failed:\n  ${validationErrors.slice(0, 30).join('\n  ')}`)
@@ -257,6 +302,22 @@ export async function runBuild(options: RunBuildOptions = {}): Promise<RunBuildR
         ...Object.entries(relicsResult.snapshot.items).map(([id, item]) => ({
           id,
           uniqueName: item.uniqueName ?? undefined,
+        })),
+        ...extendedResult.components.entities.map((entity) => ({
+          id: entity.id,
+          uniqueName: entity.uniqueName,
+        })),
+        ...extendedResult.cosmetics.entities.map((entity) => ({
+          id: entity.id,
+          uniqueName: entity.uniqueName,
+        })),
+        ...extendedResult.currencies.entities.map((entity) => ({
+          id: entity.id,
+          uniqueName: entity.uniqueName,
+        })),
+        ...extendedResult.consumables.entities.map((entity) => ({
+          id: entity.id,
+          uniqueName: entity.uniqueName,
         })),
       ],
       generatedAt,
@@ -342,6 +403,15 @@ export async function runBuild(options: RunBuildOptions = {}): Promise<RunBuildR
       },
     },
     images: { official: officialIcons, wfcd: wfcdIcons, missing: missingIcons },
+    entities: {
+      components: extendedResult.components.entities.length,
+      cosmetics: extendedResult.cosmetics.entities.length,
+      currencies: extendedResult.currencies.entities.length,
+      consumables: extendedResult.consumables.entities.length,
+      railjack: extendedResult.railjack.entities.length,
+      linkedDrops: extendedResult.linkedDrops,
+      unlinkedDrops: extendedResult.unlinkedDrops,
+    },
     warnings: [
       ...catalogResult.warnings,
       ...codexResult.warnings,
@@ -351,6 +421,7 @@ export async function runBuild(options: RunBuildOptions = {}): Promise<RunBuildR
       ...rivenResult.warnings,
       ...marketResult.warnings,
       ...worldstateResult.warnings,
+      ...extendedResult.warnings,
     ],
   }
 
@@ -368,6 +439,11 @@ export async function runBuild(options: RunBuildOptions = {}): Promise<RunBuildR
     market: marketResult.snapshot,
     worldstate: worldstateResult.snapshot,
     invigoration: invigorationResult,
+    components: extendedResult.components,
+    cosmetics: extendedResult.cosmetics,
+    currencies: extendedResult.currencies,
+    consumables: extendedResult.consumables,
+    railjack: extendedResult.railjack,
     droptables: {
       sections: droptableSections,
       sourceUrl: 'https://www.warframe.com/droptables',

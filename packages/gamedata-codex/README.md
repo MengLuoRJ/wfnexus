@@ -28,6 +28,13 @@ WFNexus 游戏数据（资料库 / 图鉴 / 遗物）构建管线与数据快照
 | 国服长文本（技能/被动/描述/效果） | `overrides/cn/cn-strings.json`（按官方 `uniqueName` 维护；首批录入 U45 新战甲幽都暗探的官方国服文本）+ 构建时确定性 CN 术语归一化 | 输出可选 `descriptionCn` / `passiveCn` / `abilities[].nameCn` / `abilities[].descriptionCn` / `effects[].cn`、codex `descriptionCn` / `transmissionCn`；未显式覆盖且术语归一化后与 Global zh 相同的字段由消费端回退到官方 `descriptionZh` / `zh` |
 | 数据来源标记（内部） | catalog 每条 item/mod/resource 输出 `dataSource: 'official' \| 'wfcd'` | 仅数据层内部使用，**界面不展示 WFCD 字样**；当前 207 条 WFCD-only MOD：Focus Way 105 + Plexus Mod 82 + Mod Set Mod 20 |
 | worldstate 静态辅助 | 官方网页 `ExportRegions`（节点等级 281）+ WFCD drop-data（`rewards.json` 可用本包合并掉落替代）+ browse.wf `arbys.txt` / `sp-incursions.txt` 日程快照 | `overrides/worldstate/{node-names,hubs,market-zh}.json` 为自维护静态表；**不含动态世界状态 feed/解析** |
+| components（部件/形态/蓝图） | 官方 `ExportResources` + `ExportRecipes` + `ExportManifest` + `dict.*` | 45 条：Equinox Day/Night 8 个形态/部件、登陆艇 15 个部件、官方配方蓝图 22 个；带 parent、slot、variant、recipe、drops |
+| cosmetics（场景/装饰/幻纹/纹章/护甲） | 官方 `ExportResources` + `ExportManifest` + raw `dict.*` | 2,436 条：场景 249、舰船装饰 1,325、Noggle 216、幻纹 99、纹章 325、护甲 222；无官方图标的条目保持 `imageUrl: null` |
+| currencies（货币） | 官方资源（Aya/Kuva）+ raw `dict.*` + 官方掉落名称 | 6 条：Credits、Endo、Kuva、Aya、Höllars、Bits；掉落名称解析数量（quantity） |
+| consumables（加成器/消耗品） | 官方 StoreItem 图标 + 官方掉落名称 | 10 条基础/3 天 Booster 实体 |
+| railjack（航道部件） | raw `dict.en/zh` 的 CrewShip 词条 | 48 条 Mk I-III 部件；名称/中文描述/掉落完整，图标与 uniqueName 待补 |
+| landingCraft（登陆艇） | WFCD `Misc.json` type Orbiter + 官方 Manifest | catalog.items 的 `landingCraft` 分类，Liset / Mantis / Xiphos / Scimitar / Parallax / Nightwave / Skaut / Railjack 共 8 条 |
+| 统一实体引用（EntityRef） | 全局 `drop-names.json` 使用 `{ module, kind, id }` | 当前 4,425 个掉落名称中 3,652 个已链接：catalog 2,991 / cosmetics 430 / relics 87 / currencies 56 / components 42 / railjack 36 / consumables 10；未链接 773 |
 | market（市场物品目录） | Warframe Market v2 公共 API：`/versions`、`/items`（`Language: zh-hans`，带 UA） | 本包 catalog 提供图标/实体/libraryRef/modMeta；排除 riven 标签；第三方数据独立刷新 |
 | crafting（锻造/配方树） | 官方 raw `ExportRecipes.json` + `ExportResources.json` + `dict.en/zh.json` | WFCD `i18n/zh.json`、本包 catalog（名称/图标/实体/掉落） |
 | riven（裂罅规则/武器） | 自维护规则 `riven@u45-2026-12-22` + `overrides/riven/riven-weapons.json` | 本包 catalog 提供武器身份/图标；官方已固定裂罅倾向，不随武器变化 |
@@ -93,11 +100,21 @@ data/
     items.json
     mods.json
     resources.json
-    drop-names.json          # 掉落名称（en/zh/cn；已链接实体带 entityId/uniqueName）
+    drop-names.json          # 掉落名称（en/zh/cn；entity: { module, kind, id } | null，可带 quantity/blueprint）
     drop-rows.json
   codex/
     meta.json                # categories / groups / factions
     entries.json
+  components/
+    entities.json            # 部件/形态/蓝图（含 parent/recipe/drops）
+  cosmetics/
+    entities.json            # 场景/装饰/Noggle/幻纹/纹章/护甲
+  currencies/
+    currencies.json          # 货币实体（Credits/Endo/Kuva/Aya/Höllars/Bits）
+  consumables/
+    entities.json            # Booster 等消耗品实体
+  railjack/
+    parts.json               # Railjack Mk I-III 部件实体
   relics/
     meta.json                # refinements / eras
     items.json               # 奖励物品（按官方 uniqueName 派生的 id）
@@ -199,4 +216,6 @@ import {
 - 国服名称与长文本续补：20 个 Mod Set 卡补齐中文名（如 `Augursetmod` → 预言者套装）；25 个 Tauron 节点按官方 41 更新说明 + 国服「陶荣」术语补中文名（如 `Lorak Tauron Strike` → 落书陶荣打击）；派生 CN 长文本字段写入 catalog/codex。
 - 未完成：旧版 80 条专精节点（Focus 2.0 路线）中文名暂无公开权威国服来源，仍显示英文；`SampleAntiqueUpgrade` 占位 MOD 仍保留。
 - 官方匹配剩 13 条：U45 新增 13 个奥术（WFCD 已含中英文名称与 6 级效果，官方 raw 导出镜像暂未收录）；已移除不可玩伪战甲 `Helminth`，图标缺失数为 0。
+- 资料库实体扩展：新增 components 45（Equinox Day/Night + 登陆艇部件 + 官方蓝图）、cosmetics 2,436、currencies 6、consumables 10、railjack 48；catalog 新增 landingCraft 8 个登陆艇；crafting 目标 1,026 / 节点 2,660，components 23 个可制造目标带实体引用；drop-name 全局 EntityRef 已链接 3,652/4,425，未链接降至 773。
+- 精确数据说明：Forma/Reactor/Exilus 等蓝图链接到 components；ids.json 纳入 components/cosmetics/currencies 的 uniqueName 映射。
 - 与 WFNexus server/web/mobile 的迁移另行安排。

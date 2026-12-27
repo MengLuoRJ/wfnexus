@@ -7,6 +7,7 @@ import type {
   CraftingRecipe,
   CraftingSnapshot,
   CraftingTarget,
+  ComponentsSnapshot,
   SourceRef,
 } from '../types.js'
 import { RAW_EXPORT_VERSION, WFCD_ITEMS_VERSION } from '../config.js'
@@ -50,6 +51,7 @@ const ITEM_TYPE_ZH: Record<string, string> = {
   Archwing: '曲翼',
   'Arch-Gun': '空战枪械',
   'Arch-Melee': '空战近战',
+  'Landing Craft': '登陆艇',
   Fish: '鱼类',
   'Fish Bait': '鱼饵',
   Specter: '魅影',
@@ -205,6 +207,7 @@ export interface CraftingBuildResult {
     resolvedFromCatalog: number
     resolvedFromExport: number
     resolvedFromWfcd: number
+    resolvedFromComponents?: number
     unresolvedNames: number
   }
   warnings: string[]
@@ -212,6 +215,7 @@ export interface CraftingBuildResult {
 
 export async function buildCraftingSnapshot(options: {
   catalog: CatalogSnapshot
+  components?: ComponentsSnapshot
   dataVersion: string
   generatedAt: string
 }): Promise<CraftingBuildResult> {
@@ -231,8 +235,11 @@ export async function buildCraftingSnapshot(options: {
       catalogByUnique.set(resource.uniqueName, { kind: 'resource', entity: resource })
     }
   }
+  const componentByUnique = new Map<string, NonNullable<ComponentsSnapshot['entities'][number]>>()
+  for (const component of options.components?.entities ?? []) componentByUnique.set(component.uniqueName, component)
   const resultNames = new Map<string, string>()
   for (const [uniqueName, entry] of catalogByUnique) resultNames.set(uniqueName, entry.entity.nameEn)
+  for (const [uniqueName, component] of componentByUnique) resultNames.set(uniqueName, component.nameEn)
   for (const [uniqueName, resource] of Object.entries(exportResources)) {
     if (resultNames.has(uniqueName)) continue
     const label = resource?.name ? dictEn[resource.name] : null
@@ -250,22 +257,37 @@ export async function buildCraftingSnapshot(options: {
   let resolvedFromCatalog = 0
   let resolvedFromExport = 0
   let resolvedFromWfcd = 0
+  let resolvedFromComponents = 0
   let unresolvedNames = 0
 
   for (const uniqueName of allUniqueNames) {
     const catalogEntry = catalogByUnique.get(uniqueName)
+    const componentEntry = catalogEntry ? undefined : componentByUnique.get(uniqueName)
     const exportResource = exportResources[uniqueName] ?? null
     const wfcdEntry = wfcdZh[uniqueName] ?? null
     let nameEn: string
     let nameZh: string
     let kind: string
     let isPrime = false
-    let entity: { kind: string; id: string } | null = null
+    let entity: { kind: string; id: string; module?: string } | null = null
     let imageName: string | null = null
     let imageUrl: string | null = null
     let drops: CraftingNodeDrop[] = []
 
-    if (catalogEntry) {
+    if (componentEntry) {
+      resolvedFromComponents += 1
+      kind = 'component'
+      nameEn = componentEntry.nameEn
+      nameZh = componentEntry.nameZh
+      isPrime = false
+      entity = { kind: 'component', id: componentEntry.id, module: 'components' }
+      imageName = componentEntry.imageName
+      imageUrl = componentEntry.imageUrl
+      drops = [...componentEntry.drops]
+        .sort((a, b) => b.chance - a.chance || a.place.localeCompare(b.place))
+        .slice(0, MAX_DROPS_PER_NODE)
+        .map((drop) => ({ place: drop.place, chance: drop.chance }))
+    } else if (catalogEntry) {
       resolvedFromCatalog += 1
       const record = catalogEntry.entity
       kind = catalogEntry.kind
@@ -305,40 +327,70 @@ export async function buildCraftingSnapshot(options: {
     }
   }
 
-  const extraCategories = [{ key: 'resources', en: 'Resources', zh: '资源' }]
+  const extraCategories = [
+    { key: 'resources', en: 'Resources', zh: '资源' },
+    { key: 'components', en: 'Components', zh: '部件' },
+  ]
   const categories = [...catalog.categories, ...extraCategories]
   const categoryByKey = new Map(categories.map((entry) => [entry.key, entry]))
   const targets: CraftingTarget[] = []
   for (const uniqueName of Object.keys(recipes)) {
     const catalogEntry = catalogByUnique.get(uniqueName)
-    if (!catalogEntry) continue
-    const record = catalogEntry.entity
+    if (catalogEntry) {
+      const record = catalogEntry.entity
+      const node = nodes[uniqueName]!
+      const recipe = recipes[uniqueName]!
+      const isResource = catalogEntry.kind === 'resource'
+      const categoryKey = isResource ? 'resources' : (record.category as string)
+      const category = categoryByKey.get(categoryKey) ?? extraCategories[0]!
+      const type = (record.type as string) ?? (isResource ? 'Resource' : 'Gear')
+      const typeNameZh = isResource
+        ? (RESOURCE_TYPE_ZH[type] ?? ITEM_TYPE_ZH[type] ?? type)
+        : (ITEM_TYPE_ZH[type] ?? type)
+      targets.push({
+        id: record.id as string,
+        uniqueName,
+        nameEn: node.nameEn,
+        nameZh: node.nameZh,
+        nameCn: node.nameCn,
+        kind: catalogEntry.kind,
+        categoryKey,
+        categoryNameEn: category.en,
+        categoryNameZh: category.zh,
+        type,
+        typeNameEn: type,
+        typeNameZh,
+        imageName: (record.imageName as string | null) ?? null,
+        imageUrl: (record.imageUrl as string | null | undefined) ?? null,
+        isPrime: node.isPrime,
+        tradable: Boolean(record.tradable),
+        credits: recipe.credits,
+        buildTime: recipe.buildTime,
+      })
+      continue
+    }
+    const component = componentByUnique.get(uniqueName)
+    if (!component) continue
     const node = nodes[uniqueName]!
     const recipe = recipes[uniqueName]!
-    const isResource = catalogEntry.kind === 'resource'
-    const categoryKey = isResource ? 'resources' : (record.category as string)
-    const category = categoryByKey.get(categoryKey) ?? extraCategories[0]!
-    const type = (record.type as string) ?? (isResource ? 'Resource' : 'Gear')
-    const typeNameZh = isResource
-      ? (RESOURCE_TYPE_ZH[type] ?? ITEM_TYPE_ZH[type] ?? type)
-      : (ITEM_TYPE_ZH[type] ?? type)
+    const typeName = component.kind === 'aspect' ? 'Aspect' : 'Part'
     targets.push({
-      id: record.id as string,
+      id: component.id,
       uniqueName,
       nameEn: node.nameEn,
       nameZh: node.nameZh,
       nameCn: node.nameCn,
-      kind: catalogEntry.kind,
-      categoryKey,
-      categoryNameEn: category.en,
-      categoryNameZh: category.zh,
-      type,
-      typeNameEn: type,
-      typeNameZh,
-      imageName: (record.imageName as string | null) ?? null,
-      imageUrl: (record.imageUrl as string | null | undefined) ?? null,
-      isPrime: node.isPrime,
-      tradable: Boolean(record.tradable),
+      kind: 'component',
+      categoryKey: 'components',
+      categoryNameEn: 'Components',
+      categoryNameZh: '部件',
+      type: component.kind,
+      typeNameEn: typeName,
+      typeNameZh: component.kind === 'aspect' ? '形态' : '部件',
+      imageName: component.imageName,
+      imageUrl: component.imageUrl,
+      isPrime: false,
+      tradable: false,
       credits: recipe.credits,
       buildTime: recipe.buildTime,
     })
@@ -378,6 +430,7 @@ export async function buildCraftingSnapshot(options: {
       resolvedFromCatalog,
       resolvedFromExport,
       resolvedFromWfcd,
+      resolvedFromComponents,
       unresolvedNames,
     },
     warnings,

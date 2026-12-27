@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "dataVersion": "public-export@10a7f363/bec153cb+raw-export@8ca032d0+wfcd-items@a4ee6215+wfcd-drops@6e95fef8+droptables@2573a069+library@7543d899.eed7e4ae+riven@u45-2026-12-22+market@202612180856+worldstate@007b46e6.4b8bc7e0",
-  "generatedAt": "2026-12-27T16:21:34.081Z",
+  "generatedAt": "2026-12-27T16:27:48.185Z",
   "sources": [
     {
       "id": "public-export",
@@ -54,27 +54,27 @@
         "catalog/meta.json": {
           "file": "catalog/meta.json",
           "bytes": 170414,
-          "sha256": "b887e3a546fe3593988294ec8785c84df4696672edae926425c5c21deec60bc7"
+          "sha256": "9ac5bea564756a50c36eadf1a5de2f32fd596c28444cf754fa2d7e2814af4771"
         },
         "catalog/items.json": {
           "file": "catalog/items.json",
-          "bytes": 2815982,
-          "sha256": "e22126544ab52c3ac72da9753a9c764c3574f565a935b9cc16ed93f532fc1477"
+          "bytes": 2819868,
+          "sha256": "eff8dd8bac2c018a6c297767ebb7c326447333a9c56d69ea96bb7cd6261a0700"
         },
         "catalog/mods.json": {
           "file": "catalog/mods.json",
-          "bytes": 2908033,
-          "sha256": "abf42a0508a7ae967a027a60b141a9cae975b5f9df1ba27005569da5775e1ef3"
+          "bytes": 2908045,
+          "sha256": "c603b8ff332df82fc39088a7881038a9f43f29df2dddc8be3a0c65012abcbea0"
         },
         "catalog/resources.json": {
           "file": "catalog/resources.json",
-          "bytes": 573787,
-          "sha256": "d1774e64d1a6ce701fae376b57d2f45206ec9c444546714454fcefd57a4db247"
+          "bytes": 573833,
+          "sha256": "9e43f8a5865621a7cfe649d87e2f129e284ad7073fb0e25bd24d7a5e5e726ab6"
         },
         "catalog/drop-names.json": {
           "file": "catalog/drop-names.json",
-          "bytes": 768965,
-          "sha256": "ed95c423dfc2a254b2bd4c271ce76027c7fa779a5a92d6fabf5aba1ab99356b0"
+          "bytes": 775637,
+          "sha256": "fc301e54acee254e1befdfd8a1e52350eafff100fb69d51f19ffc23692254c62"
         },
         "catalog/drop-rows.json": {
           "file": "catalog/drop-rows.json",
@@ -83,7 +83,7 @@
         }
       },
       "counts": {
-        "items": 1295,
+        "items": 1299,
         "mods": 1839,
         "resources": 611,
         "dropNames": 4425,
@@ -96,7 +96,7 @@
         "codex/meta.json": {
           "file": "codex/meta.json",
           "bytes": 3271,
-          "sha256": "1066018071ba87a81c08edc93937a1e05123563705cb72a37deb8a97da8d4dbf"
+          "sha256": "bcef4a9111e50ca6e0c634420e76ab8aaf5f524a3b6ed84001c92c28f042630a"
         },
         "codex/entries.json": {
           "file": "codex/entries.json",
@@ -113,7 +113,7 @@
         "relics/meta.json": {
           "file": "relics/meta.json",
           "bytes": 2079,
-          "sha256": "7a8ab1676f1a2148e6d8f9178c098e7b8299771b227bd2cad3fae7af52ac31b8"
+          "sha256": "a867eabe8d7427108c65eed2f314646eaffba50f3cbb478e7f3fc42c1a153412"
         },
         "relics/items.json": {
           "file": "relics/items.json",
@@ -136,17 +136,17 @@
         "library/glyphs.json": {
           "file": "library/glyphs.json",
           "bytes": 1030567,
-          "sha256": "1d16e49f29b01914344587e60b4418407648521c9866ac683a83c39d747d1fb4"
+          "sha256": "304dd2ec41e280a35708f2a1b814f76874bf72fc550d72e1bf86a127e80d4052"
         },
         "library/palettes.json": {
           "file": "library/palettes.json",
           "bytes": 226675,
-          "sha256": "9710be9220db1819739d2fcd8033b2b1e18e90cd256590daffe3e058a1368d42"
+          "sha256": "a4427175ca2879d6bdde57048837955bee12408502f4888d26c2406b3b16bd4b"
         },
         "library/titles.json": {
           "file": "library/titles.json",
           "bytes": 170567,
-          "sha256": "92247586a68f43025d5c3f9d7df91f535a19f5a240516c985fad9e74e7424194"
+          "sha256": "47c16091d8da9e8d57f4f0e4e728ca4244dc89406369f5a68745c55b7839ea19"
         }
       },
       "counts": {
@@ -161,12 +161,12 @@
         "crafting/meta.json": {
           "file": "crafting/meta.json",
           "bytes": 1303,
-          "sha256": "6b6b3d560fb565daa16a30e271634c2d86a230983a39abaed70b6566f8b51527"
+          "sha256": "284bd3d1be784a44f6a13691bda77a4c4d7465ae92e92b8bd8abc7e5a59de1cb"
         },
         "crafting/targets.json": {
           "file": "crafting/targets.json",
-          "bytes": 663032,
-          "sha256": "3734216603135969020417decc3d6e1221938755cafa25212fc88c49272c0102"
+          "bytes": 665839,
+          "sha256": "961e288362fd060dbc6991db90dddece0216a95034ed3844b7bf75d126862cc9"
         },
         "crafting/recipes.json": {
           "file": "crafting/recipes.json",
@@ -175,12 +175,12 @@
         },
         "crafting/nodes.json": {
           "file": "crafting/nodes.json",
-          "bytes": 1063487,
-          "sha256": "ce65da485712ba9afd82796f1b407cef3d17ed2618a3b993bd876f9bcbd43e3b"
+          "bytes": 1065749,
+          "sha256": "6e44b23d95927246e8d5a8a923114b9e603358e1be8d4fb801daa8588b17f24c"
         }
       },
       "counts": {
-        "targets": 1082,
+        "targets": 1086,
         "recipes": 1955,
         "nodes": 2660
       }
@@ -190,7 +190,7 @@
         "riven/meta.json": {
           "file": "riven/meta.json",
           "bytes": 1233,
-          "sha256": "687ae88ba090bd399bd75008d0f4b1794cd5718417ead4101b301fdb5767d064"
+          "sha256": "d59fb551c4ba9f9bcd1adb96b038cddfb240256f7d6cd94554dbd90e34dbf329"
         },
         "riven/stats.json": {
           "file": "riven/stats.json",
@@ -213,7 +213,7 @@
         "market/meta.json": {
           "file": "market/meta.json",
           "bytes": 539,
-          "sha256": "611937efaa80c14f2c0dac2063dc9e488a7eacf25be1de9909e0b156af22a02e"
+          "sha256": "715d1f9ec1cd1680361865e63d7f638259eb65dc6a1832d819d72ff7f5ad4cde"
         },
         "market/items.json": {
           "file": "market/items.json",
@@ -230,7 +230,7 @@
         "worldstate/meta.json": {
           "file": "worldstate/meta.json",
           "bytes": 711,
-          "sha256": "66f714087e0720c0345a6bd503ac796c27db022b7643cafbb8a50f686666d4c9"
+          "sha256": "3d9b741672d0138dbbe28dd5b81eeccd114084d6405ea673745aafed89b85f64"
         },
         "worldstate/node-levels.json": {
           "file": "worldstate/node-levels.json",
@@ -279,7 +279,7 @@
         "invigoration/meta.json": {
           "file": "invigoration/meta.json",
           "bytes": 827,
-          "sha256": "3c2463ac23a158c6345b2673c550b1cb7e4fcd2cff7a668adefdfe38856b8472"
+          "sha256": "e5f1364aedbe9ad77f7843ee177afbed4bb136a53545784f44d5d3d48581f484"
         },
         "invigoration/pool.json": {
           "file": "invigoration/pool.json",
@@ -302,7 +302,7 @@
         "components/entities.json": {
           "file": "components/entities.json",
           "bytes": 406462,
-          "sha256": "256253f52ffbdf686ae59ae1a9da0b7b5536c505d59d47d186f1ecdc6a11a32c"
+          "sha256": "4fcba5a11b85c7baf4f932c1d7f4c8dd1f17c80f5e7dd50bfc8a238dad88ee20"
         }
       },
       "counts": {
@@ -313,12 +313,12 @@
       "files": {
         "cosmetics/entities.json": {
           "file": "cosmetics/entities.json",
-          "bytes": 2903760,
-          "sha256": "59058940e7f43e2698420968be5991ea2fcc0c7c04bfac1ddb8ec011fa4b076b"
+          "bytes": 3178109,
+          "sha256": "a2df948aa1dd355e0ca169b962fb3722ae99a216cbc16e536558815346a80a45"
         }
       },
       "counts": {
-        "entities": 4646
+        "entities": 5143
       }
     },
     "currencies": {
@@ -326,7 +326,7 @@
         "currencies/currencies.json": {
           "file": "currencies/currencies.json",
           "bytes": 270953,
-          "sha256": "73efafff74bd29fede9f8e4f165c28a89fa22a2cfa60b4ec4985499f3b29b836"
+          "sha256": "492736bdb1f674bb5d86af9d9c89b634e9beaff23bab61becd412bdc978b83f0"
         }
       },
       "counts": {
@@ -338,7 +338,7 @@
         "consumables/entities.json": {
           "file": "consumables/entities.json",
           "bytes": 7173,
-          "sha256": "2640dd16dabb4a0fa7137b1db41c03e1bbb268db2b1fc5794fd7b2384ac52bbc"
+          "sha256": "57183514f87f1a27a1002971bc06942773a7376eec6cc0004d2bd504bdb7501b"
         }
       },
       "counts": {
@@ -350,7 +350,7 @@
         "railjack/parts.json": {
           "file": "railjack/parts.json",
           "bytes": 140608,
-          "sha256": "4a0120b875e0bad84c102de1c5e90ec75fd29137045aaeb13cb689167649d2b0"
+          "sha256": "578784eb32a00ece88e0545bd2e7bf16b26eb5f5343ed401c4081c8292f074b5"
         }
       },
       "counts": {
@@ -362,7 +362,7 @@
         "droptables/meta.json": {
           "file": "droptables/meta.json",
           "bytes": 1842,
-          "sha256": "3919d69d3dab93389e05f0e7160af7aa0ea27474930563f68cfccd23e36956ea"
+          "sha256": "7510584e059f2bb9efe5abac7362365f964a13f1fa7e5af659a77457d4526311"
         },
         "droptables/sections/missionRewards.json": {
           "file": "droptables/sections/missionRewards.json",
@@ -500,18 +500,18 @@
   "shared": {
     "ids.json": {
       "file": "ids.json",
-      "bytes": 1119542,
-      "sha256": "dff0fa937a5adb30688a73480ff183366c81d75ca92ec7816e7da66037f72222"
+      "bytes": 1121690,
+      "sha256": "63357f998bdc24e77bf37090b7540d2281fa4ccf3d377c808a8fd7b7014cde21"
     },
     "images.json": {
       "file": "images.json",
-      "bytes": 855724,
-      "sha256": "94e867a5e08ad9bdf86b1ac062a8485b6ac4ade07a49b9678531db50b5a5de17"
+      "bytes": 856884,
+      "sha256": "4f9edaf0063ab08da260506315fb83b0f232ff6bd169e2bc598832424bcafc04"
     },
     "report.json": {
       "file": "report.json",
-      "bytes": 2808,
-      "sha256": "0a19267bb1d741befaad73f9496984e03f2cc5badcddf11a0f7a16d2bebaf060"
+      "bytes": 2807,
+      "sha256": "4c986dee677824139ca867944258830124c5abc0cf29a0bef35c78b205837fcc"
     }
   }
 }

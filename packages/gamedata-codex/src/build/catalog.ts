@@ -804,7 +804,7 @@ export async function buildCatalogSnapshot(options: {
     if (!raw || typeof raw.uniqueName !== 'string' || typeof raw.name !== 'string') continue
     const isKitgun =
       /InfKitGun/i.test(raw.uniqueName) ||
-      (raw.type === 'Kitgun Component' && /ModularSecondary/i.test(raw.uniqueName))
+      (raw.type === 'Kitgun Component' && /SUModularPrimary|ModularSecondary/i.test(raw.uniqueName))
     if (!isKitgun || raw.type === 'Kitgun Riven Mod') continue
     const uniqueName = raw.uniqueName
     if (itemByUnique.has(uniqueName)) continue

@@ -851,6 +851,10 @@ export type CosmeticKind =
   | 'sigil'
   | 'armor'
   | 'skin'
+  | 'syandana'
+  | 'emote'
+  | 'stencil'
+  | 'simulacrum'
 
 export interface CosmeticEntity {
   id: string

@@ -306,6 +306,8 @@ function buildCosmetics(
   catalog: CatalogSnapshot,
   resourcesEn: AnyRecord[],
   resourcesZh: AnyRecord[],
+  wfcdMisc: AnyRecord[],
+  wfcdZh: Record<string, AnyRecord>,
   dictEn: Record<string, string>,
   dictZh: Record<string, string>,
   manifest: Map<string, string>,
@@ -354,6 +356,80 @@ function buildCosmetics(
     })
   }
 
+  for (const raw of wfcdMisc) {
+    if (!raw || raw.type !== 'Simulacrum') continue
+    const uniqueName = typeof raw.uniqueName === 'string' ? raw.uniqueName : ''
+    const rawName = cleanText(raw.name)
+    if (!uniqueName || !rawName) continue
+    const normalized = normalizeName(rawName)
+    if (seenNames.has(normalized)) continue
+    seenNames.add(normalized)
+    const zh = wfcdZh[uniqueName] ?? {}
+    const nameEn = cleanOfficialName(rawName) || rawName
+    const descEn = cleanText(raw.description)
+    const names = localNameCloud(cleanText(zh.name), zh.description, nameEn, descEn)
+    const textureLocation = manifest.get(uniqueName)
+    entities.push({
+      id: hashId('cos', uniqueName),
+      uniqueName,
+      kind: 'simulacrum',
+      nameEn,
+      nameZh: names.nameZh,
+      nameCn: names.nameCn,
+      descriptionEn: descEn,
+      descriptionZh: names.descriptionZh,
+      descriptionCn: names.descriptionCn || undefined,
+      imageName: textureLocation ? basename(textureLocation) : cleanText(raw.imageName) || null,
+      imageUrl: textureLocation ? officialAssetUrl(textureLocation) : null,
+      imageSource: textureLocation ? 'official' : null,
+      tradable: false,
+      recipe: null,
+      drops: [],
+      dataSource: textureLocation ? 'official' : 'wfcd',
+    })
+  }
+
+  for (const [key, rawName] of Object.entries(dictEn)) {
+    if (!key.endsWith('Name')) continue
+    const valueEn = cleanText(rawName)
+    if (!valueEn || /CHALLENGE|UNLOCKED/i.test(valueEn)) continue
+    const isShipDeco = /^\/Lotus\/Language\/ShipDecorations\/.*Name$/i.test(key) && !/Desc$/i.test(key)
+    const isEmote = /^\/Lotus\/Language\/Emotes\/.*Name$/i.test(key) || /EmoteName$/i.test(key)
+    const isSyandana = /Syandana/i.test(valueEn) && !/Challenge|Bundle|Collection|Pack|Unlock/i.test(key + valueEn)
+    if (!isShipDeco && !isEmote && !isSyandana) continue
+    const kind: CosmeticEntity['kind'] = isEmote
+      ? 'emote'
+      : isSyandana
+        ? 'syandana'
+        : /WallpaperName$|Stencil/i.test(key + valueEn)
+          ? 'stencil'
+          : 'decoration'
+    const normalized = normalizeName(valueEn)
+    if (seenNames.has(normalized)) continue
+    const descKey = key.replace(/Name$/, 'Desc')
+    const descEn = cleanText(dictEn[descKey])
+    const names = localNameCloud(dictZh[key], dictZh[descKey], valueEn, descEn)
+    seenNames.add(normalized)
+    entities.push({
+      id: hashId('cos', `${kind}:${valueEn}`),
+      uniqueName: null,
+      kind,
+      nameEn: valueEn,
+      nameZh: names.nameZh,
+      nameCn: names.nameCn,
+      descriptionEn: descEn,
+      descriptionZh: names.descriptionZh,
+      descriptionCn: names.descriptionCn || undefined,
+      imageName: null,
+      imageUrl: null,
+      imageSource: null,
+      tradable: false,
+      recipe: null,
+      drops: [],
+      dataSource: 'official-dict',
+    })
+  }
+
   for (const [key, rawName] of Object.entries(dictEn)) {
     if (!key.endsWith('Name')) continue
     if (!/(Ephemera|Sigil|Armor|Armour|Skin|Cuirass|Pauldrons|Greaves|Mask|Apparel|Helmet|Hood|Bodysuit|Leggings|Guard Arm|Guard Chest|Guard Leg)/i.test(key) || /Challenge|Unlock|Desc/i.test(key)) continue
@@ -395,14 +471,25 @@ function buildCosmetics(
     })
   }
   for (const drop of catalog.dropNames) {
-    if (!/\bSkin$/i.test(drop.en)) continue
+    const match = /(Skin|Syandana|Emote|Stencil|Sigil)$/i.exec(drop.en)
+    if (!match) continue
     const normalized = normalizeName(drop.en)
     if (seenNames.has(normalized)) continue
     seenNames.add(normalized)
+    const suffix = match[1]!.toLowerCase()
+    const kind: CosmeticEntity['kind'] = suffix === 'skin'
+      ? 'skin'
+      : suffix === 'syandana'
+        ? 'syandana'
+        : suffix === 'emote'
+          ? 'emote'
+          : suffix === 'stencil'
+            ? 'stencil'
+            : 'sigil'
     entities.push({
-      id: hashId('cos', `skin:${drop.en}`),
+      id: hashId('cos', `${kind}:${drop.en}`),
       uniqueName: null,
-      kind: 'skin',
+      kind,
       nameEn: drop.en,
       nameZh: drop.zh,
       nameCn: drop.cn,
@@ -639,7 +726,7 @@ export async function buildExtendedEntities(options: {
   const resourcesZh = resourcesZhPayload?.ExportResources ?? []
 
   const componentEntities = buildComponents(options.catalog, resourcesEn, resourcesZh, wfcdMisc, wfcdZh, rawRecipes, manifest)
-  const cosmeticEntities = buildCosmetics(options.catalog, resourcesEn, resourcesZh, dictEn, dictZh, manifest)
+  const cosmeticEntities = buildCosmetics(options.catalog, resourcesEn, resourcesZh, wfcdMisc, wfcdZh, dictEn, dictZh, manifest)
   const currencyEntities = buildCurrencies(options.catalog)
   const consumableEntities = buildConsumables(options.catalog, manifest)
   const railjackEntities = buildRailjack(dictEn, dictZh)
@@ -798,6 +885,56 @@ export async function buildExtendedEntities(options: {
               localized = { nameZh: cosmetic.nameZh, nameCn: cosmetic.nameCn ?? cosmetic.nameZh }
             }
           }
+        }
+        if (!entity) {
+          const baseName = vendorMatch[1]!.trim()
+          const baseNorm = normalizeName(baseName)
+          const catalogTarget = catalogItemOrResourceByName.get(baseNorm) ?? catalogModByName.get(baseNorm)
+          const cosmeticTarget = cosmeticByName.get(baseNorm)
+          const componentTarget = componentByName.get(baseNorm)
+          if (catalogTarget) {
+            entity = catalogTarget.ref
+            localized = { nameZh: catalogTarget.nameZh, nameCn: catalogTarget.nameCn }
+          } else if (cosmeticTarget) {
+            entity = { module: 'cosmetics', kind: 'cosmetic', id: cosmeticTarget.id }
+            localized = { nameZh: cosmeticTarget.nameZh, nameCn: cosmeticTarget.nameCn ?? cosmeticTarget.nameZh }
+          } else if (componentTarget) {
+            entity = { module: 'components', kind: 'component', id: componentTarget.id }
+            localized = { nameZh: componentTarget.nameZh, nameCn: componentTarget.nameCn ?? componentTarget.nameZh }
+          }
+        }
+      }
+    }
+    if (!entity && /\*$/.test(raw)) {
+      const base = normalizeName(raw.replace(/\*+$/, ''))
+      const target = catalogItemOrResourceByName.get(base)
+      if (target) {
+        entity = target.ref
+        localized = { nameZh: target.nameZh, nameCn: target.nameCn }
+      }
+    }
+    if (!entity) {
+      const quantityPrefix = /^(\d+)X\s+(.+)$/i.exec(raw)
+      if (quantityPrefix) {
+        const amount = Number(quantityPrefix[1])
+        const rawBase = quantityPrefix[2]!.trim()
+        const candidates = [normalizeName(rawBase), normalizeName(rawBase.replace(/s$/i, ''))]
+        if (/^ducats?$/i.test(rawBase)) candidates.push(normalizeName('Orokin Ducats'))
+        let target = candidates.map((key) => catalogItemOrResourceByName.get(key)).find(Boolean)
+        let component = candidates.map((key) => componentByName.get(key)).find(Boolean)
+        let cosmetic = candidates.map((key) => cosmeticByName.get(key)).find(Boolean)
+        if (target) {
+          entity = target.ref
+          quantity = amount
+          localized = { nameZh: target.nameZh, nameCn: target.nameCn }
+        } else if (component) {
+          entity = { module: 'components', kind: 'component', id: component.id }
+          quantity = amount
+          localized = { nameZh: component.nameZh, nameCn: component.nameCn ?? component.nameZh }
+        } else if (cosmetic) {
+          entity = { module: 'cosmetics', kind: 'cosmetic', id: cosmetic.id }
+          quantity = amount
+          localized = { nameZh: cosmetic.nameZh, nameCn: cosmetic.nameCn ?? cosmetic.nameZh }
         }
       }
     }

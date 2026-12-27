@@ -1,0 +1,46 @@
+{
+  "name": "@wfnexus/gamedata-codex",
+  "version": "0.1.0",
+  "description": "WFNexus game data pipeline: fetch, normalize, merge, validate and emit split catalog/codex/relic snapshots",
+  "license": "BSD-3-Clause",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "wfnexus-gamedata": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./data/*": "./data/*"
+  },
+  "files": [
+    "dist",
+    "data",
+    "overrides"
+  ],
+  "scripts": {
+    "compile": "tsc -p tsconfig.build.json",
+    "type-check": "tsc --noEmit",
+    "test": "vitest run",
+    "data:fetch": "tsx src/cli.ts fetch",
+    "data:build": "tsx src/cli.ts build",
+    "data:verify": "tsx src/cli.ts verify",
+    "data:all": "tsx src/cli.ts fetch && tsx src/cli.ts build && tsx src/cli.ts verify"
+  },
+  "dependencies": {
+    "lzma": "2.3.2"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "4.23.16",
+    "typescript": "~6.0.0",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": "^22.18.0 || >=24.12.0"
+  }
+}

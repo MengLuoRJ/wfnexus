@@ -1,0 +1,311 @@
+{
+  "schemaVersion": 1,
+  "dataVersion": "public-export@10a7f363/bec153cb+raw-export@8ca032d0+wfcd-items@a4ee6215+wfcd-drops@6e95fef8+droptables@2573a069+library@7543d899.eed7e4ae",
+  "generatedAt": "2026-12-26T05:26:01.076Z",
+  "sources": [
+    {
+      "id": "public-export",
+      "version": "content.warframe.com/PublicExport index_en/zh",
+      "url": "https://content.warframe.com/PublicExport/index_en.txt.lzma"
+    },
+    {
+      "id": "raw-export-plus",
+      "version": "warframe-public-export-plus@8ca032d0",
+      "url": "https://cdn.jsdelivr.net/gh/calamity-inc/warframe-public-export-plus@8ca032d0c3379476c8623d7361ad057a569d0ecc"
+    },
+    {
+      "id": "wfcd-items",
+      "version": "warframe-items@1.1269.87",
+      "url": "https://cdn.jsdelivr.net/gh/WFCD/warframe-items@a4ee6215fd471469ecf33df14d62a720bea37d61/data/json"
+    },
+    {
+      "id": "wfcd-drops",
+      "version": "warframe-drop-data@6e95fef8",
+      "url": "https://cdn.jsdelivr.net/gh/WFCD/warframe-drop-data@6e95fef8c4aa2f083688d0e3aefa3ea1ffd7b264/data"
+    },
+    {
+      "id": "droptables",
+      "version": "warframe.com/droptables",
+      "url": "https://www.warframe.com/droptables"
+    },
+    {
+      "id": "palette-source",
+      "version": "warframe-color-picker@4333548",
+      "url": "https://cdn.jsdelivr.net/gh/AvroraPolnareff/warframe-color-picker@433354852482ade0c31525b76f82cfbeffac3eb2/v2/src/lib/assets/palettes.json"
+    },
+    {
+      "id": "browse-glyph-supplemental",
+      "version": "browse.wf/supplemental-data/glyphs.json",
+      "url": "https://browse.wf/supplemental-data/glyphs.json"
+    },
+    {
+      "id": "overrides",
+      "version": "wfnexus self-maintained CN overrides"
+    }
+  ],
+  "modules": {
+    "catalog": {
+      "files": {
+        "catalog/meta.json": {
+          "file": "catalog/meta.json",
+          "bytes": 170175,
+          "sha256": "6afbd5c0cbfa04741c148b1879d85d1af2bce8f1ff9d7bee342edba0b71a9bed"
+        },
+        "catalog/items.json": {
+          "file": "catalog/items.json",
+          "bytes": 2583171,
+          "sha256": "45ef3600165ceadd24ec42ffcac1f39e07b00ec6a0242189d615a379a1ce0444"
+        },
+        "catalog/mods.json": {
+          "file": "catalog/mods.json",
+          "bytes": 2724020,
+          "sha256": "46d64004eaf647facf8173b07ea56d1dbf48bebdc6d8c025cdf08cd143f938a2"
+        },
+        "catalog/resources.json": {
+          "file": "catalog/resources.json",
+          "bytes": 445682,
+          "sha256": "52bbc1ecc65b0077a235d104f0bfc433c20bb6feb916acd2f7c66520675417f6"
+        },
+        "catalog/drop-names.json": {
+          "file": "catalog/drop-names.json",
+          "bytes": 708258,
+          "sha256": "2412a858810c3461e4375a9f94cbf990c3c9dad83090f29052c9586443774591"
+        },
+        "catalog/drop-rows.json": {
+          "file": "catalog/drop-rows.json",
+          "bytes": 1043793,
+          "sha256": "fd8649e53182c476203729e1f1e5472f0036e97c2a901105cf7e02f2198efd46"
+        }
+      },
+      "counts": {
+        "items": 1288,
+        "mods": 1839,
+        "resources": 517,
+        "dropNames": 4425,
+        "dropRows": 58574,
+        "places": 6023
+      }
+    },
+    "codex": {
+      "files": {
+        "codex/meta.json": {
+          "file": "codex/meta.json",
+          "bytes": 3094,
+          "sha256": "db389c3e08826a37040beb65c6676b5efb0269efbd0f43d485908af0f469c7a6"
+        },
+        "codex/entries.json": {
+          "file": "codex/entries.json",
+          "bytes": 2774485,
+          "sha256": "0aee1faba8637a91ab07e02016e8b54dc4af891c322e767a3747f65f116345be"
+        }
+      },
+      "counts": {
+        "entries": 2700
+      }
+    },
+    "relics": {
+      "files": {
+        "relics/meta.json": {
+          "file": "relics/meta.json",
+          "bytes": 1902,
+          "sha256": "d334742fae2c43750ed3861e24c989f165bec97a4c15fabcf897ee5bdd7e20c4"
+        },
+        "relics/items.json": {
+          "file": "relics/items.json",
+          "bytes": 117101,
+          "sha256": "5f56ad8d99a2583111f23f0556ded30cf914280262fd7a2ec9e19eac9567a2a2"
+        },
+        "relics/relics.json": {
+          "file": "relics/relics.json",
+          "bytes": 1552845,
+          "sha256": "2867c603b111e83863fc3183c8343475957479268c9f2c71daaa00de81088390"
+        }
+      },
+      "counts": {
+        "relics": 839,
+        "rewardItems": 618
+      }
+    },
+    "library": {
+      "files": {
+        "library/glyphs.json": {
+          "file": "library/glyphs.json",
+          "bytes": 1030302,
+          "sha256": "4c2bb2b4c39562300896293f5416335b2e5e309a93ecb79bf723e1bcd9914b53"
+        },
+        "library/palettes.json": {
+          "file": "library/palettes.json",
+          "bytes": 226498,
+          "sha256": "7268337b58afbde7dd9e4d5dcb06dd1b8a0acfe8237b55d0e97b165f894cec0b"
+        },
+        "library/titles.json": {
+          "file": "library/titles.json",
+          "bytes": 170390,
+          "sha256": "955f56a9a5a09c8daaf5bc121331db0d3edb3f55f05715a8ef5365379f674661"
+        }
+      },
+      "counts": {
+        "glyphs": 1741,
+        "palettes": 67,
+        "titles": 236,
+        "paletteColors": 6030
+      }
+    },
+    "droptables": {
+      "files": {
+        "droptables/meta.json": {
+          "file": "droptables/meta.json",
+          "bytes": 1772,
+          "sha256": "f7e513c407c24481ffcedf0734d72d57681c9372ec4e48cba900d709b18dd92a"
+        },
+        "droptables/sections/missionRewards.json": {
+          "file": "droptables/sections/missionRewards.json",
+          "bytes": 2091055,
+          "sha256": "975726d2fe1b1d42507cc410af92d19348f5c1fc8fb64e9638c0713904a7e090"
+        },
+        "droptables/sections/relicRewards.json": {
+          "file": "droptables/sections/relicRewards.json",
+          "bytes": 3264039,
+          "sha256": "952a32d1888b950bd7643f3fbc55501083cde857cc0dd6625ef717e1643d9022"
+        },
+        "droptables/sections/keyRewards.json": {
+          "file": "droptables/sections/keyRewards.json",
+          "bytes": 105132,
+          "sha256": "97cf2aab4dd9a104edc5bc3d8c64d3448eb0533123303a6feb124648de56872f"
+        },
+        "droptables/sections/transientRewards.json": {
+          "file": "droptables/sections/transientRewards.json",
+          "bytes": 134798,
+          "sha256": "dfd284861b0343288bd474c6785ce15379cd3ea561e4ff8b5c1833d352dd301e"
+        },
+        "droptables/sections/sortieRewards.json": {
+          "file": "droptables/sections/sortieRewards.json",
+          "bytes": 2048,
+          "sha256": "6399bc5c8d12810c0198d3378a2c3124c1f0e98f700c11137b9b280f6b619405"
+        },
+        "droptables/sections/cetusRewards.json": {
+          "file": "droptables/sections/cetusRewards.json",
+          "bytes": 103658,
+          "sha256": "23f7e0c91b6bbb71fcb754248f1a204fc330fc2c4666d689efe7fbdaabefef99"
+        },
+        "droptables/sections/solarisRewards.json": {
+          "file": "droptables/sections/solarisRewards.json",
+          "bytes": 71459,
+          "sha256": "e197ee47578a6b7d10a579701dba067d5bf2d847a084893c6363010184d63c97"
+        },
+        "droptables/sections/deimosRewards.json": {
+          "file": "droptables/sections/deimosRewards.json",
+          "bytes": 139275,
+          "sha256": "3e72c6db864a23a987f0f901f7135567b233611add1909f2ebbb241fafe2a140"
+        },
+        "droptables/sections/zarimanRewards.json": {
+          "file": "droptables/sections/zarimanRewards.json",
+          "bytes": 5450,
+          "sha256": "c4df376f62309792171e8658e368bc149b67d8132d2daa0d8a8dd82df3e92f9f"
+        },
+        "droptables/sections/entratiLabRewards.json": {
+          "file": "droptables/sections/entratiLabRewards.json",
+          "bytes": 5452,
+          "sha256": "4477eec0786f65dfdaa887d462512dd2054cc868db2e6ad0211e497d9dbd98dd"
+        },
+        "droptables/sections/hexRewards.json": {
+          "file": "droptables/sections/hexRewards.json",
+          "bytes": 7284,
+          "sha256": "02d262f6992ebe91e3d9ab52ba0a06219f29ec7c45e00132a1f370e3c1373e26"
+        },
+        "droptables/sections/tauRewards.json": {
+          "file": "droptables/sections/tauRewards.json",
+          "bytes": 13109,
+          "sha256": "1f24d33fe66d279c351e9c815d1cad213010df42b9ce60d81b8b591120aa93f8"
+        },
+        "droptables/sections/modByAvatar.json": {
+          "file": "droptables/sections/modByAvatar.json",
+          "bytes": 931396,
+          "sha256": "544ee2e87f1f3e2101365965f5c5d621bf705cfb196d0edf2479a6f4242fd852"
+        },
+        "droptables/sections/modByDrop.json": {
+          "file": "droptables/sections/modByDrop.json",
+          "bytes": 1087633,
+          "sha256": "3761085d93bd2327966e14d78bc09bf47eb74ca99301224f37f9caccbeb0c41d"
+        },
+        "droptables/sections/blueprintByAvatar.json": {
+          "file": "droptables/sections/blueprintByAvatar.json",
+          "bytes": 85272,
+          "sha256": "0a50341179db7927f2d2f80390611b50a487972c0840e9a13b5ef7cc5533e065"
+        },
+        "droptables/sections/blueprintByDrop.json": {
+          "file": "droptables/sections/blueprintByDrop.json",
+          "bytes": 101163,
+          "sha256": "d13827f09391842fc009039f13f269d3923b7afa7a7e5a92f4fb23ee9f44e738"
+        },
+        "droptables/sections/resourceByAvatar.json": {
+          "file": "droptables/sections/resourceByAvatar.json",
+          "bytes": 248564,
+          "sha256": "3c313f16fe79cf3f217a5251a950f741bbc6b6f22456e8458af1c6e61b83d490"
+        },
+        "droptables/sections/resourceByDrop.json": {
+          "file": "droptables/sections/resourceByDrop.json",
+          "bytes": 288716,
+          "sha256": "9952ceb46d819fb96c2135cea79a3cde40d976f5980722aafa95ad9addb625a7"
+        },
+        "droptables/sections/sigilByAvatar.json": {
+          "file": "droptables/sections/sigilByAvatar.json",
+          "bytes": 10413,
+          "sha256": "ec7cc3f2ae961700981256fd82aa912411cc0d067c30de878cede4342de26056"
+        },
+        "droptables/sections/additionalItemByAvatar.json": {
+          "file": "droptables/sections/additionalItemByAvatar.json",
+          "bytes": 10666,
+          "sha256": "fd0a37152d9f66611752806d4d21f9a4047977d7bcb1f1f992243f9da3c592da"
+        },
+        "droptables/sections/relicByAvatar.json": {
+          "file": "droptables/sections/relicByAvatar.json",
+          "bytes": 1323,
+          "sha256": "82db9f37d6c7fe16da7d42090bf42a411272cc35642cf3e8ecfb2c087597a5c0"
+        }
+      },
+      "counts": {
+        "sections": 21,
+        "totalEntries": 55282,
+        "missionRewards": 11263,
+        "relicRewards": 20150,
+        "keyRewards": 668,
+        "transientRewards": 781,
+        "sortieRewards": 17,
+        "cetusRewards": 711,
+        "solarisRewards": 474,
+        "deimosRewards": 893,
+        "zarimanRewards": 43,
+        "entratiLabRewards": 41,
+        "hexRewards": 59,
+        "tauRewards": 96,
+        "modByAvatar": 7512,
+        "modByDrop": 7512,
+        "blueprintByAvatar": 575,
+        "blueprintByDrop": 575,
+        "resourceByAvatar": 1872,
+        "resourceByDrop": 1872,
+        "sigilByAvatar": 81,
+        "additionalItemByAvatar": 76,
+        "relicByAvatar": 11
+      }
+    }
+  },
+  "shared": {
+    "ids.json": {
+      "file": "ids.json",
+      "bytes": 904964,
+      "sha256": "7a39e1f1e56ec8e97541baf49a0672be8585d2b16c9a1a9fdde912b270a60521"
+    },
+    "images.json": {
+      "file": "images.json",
+      "bytes": 833575,
+      "sha256": "7098e57eb9ccd02dab4f302c380bab91d2394b252ec834cfd246ac0c68f15e62"
+    },
+    "report.json": {
+      "file": "report.json",
+      "bytes": 1965,
+      "sha256": "8bc768799f3efe1d15b41046b18783c824c8255701ba7ab3cdffcfea470a3e3c"
+    }
+  }
+}

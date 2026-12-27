@@ -532,7 +532,7 @@ function describeSubscription(subscription: SubscriptionDto): string {
 }
 
 function deviceTitle(device: NotificationDeviceDto): string {
-  return conciseDeviceName(device)
+  return conciseDeviceName(device, locale.value === 'en-US' ? 'en' : 'zh')
 }
 
 function deviceLabelById(deviceId: string): string {

@@ -462,7 +462,7 @@ function toggleDevice(deviceId: string) {
 }
 
 function deviceTitle(device: NotificationDeviceDto): string {
-  return conciseDeviceName(device)
+  return conciseDeviceName(device, preferences.locale === 'en-US' ? 'en' : 'zh')
 }
 
 async function handleEnableCurrentDevice() {

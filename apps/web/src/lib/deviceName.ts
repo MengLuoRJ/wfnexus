@@ -1,18 +1,34 @@
 import type { NotificationDeviceDto } from '@/api/notifications'
-
-export function conciseDeviceName(device: NotificationDeviceDto): string {
+export function conciseDeviceName(device: NotificationDeviceDto, lang: 'zh' | 'en' = 'zh'): string {
+  let base = device.name?.trim() ?? ''
   if (device.browserName) {
     const majorVersion = (device.browserVersion ?? '').split('.')[0] ?? ''
     const os = device.osName && device.osName !== 'Unknown OS' ? device.osName : ''
-    return [os, device.browserName, majorVersion].filter(Boolean).join(' ')
+    base = [os, device.browserName, majorVersion].filter(Boolean).join(' ') || base
+  } else if (base.includes('·')) {
+    base = base.split('·')[0]!.trim()
   }
-  if (device.name && !device.name.includes('·')) return device.name
-  const brand = device.manufacturer?.trim() ?? ''
-  const model = device.model?.trim() ?? ''
-  if (brand || model) {
-    if (brand && model.toLowerCase().startsWith(brand.toLowerCase())) return model
-    return [brand, model].filter(Boolean).join(' ')
+  if (!base) {
+    const brand = device.manufacturer?.trim() ?? ''
+    const model = device.model?.trim() ?? ''
+    if (brand && model.toLowerCase().startsWith(brand.toLowerCase())) base = model
+    else base = [brand, model].filter(Boolean).join(' ')
   }
-  if (device.name) return device.name.split('·')[0]!.trim()
-  return device.platform === 'ios' ? 'Apple' : device.platform === 'web' ? '浏览器' : '设备'
+  if (!base) {
+    base = device.platform === 'ios' ? 'Apple' : device.platform === 'web' ? (lang === 'en' ? 'Browser' : '浏览器') : (lang === 'en' ? 'Device' : '设备')
+  }
+  let suffix = ''
+  if (device.platform === 'harmony' || device.channel === 'huawei-harmony') {
+    suffix = ''
+  } else if (device.platform === 'ios' || device.channel === 'apns') {
+    suffix = 'APN'
+  } else if (device.platform === 'android') {
+    if (device.channel === 'huawei') suffix = lang === 'en' ? 'Huawei' : '华为'
+    else if (device.channel === 'fcm') suffix = 'FCM'
+    else if (device.channel === 'local') suffix = lang === 'en' ? 'Local' : '本地'
+  } else if (device.platform === 'web') {
+    if (device.channel === 'webpush') suffix = 'Web Push'
+    else if (device.channel === 'web') suffix = lang === 'en' ? 'Page' : '页面'
+  }
+  return suffix ? `${base} (${suffix})` : base
 }

@@ -3287,6 +3287,14 @@ export default {
           community_action: 'Moderated community content',
           wiki_action: 'Moderated wiki',
         },
+        content: {
+          build: { created: 'Submitted build', updated: 'Edited build' },
+          guide: { created: 'Submitted guide', updated: 'Edited guide' },
+          review: { created: 'Submitted review', updated: 'Edited review' },
+          comment: { created: 'Posted comment', updated: 'Edited comment' },
+          report: { created: 'Submitted report' },
+          wiki_revision: { created: 'Submitted wiki revision' },
+        },
       },
       loginTitle: 'Recent Sign-in Audit',
       empty: 'No sign-in audit records yet',
@@ -3299,6 +3307,10 @@ export default {
       unknownDevice: 'Unknown device',
     },
     reviewCenter: {
+      submission: {
+        ip: 'Submission IP',
+        ua: 'User Agent',
+      },
       title: 'Moderation Center',
       subtitle: 'Review reports, short reviews, guides, builds and wiki revisions in one place.',
       statsFailed: 'Failed to load moderation totals. Retrying shortly.',

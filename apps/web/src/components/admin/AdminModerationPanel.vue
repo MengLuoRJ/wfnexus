@@ -7,9 +7,10 @@ import {
   adminReportAction,
   communityKeys,
   fetchAdminReports,
-  type CommunityReportDto,
+  type AdminCommunityReportDto,
   type CommunityReportStats,
 } from '@/api/community'
+import AdminSubmissionMeta from '@/components/admin/AdminSubmissionMeta.vue'
 import { toWorldStateLang } from '@/api/worldstate'
 import AdminStatCard from '@/components/admin/AdminStatCard.vue'
 import DatabasePagination from '@/components/DatabasePagination.vue'
@@ -90,13 +91,13 @@ function formatDate(value: string) {
   )
 }
 
-function statusColor(value: CommunityReportDto['status']): 'warning' | 'success' | 'neutral' {
+function statusColor(value: AdminCommunityReportDto['status']): 'warning' | 'success' | 'neutral' {
   if (value === 'open') return 'warning'
   if (value === 'resolved') return 'success'
   return 'neutral'
 }
 
-async function act(report: CommunityReportDto, action: 'dismiss' | 'hide' | 'delete') {
+async function act(report: AdminCommunityReportDto, action: 'dismiss' | 'hide' | 'delete') {
   if (actingId.value) return
   actingId.value = report.id
   try {
@@ -214,11 +215,13 @@ function goPage(next: number) {
                     {{ t('community.admin.targetLabel', { name: report.target.targetLabel }) }}
                   </span>
                 </div>
+                <AdminSubmissionMeta :audit="report.target.submissionAudit" />
               </template>
               <span v-else class="text-xs text-muted">{{ t('community.admin.targetDeleted') }}</span>
             </td>
             <td class="px-3 py-3 text-xs whitespace-nowrap text-toned">
-              {{ report.reporter.name }}
+              <div>{{ report.reporter.name }}</div>
+              <AdminSubmissionMeta :audit="report.submissionAudit" />
             </td>
             <td class="max-w-[260px] px-3 py-3 text-xs break-words text-toned">
               <template v-if="report.details">{{ report.details }}</template>

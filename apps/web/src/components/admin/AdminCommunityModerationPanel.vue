@@ -11,14 +11,17 @@ import {
   fetchAdminBuilds,
   fetchAdminGuides,
   fetchAdminReviews,
+  type AdminCommunityBuildDto,
+  type AdminCommunityGuideDto,
+  type AdminCommunityReviewDto,
   type CommunityBuildDto,
   type CommunityBuildStats,
   type CommunityBuildStatus,
-  type CommunityGuideDto,
-  type CommunityReviewDto,
   type CommunityReviewStats,
   type CommunityReviewStatus,
 } from '@/api/community'
+import type { SubmissionAuditDto } from '@/api/audit'
+import AdminSubmissionMeta from '@/components/admin/AdminSubmissionMeta.vue'
 import { toWorldStateLang } from '@/api/worldstate'
 import AdminStatCard from '@/components/admin/AdminStatCard.vue'
 import CatalogImage from '@/components/CatalogImage.vue'
@@ -32,7 +35,7 @@ import {
 import { usePreferencesStore } from '@/stores/preferences'
 
 type Mode = 'reviews' | 'guides' | 'builds'
-type AdminItem = CommunityReviewDto | CommunityGuideDto | CommunityBuildDto
+type AdminItem = AdminCommunityReviewDto | AdminCommunityGuideDto | AdminCommunityBuildDto
 type ModerationStatus = CommunityReviewStatus | CommunityBuildStatus | 'all'
 
 interface AdminListData {
@@ -49,6 +52,7 @@ interface AdminCard {
   createdAt: string
   updatedAt: string
   submittedBy: string
+  submissionAudit: SubmissionAuditDto | null
   targetKind: string
   targetLabel: string
   targetRoute: ReturnType<typeof entityRouteForTarget> | null
@@ -228,7 +232,7 @@ const data = computed(() => listQuery.data.value ?? null)
 const cards = computed<AdminCard[]>(() =>
   (data.value?.items ?? []).map((item) => {
     if (props.mode === 'reviews') {
-      const review = item as CommunityReviewDto
+      const review = item as AdminCommunityReviewDto
       return {
         id: review.id,
         status: review.status,
@@ -236,6 +240,7 @@ const cards = computed<AdminCard[]>(() =>
         createdAt: review.createdAt,
         updatedAt: review.updatedAt,
         submittedBy: review.author.name,
+        submissionAudit: review.submissionAudit ?? null,
         targetKind: review.target.kind,
         targetLabel: review.target.name,
         targetRoute: entityRouteForTarget({ kind: review.target.kind, id: review.target.id }),
@@ -250,7 +255,7 @@ const cards = computed<AdminCard[]>(() =>
       }
     }
     if (props.mode === 'guides') {
-      const guide = item as CommunityGuideDto
+      const guide = item as AdminCommunityGuideDto
       return {
         id: guide.id,
         status: guide.status,
@@ -258,6 +263,7 @@ const cards = computed<AdminCard[]>(() =>
         createdAt: guide.createdAt,
         updatedAt: guide.updatedAt,
         submittedBy: guide.author.name,
+        submissionAudit: guide.submissionAudit ?? null,
         targetKind: guide.target.kind,
         targetLabel: guide.target.name,
         targetRoute: entityRouteForTarget({ kind: guide.target.kind, id: guide.target.id }),
@@ -271,7 +277,7 @@ const cards = computed<AdminCard[]>(() =>
         loadoutText: '',
       }
     }
-    const build = item as CommunityBuildDto
+    const build = item as AdminCommunityBuildDto
     return {
       id: build.id,
       status: build.status,
@@ -279,6 +285,7 @@ const cards = computed<AdminCard[]>(() =>
       createdAt: build.createdAt,
       updatedAt: build.updatedAt,
       submittedBy: build.author.name,
+      submissionAudit: build.submissionAudit ?? null,
       targetKind: 'item',
       targetLabel: build.targetName,
       targetRoute: entityRouteForTarget({ kind: 'item', id: build.targetId }),
@@ -460,7 +467,10 @@ function onPage(next: number) {
                   </UBadge>
                 </div>
               </td>
-              <td class="px-3 py-3 text-xs whitespace-nowrap text-toned">{{ card.submittedBy }}</td>
+              <td class="px-3 py-3 text-xs whitespace-nowrap text-toned">
+                <div>{{ card.submittedBy }}</div>
+                <AdminSubmissionMeta :audit="card.submissionAudit" />
+              </td>
               <td class="px-3 py-3 text-xs whitespace-nowrap text-muted">
                 {{ formatCommunityDate(card.updatedAt, locale) }}
               </td>
@@ -589,7 +599,10 @@ function onPage(next: number) {
                   {{ card.contentUrl }}
                 </a>
               </td>
-              <td class="px-3 py-3 text-xs whitespace-nowrap text-toned">{{ card.submittedBy }}</td>
+              <td class="px-3 py-3 text-xs whitespace-nowrap text-toned">
+                <div>{{ card.submittedBy }}</div>
+                <AdminSubmissionMeta :audit="card.submissionAudit" />
+              </td>
               <td class="px-3 py-3 text-xs whitespace-nowrap text-muted">
                 {{ formatCommunityDate(card.updatedAt, locale) }}
               </td>
@@ -710,7 +723,10 @@ function onPage(next: number) {
                     {{ t('community.builds.previewTitle') }}
                   </UButton>
                 </td>
-                <td class="px-3 py-3 text-xs whitespace-nowrap text-toned">{{ card.submittedBy }}</td>
+                <td class="px-3 py-3 text-xs whitespace-nowrap text-toned">
+                <div>{{ card.submittedBy }}</div>
+                <AdminSubmissionMeta :audit="card.submissionAudit" />
+              </td>
                 <td class="px-3 py-3 text-xs whitespace-nowrap text-muted">
                   {{ formatCommunityDate(card.updatedAt, locale) }}
                 </td>

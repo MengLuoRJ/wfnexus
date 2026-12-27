@@ -1,7 +1,15 @@
 import axios from 'axios'
 import { http } from '@/api/http'
-import type { WikiAdminLlmReviewDto, WikiAdminPageListDto, WikiAdminRevisionListDto, WikiEntityKind, WikiErrorInfo, WikiLocale, WikiPageDto, WikiPageResponseDto, WikiPreviewResultDto, WikiRevisionDetailDto, WikiRevisionStatus, WikiRevisionSummaryDto, WikiSubmitResultDto } from '@wfnexus/api-schema/wiki'
+import type { SubmissionAuditDto } from '@/api/audit'
+import type { WikiAdminLlmReviewDto, WikiAdminPageListDto, WikiAdminRevisionListDto, WikiAdminRevisionListItemDto, WikiEntityKind, WikiErrorInfo, WikiLocale, WikiPageDto, WikiPageResponseDto, WikiPreviewResultDto, WikiRevisionDetailDto, WikiRevisionStatus, WikiRevisionSummaryDto, WikiSubmitResultDto } from '@wfnexus/api-schema/wiki'
 export type * from '@wfnexus/api-schema/wiki'
+
+export interface AdminWikiRevisionListItemDto extends WikiAdminRevisionListItemDto {
+  submissionAudit?: SubmissionAuditDto | null
+}
+export interface AdminWikiRevisionListDto extends Omit<WikiAdminRevisionListDto, 'items'> {
+  items: AdminWikiRevisionListItemDto[]
+}
 
 export interface WikiAdminRevisionStatsDto {
   total: number
@@ -79,8 +87,8 @@ export async function fetchAdminWikiRevisionStats(): Promise<WikiAdminRevisionSt
 export async function fetchAdminWikiRevisions(params: {
   status?: WikiRevisionStatus | 'all'
   page?: number
-}): Promise<WikiAdminRevisionListDto> {
-  const { data } = await http.get<WikiAdminRevisionListDto>('/api/v1/admin/wiki/revisions', {
+}): Promise<AdminWikiRevisionListDto> {
+  const { data } = await http.get<AdminWikiRevisionListDto>('/api/v1/admin/wiki/revisions', {
     params,
   })
   return data

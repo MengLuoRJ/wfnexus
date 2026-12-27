@@ -14,7 +14,7 @@ import {
   updateAdminWikiPage,
   wikiKeys,
   type WikiAdminPageListItemDto,
-  type WikiAdminRevisionListItemDto,
+  type AdminWikiRevisionListItemDto,
   type WikiAdminRevisionStatsDto,
   type WikiLlmVerdict,
   type WikiRevisionDetailDto,
@@ -23,6 +23,7 @@ import {
 import AdminStatCard from '@/components/admin/AdminStatCard.vue'
 import DatabasePagination from '@/components/DatabasePagination.vue'
 import WikiHistoryDialog from '@/components/WikiHistoryDialog.vue'
+import AdminSubmissionMeta from '@/components/admin/AdminSubmissionMeta.vue'
 
 type WikiTab = 'pending' | 'pages'
 type WikiStatusFilter = WikiRevisionStatus | 'all'
@@ -133,7 +134,7 @@ function localeLabel(value: string) {
   return value
 }
 
-function entityLabel(item: WikiAdminRevisionListItemDto) {
+function entityLabel(item: AdminWikiRevisionListItemDto) {
   if (item.entity) {
     return `${item.entity.title}（${item.page.entityKind} · ${item.page.entityId}）`
   }
@@ -181,7 +182,7 @@ async function openPreview(revisionId: string, title: string) {
   }
 }
 
-async function runAiReview(item: WikiAdminRevisionListItemDto) {
+async function runAiReview(item: AdminWikiRevisionListItemDto) {
   if (aiReviewingId.value) return
   aiReviewingId.value = item.revision.id
   try {
@@ -207,7 +208,7 @@ async function runAiReview(item: WikiAdminRevisionListItemDto) {
   }
 }
 
-async function approve(item: WikiAdminRevisionListItemDto) {
+async function approve(item: AdminWikiRevisionListItemDto) {
   if (actingId.value) return
   actingId.value = item.revision.id
   try {
@@ -234,7 +235,7 @@ function beginReject(revisionId: string) {
   rejectNote.value = ''
 }
 
-async function confirmReject(item: WikiAdminRevisionListItemDto) {
+async function confirmReject(item: AdminWikiRevisionListItemDto) {
   if (actingId.value) return
   actingId.value = item.revision.id
   try {
@@ -451,6 +452,7 @@ function goPagesPage(next: number) {
                     <p class="mt-0.5 text-[11px] text-muted">
                       {{ formatDate(item.revision.createdAt) }}
                     </p>
+                    <AdminSubmissionMeta :audit="item.submissionAudit" />
                   </td>
                   <td class="max-w-[240px] min-w-[180px] px-3 py-3">
                     <div v-if="item.revision.llmReview" data-testid="admin-wiki-llm-review">

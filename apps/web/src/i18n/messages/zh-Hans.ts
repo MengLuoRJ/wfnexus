@@ -3217,6 +3217,14 @@ export default {
           community_action: '社区内容审核',
           wiki_action: '共建资料审核',
         },
+        content: {
+          build: { created: '提交配装', updated: '编辑配装' },
+          guide: { created: '提交攻略', updated: '编辑攻略' },
+          review: { created: '提交短评', updated: '编辑短评' },
+          comment: { created: '发表评论', updated: '编辑评论' },
+          report: { created: '提交举报' },
+          wiki_revision: { created: '提交共建资料修订' },
+        },
       },
       loginTitle: '最近登录审计',
       empty: '暂无登录审计记录',
@@ -3229,6 +3237,10 @@ export default {
       unknownDevice: '未知设备',
     },
     reviewCenter: {
+      submission: {
+        ip: '提交 IP',
+        ua: 'User Agent',
+      },
       title: '审核中心',
       subtitle: '统一处理举报、短评、攻略、配装与资料共建审核。',
       statsFailed: '审核数量统计加载失败，稍后将自动重试。',

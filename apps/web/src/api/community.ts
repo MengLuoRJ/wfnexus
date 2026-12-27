@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { http } from '@/api/http'
+import type { SubmissionAuditDto } from '@/api/audit'
 import type {
   CommunityBuildCreateInput,
   CommunityBuildDto,
@@ -35,6 +36,35 @@ import type {
   SimulatorTargetsListDto,
 } from '@wfnexus/api-schema/community'
 export type * from '@wfnexus/api-schema/community'
+
+export type AdminCommunityBuildDto = CommunityBuildDto & {
+  submissionAudit?: SubmissionAuditDto | null
+}
+export type AdminCommunityGuideDto = CommunityGuideDto & {
+  submissionAudit?: SubmissionAuditDto | null
+}
+export type AdminCommunityReviewDto = CommunityReviewDto & {
+  submissionAudit?: SubmissionAuditDto | null
+}
+export type AdminCommunityReportTargetDto = NonNullable<CommunityReportDto['target']> & {
+  submissionAudit?: SubmissionAuditDto | null
+}
+export type AdminCommunityReportDto = Omit<CommunityReportDto, 'target'> & {
+  submissionAudit?: SubmissionAuditDto | null
+  target: AdminCommunityReportTargetDto | null
+}
+export interface AdminCommunityBuildsListDto extends Omit<CommunityBuildsListDto, 'items'> {
+  items: AdminCommunityBuildDto[]
+}
+export interface AdminCommunityGuidesListDto extends Omit<CommunityGuidesListDto, 'items'> {
+  items: AdminCommunityGuideDto[]
+}
+export interface AdminCommunityReviewsListDto extends Omit<CommunityReviewsListDto, 'items'> {
+  items: AdminCommunityReviewDto[]
+}
+export interface AdminCommunityReportsListDto extends Omit<CommunityReportsListDto, 'items'> {
+  items: AdminCommunityReportDto[]
+}
 
 export function getCommunityErrorInfo(error: unknown): CommunityErrorInfo {
   if (axios.isAxiosError(error)) {
@@ -472,8 +502,8 @@ export async function fetchAdminReports(params: {
   lang: CommunityLang
   status: string
   page: number
-}): Promise<CommunityReportsListDto> {
-  const { data } = await http.get<CommunityReportsListDto>('/api/v1/community/admin/reports', {
+}): Promise<AdminCommunityReportsListDto> {
+  const { data } = await http.get<AdminCommunityReportsListDto>('/api/v1/community/admin/reports', {
     params,
   })
   return data
@@ -498,8 +528,8 @@ export async function fetchAdminReviews(params: {
   status: CommunityReviewStatus | 'all'
   q?: string
   page: number
-}): Promise<CommunityReviewsListDto> {
-  const { data } = await http.get<CommunityReviewsListDto>('/api/v1/community/admin/reviews', {
+}): Promise<AdminCommunityReviewsListDto> {
+  const { data } = await http.get<AdminCommunityReviewsListDto>('/api/v1/community/admin/reviews', {
     params,
   })
   return data
@@ -524,8 +554,8 @@ export async function fetchAdminGuides(params: {
   status: CommunityReviewStatus | 'all'
   q?: string
   page: number
-}): Promise<CommunityGuidesListDto> {
-  const { data } = await http.get<CommunityGuidesListDto>('/api/v1/community/admin/guides', {
+}): Promise<AdminCommunityGuidesListDto> {
+  const { data } = await http.get<AdminCommunityGuidesListDto>('/api/v1/community/admin/guides', {
     params,
   })
   return data
@@ -550,8 +580,8 @@ export async function fetchAdminBuilds(params: {
   status: CommunityBuildStatus | 'all'
   q?: string
   page: number
-}): Promise<CommunityBuildsListDto> {
-  const { data } = await http.get<CommunityBuildsListDto>('/api/v1/community/admin/builds', {
+}): Promise<AdminCommunityBuildsListDto> {
+  const { data } = await http.get<AdminCommunityBuildsListDto>('/api/v1/community/admin/builds', {
     params,
   })
   return data

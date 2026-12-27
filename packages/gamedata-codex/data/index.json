@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "dataVersion": "public-export@10a7f363/bec153cb+raw-export@8ca032d0+wfcd-items@a4ee6215+wfcd-drops@6e95fef8+droptables@2573a069+library@7543d899.eed7e4ae",
-  "generatedAt": "2026-12-26T05:26:01.076Z",
+  "generatedAt": "2026-12-27T12:16:25.404Z",
   "sources": [
     {
       "id": "public-export",
@@ -49,7 +49,7 @@
         "catalog/meta.json": {
           "file": "catalog/meta.json",
           "bytes": 170175,
-          "sha256": "6afbd5c0cbfa04741c148b1879d85d1af2bce8f1ff9d7bee342edba0b71a9bed"
+          "sha256": "796ff1c3207416469d313743c707427801deef6dcc74f2181467970df32fd7e0"
         },
         "catalog/items.json": {
           "file": "catalog/items.json",
@@ -91,7 +91,7 @@
         "codex/meta.json": {
           "file": "codex/meta.json",
           "bytes": 3094,
-          "sha256": "db389c3e08826a37040beb65c6676b5efb0269efbd0f43d485908af0f469c7a6"
+          "sha256": "14dc6c2e33cc353cf8b583effba7c9f24e7bfd6250ad67ea0461797cddd007d0"
         },
         "codex/entries.json": {
           "file": "codex/entries.json",
@@ -108,7 +108,7 @@
         "relics/meta.json": {
           "file": "relics/meta.json",
           "bytes": 1902,
-          "sha256": "d334742fae2c43750ed3861e24c989f165bec97a4c15fabcf897ee5bdd7e20c4"
+          "sha256": "f00d143097062a2ea9a86f8f2a67606f101e4f34a82b32dc4cf96d7a539f67d5"
         },
         "relics/items.json": {
           "file": "relics/items.json",
@@ -131,17 +131,17 @@
         "library/glyphs.json": {
           "file": "library/glyphs.json",
           "bytes": 1030302,
-          "sha256": "4c2bb2b4c39562300896293f5416335b2e5e309a93ecb79bf723e1bcd9914b53"
+          "sha256": "1623913a727dc3721488dce6ef0d91dbb5af03a5c2125daa834a94f4c3d323c2"
         },
         "library/palettes.json": {
           "file": "library/palettes.json",
           "bytes": 226498,
-          "sha256": "7268337b58afbde7dd9e4d5dcb06dd1b8a0acfe8237b55d0e97b165f894cec0b"
+          "sha256": "b837b5660d5955a429a06191128825ee371813fb0d80903561aad4e60420ca1e"
         },
         "library/titles.json": {
           "file": "library/titles.json",
           "bytes": 170390,
-          "sha256": "955f56a9a5a09c8daaf5bc121331db0d3edb3f55f05715a8ef5365379f674661"
+          "sha256": "5857e1860b474fad39d573260e5020a59ab20302833208b5433c46987953d07d"
         }
       },
       "counts": {
@@ -151,12 +151,35 @@
         "paletteColors": 6030
       }
     },
+    "invigoration": {
+      "files": {
+        "invigoration/meta.json": {
+          "file": "invigoration/meta.json",
+          "bytes": 687,
+          "sha256": "416d769a3c9fae76f5e95374b778e2ddc6ae391875d73f7723baba268fe1742e"
+        },
+        "invigoration/pool.json": {
+          "file": "invigoration/pool.json",
+          "bytes": 18224,
+          "sha256": "1d63fc5d2cd090dffb59142808c32db7019ec40ff124b8be892021da8d25d799"
+        },
+        "invigoration/buffs.json": {
+          "file": "invigoration/buffs.json",
+          "bytes": 3502,
+          "sha256": "f16e6ddabf4681a013b038b8d5ffe507e408666bca41936716f4caa3ac6c2862"
+        }
+      },
+      "counts": {
+        "pool": 66,
+        "buffs": 20
+      }
+    },
     "droptables": {
       "files": {
         "droptables/meta.json": {
           "file": "droptables/meta.json",
           "bytes": 1772,
-          "sha256": "f7e513c407c24481ffcedf0734d72d57681c9372ec4e48cba900d709b18dd92a"
+          "sha256": "76cc5492cab8c10ab159b11d45a3858108157959678e296d0ad03203ffd08b86"
         },
         "droptables/sections/missionRewards.json": {
           "file": "droptables/sections/missionRewards.json",
@@ -295,17 +318,17 @@
     "ids.json": {
       "file": "ids.json",
       "bytes": 904964,
-      "sha256": "7a39e1f1e56ec8e97541baf49a0672be8585d2b16c9a1a9fdde912b270a60521"
+      "sha256": "90d0db2bc01aa298f5c6b128d8078d4f244cac443ce9b7c71e11ba0bbc23743a"
     },
     "images.json": {
       "file": "images.json",
       "bytes": 833575,
-      "sha256": "7098e57eb9ccd02dab4f302c380bab91d2394b252ec834cfd246ac0c68f15e62"
+      "sha256": "7e4f3b80df6c424f8ee2adc86d67d00248fa59fa5620134ddfcc4e951c402eff"
     },
     "report.json": {
       "file": "report.json",
       "bytes": 1965,
-      "sha256": "8bc768799f3efe1d15b41046b18783c824c8255701ba7ab3cdffcfea470a3e3c"
+      "sha256": "708b3c56e5621fdb6c37d0c1b9a4ab5c3762ee5a0bacd45deeb9a9a014fc0cfe"
     }
   }
 }

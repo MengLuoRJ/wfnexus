@@ -8,6 +8,7 @@ import {
   loadCodexSnapshot,
   loadDatasetManifest,
   loadLibrarySnapshots,
+  loadInvigorationSnapshot,
   loadRelicsSnapshot,
   verifyManifestFiles,
 } from './dataset.js'
@@ -16,6 +17,7 @@ import {
   validateCodexSnapshot,
   validateLibrarySnapshots,
   validateRelicsSnapshot,
+  validateInvigorationSnapshot,
 } from './validate.js'
 
 function usage(): void {
@@ -76,11 +78,12 @@ async function main(): Promise<void> {
   if (command === 'verify') {
     const manifestErrors = await verifyManifestFiles()
     const manifest = await loadDatasetManifest()
-    const [catalog, codex, relics, library] = await Promise.all([
+    const [catalog, codex, relics, library, invigoration] = await Promise.all([
       loadCatalogSnapshot(),
       loadCodexSnapshot(),
       loadRelicsSnapshot(),
       manifest.modules.library ? loadLibrarySnapshots() : Promise.resolve(null),
+      manifest.modules.invigoration ? loadInvigorationSnapshot() : Promise.resolve(null),
     ])
     const errors = [
       ...manifestErrors,
@@ -88,6 +91,7 @@ async function main(): Promise<void> {
       ...validateCodexSnapshot(codex),
       ...validateRelicsSnapshot(relics),
       ...(library ? validateLibrarySnapshots(library) : []),
+      ...(invigoration ? validateInvigorationSnapshot(invigoration) : []),
     ]
     if (errors.length > 0) {
       console.error(`Verification failed (${errors.length} errors):`)
@@ -96,7 +100,7 @@ async function main(): Promise<void> {
       return
     }
     console.log(
-      `Verified ${manifest.dataVersion}: items=${catalog.items.length} mods=${catalog.mods.length} resources=${catalog.resources.length} dropRows=${catalog.dropRows.length} codex=${codex.entries.length} relics=${relics.relics.length} glyphs=${library?.glyphs.entries.length ?? 0} palettes=${library?.palettes.palettes.length ?? 0} titles=${library?.titles.entries.length ?? 0}`,
+      `Verified ${manifest.dataVersion}: items=${catalog.items.length} mods=${catalog.mods.length} resources=${catalog.resources.length} dropRows=${catalog.dropRows.length} codex=${codex.entries.length} relics=${relics.relics.length} glyphs=${library?.glyphs.entries.length ?? 0} palettes=${library?.palettes.palettes.length ?? 0} titles=${library?.titles.entries.length ?? 0} invigorationPool=${invigoration?.pool.length ?? 0} invigorationBuffs=${invigoration?.buffs.length ?? 0}`,
     )
     return
   }

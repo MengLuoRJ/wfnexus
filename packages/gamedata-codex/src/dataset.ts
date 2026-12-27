@@ -11,6 +11,7 @@ import type {
   DatasetManifest,
   IdMap,
   ImageMap,
+  InvigorationSnapshot,
   LibraryGlyphsSnapshot,
   LibraryPalettesSnapshot,
   LibrarySnapshots,
@@ -50,6 +51,7 @@ export interface EmitInputs {
   codex: CodexSnapshot
   relics: RelicsSnapshot
   library?: LibrarySnapshots
+  invigoration?: InvigorationSnapshot
   droptables?: DroptablesEmitInput
   ids: IdMap
   images: ImageMap
@@ -65,6 +67,7 @@ export async function emitDataset(inputs: EmitInputs, dataDir = DATA_DIR): Promi
     codex,
     relics,
     library,
+    invigoration,
     droptables,
     ids,
     images,
@@ -108,6 +111,7 @@ export async function emitDataset(inputs: EmitInputs, dataDir = DATA_DIR): Promi
   const relicFiles: Record<string, ModuleFileEntry> = {}
   const droptableFiles: Record<string, ModuleFileEntry> = {}
   const libraryFiles: Record<string, ModuleFileEntry> = {}
+  const invigorationFiles: Record<string, ModuleFileEntry> = {}
 
   const entries: [Record<string, ModuleFileEntry>, string, unknown][] = [
     [catalogFiles, 'catalog/meta.json', catalogMeta],
@@ -132,6 +136,21 @@ export async function emitDataset(inputs: EmitInputs, dataDir = DATA_DIR): Promi
     libraryFiles['library/glyphs.json'] = await writeJsonArtifact(dataDir, 'library/glyphs.json', library.glyphs)
     libraryFiles['library/palettes.json'] = await writeJsonArtifact(dataDir, 'library/palettes.json', library.palettes)
     libraryFiles['library/titles.json'] = await writeJsonArtifact(dataDir, 'library/titles.json', library.titles)
+  }
+
+
+  if (invigoration) {
+    const meta = {
+      schemaVersion: invigoration.schemaVersion,
+      dataVersion,
+      dataGeneratedAt: generatedAt,
+      sources: invigoration.sources,
+      sourceVersion: invigoration.sourceVersion,
+      poolHash: invigoration.poolHash,
+    }
+    invigorationFiles['invigoration/meta.json'] = await writeJsonArtifact(dataDir, 'invigoration/meta.json', meta)
+    invigorationFiles['invigoration/pool.json'] = await writeJsonArtifact(dataDir, 'invigoration/pool.json', invigoration.pool)
+    invigorationFiles['invigoration/buffs.json'] = await writeJsonArtifact(dataDir, 'invigoration/buffs.json', invigoration.buffs)
   }
 
   let droptableCounts: Record<string, number> | undefined
@@ -207,6 +226,17 @@ export async function emitDataset(inputs: EmitInputs, dataDir = DATA_DIR): Promi
                   (sum, palette) => sum + palette.colors.length,
                   0,
                 ),
+              },
+            },
+          }
+        : {}),
+      ...(invigoration
+        ? {
+            invigoration: {
+              files: invigorationFiles,
+              counts: {
+                pool: invigoration.pool.length,
+                buffs: invigoration.buffs.length,
               },
             },
           }
@@ -287,6 +317,17 @@ export interface DroptablesMetaFile {
   sections: { id: string; title: string; count: number }[]
 }
 
+export async function loadInvigorationSnapshot(
+  dataDir = DATA_DIR,
+): Promise<InvigorationSnapshot> {
+  const [meta, pool, buffs] = await Promise.all([
+    readArtifact<Omit<InvigorationSnapshot, 'pool' | 'buffs'>>(dataDir, 'invigoration/meta.json'),
+    readArtifact<InvigorationSnapshot['pool']>(dataDir, 'invigoration/pool.json'),
+    readArtifact<InvigorationSnapshot['buffs']>(dataDir, 'invigoration/buffs.json'),
+  ])
+  return { ...meta, pool, buffs }
+}
+
 export async function loadDroptablesMeta(dataDir = DATA_DIR): Promise<DroptablesMetaFile> {
   return readArtifact<DroptablesMetaFile>(dataDir, 'droptables/meta.json')
 }
@@ -336,6 +377,7 @@ export async function verifyManifestFiles(dataDir = DATA_DIR): Promise<string[]>
     ...Object.values(manifest.modules.codex?.files ?? {}),
     ...Object.values(manifest.modules.relics?.files ?? {}),
     ...Object.values(manifest.modules.library?.files ?? {}),
+    ...Object.values(manifest.modules.invigoration?.files ?? {}),
     ...Object.values(manifest.modules.droptables?.files ?? {}),
     ...Object.values(manifest.shared ?? {}),
   ]

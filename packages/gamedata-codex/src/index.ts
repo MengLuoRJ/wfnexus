@@ -51,6 +51,7 @@ export { arcaneDisplayName, renderArcaneLevelStats, renderArcaneNode } from './s
 export { buildCodexSnapshot } from './build/codex.js'
 export { buildRelicsSnapshot } from './build/relics.js'
 export { buildLibrarySnapshots } from './build/library.js'
+export { buildInvigorationSnapshot, INVIGORATION_BUFFS } from './build/invigoration.js'
 export { runBuild, resolveDataVersion } from './build/run.js'
 export {
   emitDataset,
@@ -63,6 +64,7 @@ export {
   loadDroptablesSections,
   loadIdMap,
   loadImageMap,
+  loadInvigorationSnapshot,
   loadLibraryGlyphs,
   loadLibraryPalettes,
   loadLibrarySnapshots,
@@ -94,6 +96,7 @@ export {
   validateCodexSnapshot,
   validateLibrarySnapshots,
   validateRelicsSnapshot,
+  validateInvigorationSnapshot,
 } from './validate.js'
 
 export { hashId, sha1Hex, sha256Hex } from './util/hash.js'

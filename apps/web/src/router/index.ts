@@ -67,6 +67,11 @@ const router = createRouter({
       component: () => import('@/views/RivenView.vue'),
     },
     {
+      path: '/invigorations',
+      name: 'invigoration',
+      component: () => import('@/views/InvigorationView.vue'),
+    },
+    {
       path: '/resources',
       redirect: (to) => {
         const { resource, ...rest } = to.query

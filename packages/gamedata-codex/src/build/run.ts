@@ -14,6 +14,7 @@ import { buildCatalogSnapshot } from './catalog.js'
 import { buildCodexSnapshot } from './codex.js'
 import { buildRelicsSnapshot } from './relics.js'
 import { buildLibrarySnapshots } from './library.js'
+import { buildInvigorationSnapshot } from './invigoration.js'
 import { emitDataset, type EmitInputs } from '../dataset.js'
 import { fetchLockPath, missingCachedFiles } from '../fetch.js'
 import { buildIdMap, mergeIdMaps } from '../merge/ids.js'
@@ -30,6 +31,7 @@ import {
   validateCodexSnapshot,
   validateLibrarySnapshots,
   validateRelicsSnapshot,
+  validateInvigorationSnapshot,
 } from '../validate.js'
 
 export async function resolveDataVersion(): Promise<string> {
@@ -139,6 +141,12 @@ export async function runBuild(options: RunBuildOptions = {}): Promise<RunBuildR
   libraryResult.palettes.sources = sources
   libraryResult.titles.sources = sources
 
+  const invigorationResult = await buildInvigorationSnapshot({
+    catalog: catalogResult.snapshot,
+    dataVersion,
+    generatedAt,
+  })
+
   const catalogErrors = validateCatalogSnapshot(catalogResult.snapshot)
   const codexErrors = validateCodexSnapshot(codexResult.snapshot)
   const relicErrors = validateRelicsSnapshot(relicsResult.snapshot)
@@ -147,7 +155,14 @@ export async function runBuild(options: RunBuildOptions = {}): Promise<RunBuildR
     palettes: libraryResult.palettes,
     titles: libraryResult.titles,
   })
-  const validationErrors = [...catalogErrors, ...codexErrors, ...relicErrors, ...libraryErrors]
+  const invigorationErrors = validateInvigorationSnapshot(invigorationResult)
+  const validationErrors = [
+    ...catalogErrors,
+    ...codexErrors,
+    ...relicErrors,
+    ...libraryErrors,
+    ...invigorationErrors,
+  ]
   if (validationErrors.length > 0) {
     throw new Error(`Snapshot validation failed:\n  ${validationErrors.slice(0, 30).join('\n  ')}`)
   }
@@ -289,6 +304,7 @@ export async function runBuild(options: RunBuildOptions = {}): Promise<RunBuildR
       palettes: libraryResult.palettes,
       titles: libraryResult.titles,
     },
+    invigoration: invigorationResult,
     droptables: {
       sections: droptableSections,
       sourceUrl: 'https://www.warframe.com/droptables',

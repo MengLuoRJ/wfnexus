@@ -179,3 +179,56 @@ export function validateLibrarySnapshots(library: LibrarySnapshots): string[] {
   }
   return errors
 }
+
+export function validateInvigorationSnapshot(
+  snapshot: import('./types.js').InvigorationSnapshot,
+): string[] {
+  const errors: string[] = []
+  if (!snapshot.sourceVersion) errors.push('invigoration.sourceVersion is missing')
+  if (!snapshot.poolHash) errors.push('invigoration.poolHash is missing')
+  if (!Array.isArray(snapshot.pool) || snapshot.pool.length === 0) {
+    errors.push('invigoration.pool is empty')
+  }
+  const seenSuits = new Set<string>()
+  for (const entry of snapshot.pool ?? []) {
+    if (seenSuits.has(entry.uniqueName)) {
+      errors.push(`duplicate invigoration pool suit: ${entry.uniqueName}`)
+    }
+    seenSuits.add(entry.uniqueName)
+    pushIfBlank(errors, `invigoration pool ${entry.uniqueName} codename`, entry.codename)
+    pushIfBlank(errors, `invigoration pool ${entry.uniqueName} nameEn`, entry.nameEn)
+    pushIfBlank(errors, `invigoration pool ${entry.uniqueName} nameZh`, entry.nameZh)
+    if (!entry.uniqueName.endsWith('BaseSuit')) {
+      errors.push(`invigoration pool suit is not a base suit: ${entry.uniqueName}`)
+    }
+  }
+  for (const required of [
+    '/Lotus/Powersuits/IronFrame/IronFrameBaseSuit',
+    '/Lotus/Powersuits/Alchemist/AlchemistBaseSuit',
+  ]) {
+    if (!seenSuits.has(required)) errors.push(`invigoration.pool is missing ${required}`)
+  }
+  const buffs = snapshot.buffs ?? []
+  if (!Array.isArray(buffs)) errors.push('invigoration.buffs is not an array')
+  const offensive = buffs.filter((buff) => buff.kind === 'offensive')
+  const utility = buffs.filter((buff) => buff.kind === 'utility')
+  if (offensive.length !== 9) {
+    errors.push(`invigoration offensive buffs expected 9, got ${offensive.length}`)
+  }
+  if (utility.length !== 11) {
+    errors.push(`invigoration utility buffs expected 11, got ${utility.length}`)
+  }
+  const seenBuffs = new Set<string>()
+  for (const buff of buffs) {
+    if (seenBuffs.has(buff.uniqueName)) {
+      errors.push(`duplicate invigoration buff: ${buff.uniqueName}`)
+    }
+    seenBuffs.add(buff.uniqueName)
+    pushIfBlank(errors, `invigoration buff ${buff.uniqueName} effectEn`, buff.effectEn)
+    pushIfBlank(errors, `invigoration buff ${buff.uniqueName} effectZh`, buff.effectZh)
+  }
+  if (utility.filter((buff) => buff.energyBased).length !== 2) {
+    errors.push('invigoration utility buffs must flag exactly 2 energy-based buffs')
+  }
+  return errors
+}

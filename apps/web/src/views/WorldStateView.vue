@@ -1431,6 +1431,19 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
       </div>
     </div>
 
+    <UCard data-testid="worldstate-invigoration-entry">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h2 class="text-base font-semibold text-highlighted">{{ t('invigoration.title') }}</h2>
+          <p class="mt-1 text-sm text-muted">{{ t('invigoration.subtitle') }}</p>
+        </div>
+        <UButton :to="{ name: 'invigoration' }" color="primary" variant="soft" size="sm" icon="i-tabler-flame">
+          {{ t('invigoration.query') }}
+        </UButton>
+      </div>
+    </UCard>
+
+
     <UCard v-if="isPending">
       <div class="space-y-4" data-testid="worldstate-loading">
         <p class="text-sm text-muted">{{ t('worldstate.loading') }}</p>

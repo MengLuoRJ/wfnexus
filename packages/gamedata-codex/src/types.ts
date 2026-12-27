@@ -301,6 +301,7 @@ export interface DatasetManifest {
     relics?: { files: Record<string, ModuleFileEntry>; counts: Record<string, number> }
     library?: { files: Record<string, ModuleFileEntry>; counts: Record<string, number> }
     droptables?: { files: Record<string, ModuleFileEntry>; counts: Record<string, number> }
+    invigoration?: { files: Record<string, ModuleFileEntry>; counts: Record<string, number> }
   }
   shared: Record<string, ModuleFileEntry>
 }
@@ -505,4 +506,39 @@ export interface LibrarySnapshots {
   glyphs: LibraryGlyphsSnapshot
   palettes: LibraryPalettesSnapshot
   titles: LibraryTitlesSnapshot
+}
+
+export interface InvigorationPoolEntry {
+  uniqueName: string
+  codename: string
+  nameEn: string
+  nameZh: string
+  nameCn?: string
+  imageUrl: string | null
+  imageSource?: ImageSource
+  /** Warframes that do not use energy (Hildryn, Lavos): energy-based utility buffs are removed from the roll. */
+  suppressesEnergyBuffs?: boolean
+}
+
+export type InvigorationBuffKind = 'offensive' | 'utility'
+
+export interface InvigorationBuff {
+  uniqueName: string
+  kind: InvigorationBuffKind
+  effectEn: string
+  effectZh: string
+  /** Removed from the utility roll when a suppressing Warframe is offered. */
+  energyBased?: boolean
+}
+
+export interface InvigorationSnapshot {
+  schemaVersion: number
+  dataVersion: string
+  dataGeneratedAt: string
+  sources: SourceRef[]
+  sourceVersion: string
+  poolHash: string
+  /** Ordered exactly like the game's weighted roll (order affects results). */
+  pool: InvigorationPoolEntry[]
+  buffs: InvigorationBuff[]
 }

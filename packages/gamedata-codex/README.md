@@ -24,6 +24,7 @@ WFNexus 游戏数据（资料库 / 图鉴 / 遗物）构建管线与数据快照
 | 浮印 glyphs | WFCD `Glyphs.json` + `i18n/zh.json` + 官方 raw `dict.*` | browse.wf `supplemental-data/glyphs.json`（兑换码/创作者信息/掉落）；CN 名称来自 `overrides/cn-terms.json` |
 | 调色板 palettes | 社区固定版本 `warframe-color-picker@4333548` 色块 + 官方 raw `dict.*` 名称/描述 | 获取方式来自 `overrides/library-palette-acquisition.json`；CN 名称映射自维护 |
 | 称号 titles | WFCD `Honoria.json` + 官方 raw `dict.*` Titles 词条 + 本包 catalog 兑换材料 | `overrides/cn-terms.json` 及脚本内置人工中文修正 |
+| invigoration（Helminth 每周活化） | 官方 raw `ExportWarframes.json`（Suits 基础战甲）+ `dict.en/zh.json` + 本包 catalog 名称/图标 | 池顺序参与抽取：`overrides/invigoration-pool-order.json` 为经 oracle 对拍验证的当前游戏池顺序（集合须与上游一致）；20 条增益静态表（9 进攻 + 11 功能，含 Hildryn/Lavos 剔除的能量类） |
 | 图标 | 官方 `ExportManifest` → `content.warframe.com/PublicExport/...` | WFCD jsDelivr CDN + `WFCD_IMAGE_REMAP` |
 | 掉落表（catalog） | 官方 `droptables` 优先 + WFCD `warframe-drop-data` 独有来源 | 合并去重：归一化地点/稀有度后，官方 23,869 行 + WFCD 独有 34,705 行 = 58,574 行；掉落名称/实体链接沿用 WFCD 别名与官方新名称补全 |
 | 国服中文 | **不在本包内**，由 WFNexus 自行维护 | 官方 zh 仅作为国际服简中基础 |
@@ -81,6 +82,10 @@ data/
     glyphs.json              # 浮印 1,741 条（含来源/掉落/creator 信息）
     palettes.json            # 调色板 67 个 × 90 色
     titles.json              # 称号 236 条
+  invigoration/
+    meta.json                # sourceVersion / poolHash / 版本与来源
+    pool.json                # 有序基础战甲池（含英文代号、名称、图标、禁能量标记）
+    buffs.json               # 20 条活化增益（9 进攻 + 11 功能，2 条 energyBased）
 ```
 
 运行时可从包入口导入加载器：

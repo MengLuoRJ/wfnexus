@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "dataVersion": "public-export@10a7f363/bec153cb+raw-export@8ca032d0+wfcd-items@a4ee6215+wfcd-drops@6e95fef8+droptables@2573a069+library@7543d899.eed7e4ae+riven@u45-2026-12-22+market@202612180856+worldstate@007b46e6.4b8bc7e0",
-  "generatedAt": "2026-12-27T16:27:48.185Z",
+  "generatedAt": "2026-12-27T16:45:32.360Z",
   "sources": [
     {
       "id": "public-export",
@@ -54,17 +54,122 @@
         "catalog/meta.json": {
           "file": "catalog/meta.json",
           "bytes": 170414,
-          "sha256": "9ac5bea564756a50c36eadf1a5de2f32fd596c28444cf754fa2d7e2814af4771"
+          "sha256": "ac71422f5718e5861ba52180e9a9268eb254e771121feaa21179479747af7155"
         },
-        "catalog/items.json": {
-          "file": "catalog/items.json",
-          "bytes": 2819868,
-          "sha256": "eff8dd8bac2c018a6c297767ebb7c326447333a9c56d69ea96bb7cd6261a0700"
+        "catalog/items/warframes.json": {
+          "file": "catalog/items/warframes.json",
+          "bytes": 599676,
+          "sha256": "e3f8f5c87a17b46007ef373f1b3c6c06c949009088b4422a4ec4da2a26e0305b"
         },
-        "catalog/mods.json": {
-          "file": "catalog/mods.json",
-          "bytes": 2908045,
-          "sha256": "c603b8ff332df82fc39088a7881038a9f43f29df2dddc8be3a0c65012abcbea0"
+        "catalog/items/primary.json": {
+          "file": "catalog/items/primary.json",
+          "bytes": 435372,
+          "sha256": "afbafe05cb929045e7a145186b7c0aaa1247cbbee2304cdf25ee87533e9284e6"
+        },
+        "catalog/items/secondary.json": {
+          "file": "catalog/items/secondary.json",
+          "bytes": 340214,
+          "sha256": "f8ff47e1f7452923bd9ce249c283309c4e0f720113dd4a6fced5109042c4d717"
+        },
+        "catalog/items/melee.json": {
+          "file": "catalog/items/melee.json",
+          "bytes": 552227,
+          "sha256": "505fc93ff472894e849b4268894fc2d5319556de7da48080656aa69749577093"
+        },
+        "catalog/items/companions.json": {
+          "file": "catalog/items/companions.json",
+          "bytes": 163938,
+          "sha256": "b62b08a7fbbe44d5560809636f4dbb5c91cab53f5b08df21c3d25962f0fb287b"
+        },
+        "catalog/items/archwing.json": {
+          "file": "catalog/items/archwing.json",
+          "bytes": 69144,
+          "sha256": "6fcaf8e8955cdc3a34c8497644670a64183340f0e835f5f4997bc7914548709a"
+        },
+        "catalog/items/arcanes.json": {
+          "file": "catalog/items/arcanes.json",
+          "bytes": 428734,
+          "sha256": "37813eb4f4e98092b66b609d44c7084961c00e457a2ad096f15c8715c1b754b1"
+        },
+        "catalog/items/landingCraft.json": {
+          "file": "catalog/items/landingCraft.json",
+          "bytes": 12390,
+          "sha256": "e1ffbb3fab03de9938393db2b51705d9d340d3501e30a647da20e6e86615402d"
+        },
+        "catalog/items/gear.json": {
+          "file": "catalog/items/gear.json",
+          "bytes": 218181,
+          "sha256": "cca05564172c8c841eabc0c95324d4205ff09a8822f5cb47fa3990c89d46a09d"
+        },
+        "catalog/items/index.json": {
+          "file": "catalog/items/index.json",
+          "bytes": 552389,
+          "sha256": "62faa54c816cd128b406549b014a5cfa3c599f020ba016abf10a40aea4a79c23"
+        },
+        "catalog/mods/warframes.json": {
+          "file": "catalog/mods/warframes.json",
+          "bytes": 947863,
+          "sha256": "759fdcc87a75a0edefeb8cc3bdd10c747a5c4d9751ca5d86627033de294962e1"
+        },
+        "catalog/mods/primary.json": {
+          "file": "catalog/mods/primary.json",
+          "bytes": 538554,
+          "sha256": "851ed7f75bfbf0f9b9eae4c1609270ac17ca8fb595324ab46a065450b9f83895"
+        },
+        "catalog/mods/secondary.json": {
+          "file": "catalog/mods/secondary.json",
+          "bytes": 256165,
+          "sha256": "e24165c1f0f1d3c082081fcde37500dda0f1a04783394641de257cc14cdba166"
+        },
+        "catalog/mods/melee.json": {
+          "file": "catalog/mods/melee.json",
+          "bytes": 282857,
+          "sha256": "ddbd6dc25bff686a755babd1e67700e392390dd4be3be8665c01d8aced2b7012"
+        },
+        "catalog/mods/companions.json": {
+          "file": "catalog/mods/companions.json",
+          "bytes": 327869,
+          "sha256": "991d592bf519ca7124561db5d7dd2cfcfca73103c92786a99d03e9cb8d05646c"
+        },
+        "catalog/mods/stances.json": {
+          "file": "catalog/mods/stances.json",
+          "bytes": 69707,
+          "sha256": "0b6249d49601da20c47c428802d0e020d9a86444cd884629fcb15a5fc0c61c84"
+        },
+        "catalog/mods/archwing.json": {
+          "file": "catalog/mods/archwing.json",
+          "bytes": 109612,
+          "sha256": "8c3c8aebe15fea3fcd436c1a11401c6511495ffc1806563413ebfe715c1fb739"
+        },
+        "catalog/mods/rivens.json": {
+          "file": "catalog/mods/rivens.json",
+          "bytes": 11095,
+          "sha256": "f79392d4d1a7fa220dab7d0cc08cefd225793efdc1a58af5a2ae345ba53da4db"
+        },
+        "catalog/mods/focus.json": {
+          "file": "catalog/mods/focus.json",
+          "bytes": 167244,
+          "sha256": "37699039400404590c03248f90b3ee9c53ca6ba549640c9c3994e19938a0932e"
+        },
+        "catalog/mods/railjack.json": {
+          "file": "catalog/mods/railjack.json",
+          "bytes": 149997,
+          "sha256": "4bfe69a91cb46d0e0408928ab3f6de4c88a06e36014bdd2dea625cac339521ea"
+        },
+        "catalog/mods/sets.json": {
+          "file": "catalog/mods/sets.json",
+          "bytes": 12411,
+          "sha256": "0297eae76a890d83e1e2f92d6be97854c9e46a3906d5691ff17936d4511b3656"
+        },
+        "catalog/mods/artifact.json": {
+          "file": "catalog/mods/artifact.json",
+          "bytes": 34682,
+          "sha256": "28604e2b1aaaf94a2887eea93c85075c1bc4aeb7b6141bb67ce17fbfdbd57f13"
+        },
+        "catalog/mods/index.json": {
+          "file": "catalog/mods/index.json",
+          "bytes": 773613,
+          "sha256": "3088b4200e9ad7924b82a7b41a20a3e536902145a560c34de510cd5d221b4168"
         },
         "catalog/resources.json": {
           "file": "catalog/resources.json",
@@ -96,12 +201,42 @@
         "codex/meta.json": {
           "file": "codex/meta.json",
           "bytes": 3271,
-          "sha256": "bcef4a9111e50ca6e0c634420e76ab8aaf5f524a3b6ed84001c92c28f042630a"
+          "sha256": "58276285bf6dceadc2a811aa1a8bd10e535ea2d3c93c116b0348fd530b61aca8"
         },
-        "codex/entries.json": {
-          "file": "codex/entries.json",
-          "bytes": 2920739,
-          "sha256": "4879009c5c318723b59d7ef0687f3849dfafcc8489c971dacf768d657ca51409"
+        "codex/categories/enemies.json": {
+          "file": "codex/categories/enemies.json",
+          "bytes": 2121235,
+          "sha256": "1a2761ed337de84b67671966643b83e3b5a29c849e221c5d8186a91b58691a73"
+        },
+        "codex/categories/fish.json": {
+          "file": "codex/categories/fish.json",
+          "bytes": 182468,
+          "sha256": "3ba327260b2ebf4558c46e35353caaabf33e8ef4fcb46c3343c18d5ffe2510e8"
+        },
+        "codex/categories/conservation.json": {
+          "file": "codex/categories/conservation.json",
+          "bytes": 126950,
+          "sha256": "f3d44f80f4d37e3527713ae671653c01c863077657f7797d2d49383b7e55ee3f"
+        },
+        "codex/categories/objects.json": {
+          "file": "codex/categories/objects.json",
+          "bytes": 77624,
+          "sha256": "c270d9c5493cc05d931fa5c9c3c3bb27ba14a6197ed57872a3bda16b8c45bd13"
+        },
+        "codex/categories/lore.json": {
+          "file": "codex/categories/lore.json",
+          "bytes": 378709,
+          "sha256": "633532a8f2706a4fa807dde60962eefee1a665291333d69c21c30d69d0c25dd7"
+        },
+        "codex/categories/quests.json": {
+          "file": "codex/categories/quests.json",
+          "bytes": 33758,
+          "sha256": "601cb60be8137a47ba4815535d9f4f84029bc4713698635f4defd77ed87a4847"
+        },
+        "codex/index.json": {
+          "file": "codex/index.json",
+          "bytes": 898864,
+          "sha256": "8b40d1debb12aa9d0acc17dab051f4a671af554e0a670a197a76a5e9aebe584e"
         }
       },
       "counts": {
@@ -113,17 +248,47 @@
         "relics/meta.json": {
           "file": "relics/meta.json",
           "bytes": 2079,
-          "sha256": "a867eabe8d7427108c65eed2f314646eaffba50f3cbb478e7f3fc42c1a153412"
+          "sha256": "b6154867bf2197d838a02d81ff4dc8e18d53db9dd41e62952f0dd598b8f39b4c"
+        },
+        "relics/eras/lith.json": {
+          "file": "relics/eras/lith.json",
+          "bytes": 371704,
+          "sha256": "8cce108f114aca2e53f91f4a17c8f0ac047b08c073a9c9a05b58cb5d1ea41661"
+        },
+        "relics/eras/meso.json": {
+          "file": "relics/eras/meso.json",
+          "bytes": 436033,
+          "sha256": "b1b9a6cc766a8fc180ee29ecc4fc83a3e5bed0b06fc5ea62b66e7d53c6cfc064"
+        },
+        "relics/eras/neo.json": {
+          "file": "relics/eras/neo.json",
+          "bytes": 396731,
+          "sha256": "d8f1e3fdc1b84006681fa783050d33e1eb24ec120587953aa19856bd7dde0eff"
+        },
+        "relics/eras/axi.json": {
+          "file": "relics/eras/axi.json",
+          "bytes": 361670,
+          "sha256": "c51e10bdfc2808bb67dab3ccca0b9cae8f0678058a5d4dc0e8f56f298f40ac9a"
+        },
+        "relics/eras/requiem.json": {
+          "file": "relics/eras/requiem.json",
+          "bytes": 4965,
+          "sha256": "d5e1ff87c6c773ace0630699bbc080586de21a3639bc58822176fccce093dfbe"
+        },
+        "relics/eras/vanguard.json": {
+          "file": "relics/eras/vanguard.json",
+          "bytes": 5463,
+          "sha256": "c11a4b89554a678ad4085cc3c938a063b423b6010489b10d61496a3f0378c34d"
+        },
+        "relics/index.json": {
+          "file": "relics/index.json",
+          "bytes": 258819,
+          "sha256": "2a08ea0d21733a8914ee3e4dfb02b67cb9fba626e2223fcdaf39a6cc66cef675"
         },
         "relics/items.json": {
           "file": "relics/items.json",
           "bytes": 136645,
           "sha256": "b4b8af878c95c27132a8f80d1e265e54697d6067da0b2dc5fd8c73b8d517c417"
-        },
-        "relics/relics.json": {
-          "file": "relics/relics.json",
-          "bytes": 1576561,
-          "sha256": "236997e65b0f0b73a92883d03cd5e87305c1edf54033a6b43c8b265c17b6997c"
         }
       },
       "counts": {
@@ -136,17 +301,17 @@
         "library/glyphs.json": {
           "file": "library/glyphs.json",
           "bytes": 1030567,
-          "sha256": "304dd2ec41e280a35708f2a1b814f76874bf72fc550d72e1bf86a127e80d4052"
+          "sha256": "0a31177ef2787bdfffc12f982ba2859846fdfb1d0220f808350167c75958c0ce"
         },
         "library/palettes.json": {
           "file": "library/palettes.json",
           "bytes": 226675,
-          "sha256": "a4427175ca2879d6bdde57048837955bee12408502f4888d26c2406b3b16bd4b"
+          "sha256": "cc35fdd0e46e9fd4b775b4e70249fd1fd7892e87b35f673c34dc1861eb320509"
         },
         "library/titles.json": {
           "file": "library/titles.json",
           "bytes": 170567,
-          "sha256": "47c16091d8da9e8d57f4f0e4e728ca4244dc89406369f5a68745c55b7839ea19"
+          "sha256": "c1c9e487a090f4c60ff0ef1d93d5d3b2d231a0db9b925d92fdf27ee4304849c7"
         }
       },
       "counts": {
@@ -161,7 +326,7 @@
         "crafting/meta.json": {
           "file": "crafting/meta.json",
           "bytes": 1303,
-          "sha256": "284bd3d1be784a44f6a13691bda77a4c4d7465ae92e92b8bd8abc7e5a59de1cb"
+          "sha256": "afb8f67639983546302781f6665ddef8ed07d93bcb4ff7ed7aa478bff8acddf3"
         },
         "crafting/targets.json": {
           "file": "crafting/targets.json",
@@ -190,7 +355,7 @@
         "riven/meta.json": {
           "file": "riven/meta.json",
           "bytes": 1233,
-          "sha256": "d59fb551c4ba9f9bcd1adb96b038cddfb240256f7d6cd94554dbd90e34dbf329"
+          "sha256": "de482290b8c148edf30afc5ef972316c3d90dad2a05d41ee7f975e4ca16a2d1b"
         },
         "riven/stats.json": {
           "file": "riven/stats.json",
@@ -213,7 +378,7 @@
         "market/meta.json": {
           "file": "market/meta.json",
           "bytes": 539,
-          "sha256": "715d1f9ec1cd1680361865e63d7f638259eb65dc6a1832d819d72ff7f5ad4cde"
+          "sha256": "2f64f86c7fbb2892cb74cac5663b159f826b7bce67a6e846952f1cb55ea59cdc"
         },
         "market/items.json": {
           "file": "market/items.json",
@@ -230,7 +395,7 @@
         "worldstate/meta.json": {
           "file": "worldstate/meta.json",
           "bytes": 711,
-          "sha256": "3d9b741672d0138dbbe28dd5b81eeccd114084d6405ea673745aafed89b85f64"
+          "sha256": "a805bc3844fef2246b80f8f4578d00b55a15e18dcfd5ddad4dc79b33cf8055ae"
         },
         "worldstate/node-levels.json": {
           "file": "worldstate/node-levels.json",
@@ -257,10 +422,15 @@
           "bytes": 100621,
           "sha256": "321c0416f90cc366f8cc0166064c4a2e33db711e6135d54ab45cfb29a2bbd7c4"
         },
-        "worldstate/schedules.json": {
-          "file": "worldstate/schedules.json",
-          "bytes": 2394076,
-          "sha256": "a3098ed2bc5f4179f6e2121f132a7c6b3d87b4f8bb3cea17da654adcee28732b"
+        "worldstate/schedules/arbitration.json": {
+          "file": "worldstate/schedules/arbitration.json",
+          "bytes": 2239417,
+          "sha256": "654dcb12e0f972fea26685cf216f8a878e6b05f57e01ce73a59a1a51ec9437cf"
+        },
+        "worldstate/schedules/incursions.json": {
+          "file": "worldstate/schedules/incursions.json",
+          "bytes": 154629,
+          "sha256": "5ac64d3df6c9ea1afa8283f139b7f302964cfab18f1f5436d8a9f7a9afe48bd9"
         }
       },
       "counts": {
@@ -279,7 +449,7 @@
         "invigoration/meta.json": {
           "file": "invigoration/meta.json",
           "bytes": 827,
-          "sha256": "e5f1364aedbe9ad77f7843ee177afbed4bb136a53545784f44d5d3d48581f484"
+          "sha256": "57ec680b4788268f9845f3c01fd198f1264028e5bb122959c52d4f8bdb847519"
         },
         "invigoration/pool.json": {
           "file": "invigoration/pool.json",
@@ -302,7 +472,7 @@
         "components/entities.json": {
           "file": "components/entities.json",
           "bytes": 406462,
-          "sha256": "4fcba5a11b85c7baf4f932c1d7f4c8dd1f17c80f5e7dd50bfc8a238dad88ee20"
+          "sha256": "140ba7ea40b5a6ee1995fb99ac9bd18ff858bae296476a4f47b15152a2eee9c0"
         }
       },
       "counts": {
@@ -311,10 +481,70 @@
     },
     "cosmetics": {
       "files": {
-        "cosmetics/entities.json": {
-          "file": "cosmetics/entities.json",
-          "bytes": 3178109,
-          "sha256": "a2df948aa1dd355e0ca169b962fb3722ae99a216cbc16e536558815346a80a45"
+        "cosmetics/meta.json": {
+          "file": "cosmetics/meta.json",
+          "bytes": 1602,
+          "sha256": "f765c257b1d440b1a90e571619c0bf9947598ce3fd9cb1905943076dd78ba31d"
+        },
+        "cosmetics/scene.json": {
+          "file": "cosmetics/scene.json",
+          "bytes": 219871,
+          "sha256": "c486fedd4c60f0463db44ae75b31ac2442d8a29126f73d31698f88732478c6c9"
+        },
+        "cosmetics/decoration.json": {
+          "file": "cosmetics/decoration.json",
+          "bytes": 1105838,
+          "sha256": "6c10c07d66485697069dde56c9ca37b21db73fb95842a42b8764d31fb093512d"
+        },
+        "cosmetics/noggle.json": {
+          "file": "cosmetics/noggle.json",
+          "bytes": 154681,
+          "sha256": "a46742fc2f52114bdc967cbade84ee84a566ec0b90bdc24bd1b26f216c614f8a"
+        },
+        "cosmetics/simulacrum.json": {
+          "file": "cosmetics/simulacrum.json",
+          "bytes": 14219,
+          "sha256": "1bf6acd2204d323a6da14cc158dbbd6d971799832b0041d9449555194df93488"
+        },
+        "cosmetics/syandana.json": {
+          "file": "cosmetics/syandana.json",
+          "bytes": 164948,
+          "sha256": "073b6a32dedd3ce1de822e8f6b88f671173f88dc5372d1f3bd2e1731a5020e96"
+        },
+        "cosmetics/emote.json": {
+          "file": "cosmetics/emote.json",
+          "bytes": 74420,
+          "sha256": "72c982d45b2d37b650baacf270867d7d6974c6a65073f244a2bc70fdfa40c678"
+        },
+        "cosmetics/stencil.json": {
+          "file": "cosmetics/stencil.json",
+          "bytes": 5650,
+          "sha256": "b39684b35d11441ed434b958e145e1ac5dc43ba711f7501ac2ebd6e7e4e38bed"
+        },
+        "cosmetics/armor.json": {
+          "file": "cosmetics/armor.json",
+          "bytes": 667028,
+          "sha256": "0626addd189ef5d73e655ee6c15446d1a430db7e3c53a19b049bd278f951401f"
+        },
+        "cosmetics/skin.json": {
+          "file": "cosmetics/skin.json",
+          "bytes": 545016,
+          "sha256": "435c6f313bbd87c6f665da337c2af1f538f7b70864ce01ad5dd08195170391d1"
+        },
+        "cosmetics/sigil.json": {
+          "file": "cosmetics/sigil.json",
+          "bytes": 167376,
+          "sha256": "62a8fd2c8bfd1639bb879d069f8502dfb3d02810112d542b52b2b7bac5ed4bbb"
+        },
+        "cosmetics/ephemera.json": {
+          "file": "cosmetics/ephemera.json",
+          "bytes": 57458,
+          "sha256": "49b38c58088d9a26ea1bc5dc834f5756207f1ba4b6207a7acd663ace4604d93c"
+        },
+        "cosmetics/index.json": {
+          "file": "cosmetics/index.json",
+          "bytes": 1633486,
+          "sha256": "4e33b89a69900321697864bf2dea61d5d15669b688bbe4bcf44346c41bd1ef09"
         }
       },
       "counts": {
@@ -326,7 +556,7 @@
         "currencies/currencies.json": {
           "file": "currencies/currencies.json",
           "bytes": 270953,
-          "sha256": "492736bdb1f674bb5d86af9d9c89b634e9beaff23bab61becd412bdc978b83f0"
+          "sha256": "4a7e66e6d33ace2f71c3a7c13379185f024c6b0c021bef9b3b53f7cc67ec65bc"
         }
       },
       "counts": {
@@ -338,7 +568,7 @@
         "consumables/entities.json": {
           "file": "consumables/entities.json",
           "bytes": 7173,
-          "sha256": "57183514f87f1a27a1002971bc06942773a7376eec6cc0004d2bd504bdb7501b"
+          "sha256": "141945b01abc87103e80238879fbfa261605abe9457fc526b4b3cd316e5ab665"
         }
       },
       "counts": {
@@ -350,7 +580,7 @@
         "railjack/parts.json": {
           "file": "railjack/parts.json",
           "bytes": 140608,
-          "sha256": "578784eb32a00ece88e0545bd2e7bf16b26eb5f5343ed401c4081c8292f074b5"
+          "sha256": "03d7312c7161a5a4f77b895fd19a68bc99aaaa4c745c8ee982930640efa53117"
         }
       },
       "counts": {
@@ -362,7 +592,7 @@
         "droptables/meta.json": {
           "file": "droptables/meta.json",
           "bytes": 1842,
-          "sha256": "7510584e059f2bb9efe5abac7362365f964a13f1fa7e5af659a77457d4526311"
+          "sha256": "a13c64ea3c91b4425df198353e3da266d35f3e52da93d57c11b81124ab11a33e"
         },
         "droptables/sections/missionRewards.json": {
           "file": "droptables/sections/missionRewards.json",
@@ -501,17 +731,17 @@
     "ids.json": {
       "file": "ids.json",
       "bytes": 1121690,
-      "sha256": "63357f998bdc24e77bf37090b7540d2281fa4ccf3d377c808a8fd7b7014cde21"
+      "sha256": "8d3d118661bbbb5aa09531c889751611abdd1274dfc8b2a614a4be95f640387d"
     },
     "images.json": {
       "file": "images.json",
       "bytes": 856884,
-      "sha256": "4f9edaf0063ab08da260506315fb83b0f232ff6bd169e2bc598832424bcafc04"
+      "sha256": "182743491400f79d710a6411a4145df448871f14debf477ff8f5175f4a59130a"
     },
     "report.json": {
       "file": "report.json",
       "bytes": 2807,
-      "sha256": "4c986dee677824139ca867944258830124c5abc0cf29a0bef35c78b205837fcc"
+      "sha256": "3fa1a38ae5ae2f48a729b66c1fe7b6c6e686481c028f025918a9b25b58a683f5"
     }
   }
 }

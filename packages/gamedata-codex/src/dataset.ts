@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { DATA_DIR, SCHEMA_VERSION } from './config.js'
 import type { DroptableSection } from './sources/droptables.js'
@@ -47,6 +47,107 @@ async function writeJsonArtifact(
     file: relativePath,
     bytes: Buffer.byteLength(text),
     sha256: sha256Hex(text),
+  }
+}
+
+export interface ShardFileMeta {
+  key: string
+  file: string
+  count: number
+  bytes: number
+  sha256: string
+}
+
+interface JsonShardIndex<T = unknown> {
+  schemaVersion: number
+  dataVersion: string
+  dataGeneratedAt: string
+  shardKey: string
+  shards: ShardFileMeta[]
+  entries: T[]
+}
+
+function shardSlug(value: string): string {
+  return value.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'other'
+}
+
+function groupByShard<T>(
+  entries: T[],
+  keyFn: (entry: T) => string,
+  order: string[] = [],
+): { key: string; entries: T[] }[] {
+  const groups = new Map<string, T[]>()
+  for (const entry of entries) {
+    const key = shardSlug(keyFn(entry))
+    const list = groups.get(key) ?? []
+    list.push(entry)
+    groups.set(key, list)
+  }
+  const orderIndex = new Map(order.map((key, index) => [key, index]))
+  return [...groups.entries()]
+    .sort((a, b) => {
+      const ai = orderIndex.get(a[0]) ?? 999
+      const bi = orderIndex.get(b[0]) ?? 999
+      return ai - bi || a[0].localeCompare(b[0])
+    })
+    .map(([key, list]) => ({ key, entries: list }))
+}
+
+function modShardKey(mod: { type?: string | null; uniqueName?: string }): string {
+  const type = String(mod.type ?? '')
+  if (/Riven Mod$/i.test(type)) return 'rivens'
+  if (/Focus Way/i.test(type)) return 'focus'
+  if (/Mod Set Mod/i.test(type)) return 'sets'
+  if (/Plexus Mod|Railjack Mod/i.test(type)) return 'railjack'
+  if (/Tektolyst Artifact Mod/i.test(type)) return 'artifact'
+  if (/Stance Mod/i.test(type)) return 'stances'
+  if (/Companion/i.test(type)) return 'companions'
+  if (/^Archwing Mod$|^Arch-Gun Mod$|^Arch-Melee Mod$/i.test(type)) return 'archwing'
+  if (/^Warframe Mod$|^Necramech Mod$|^Parazon Mod$|^K-Drive Mod$|^Posture Mod$|^Transmutation Mod$|^Peculiar Mod$/i.test(type)) {
+    return 'warframes'
+  }
+  if (/^Primary Mod$|^Shotgun Mod$/i.test(type)) return 'primary'
+  if (/^Secondary Mod$/i.test(type)) return 'secondary'
+  if (/^Melee Mod$/i.test(type)) return 'melee'
+  return 'other'
+}
+
+async function writeShardGroups<T>(
+  dataDir: string,
+  baseDir: string,
+  groups: { key: string; entries: T[] }[],
+): Promise<{ shards: ShardFileMeta[]; files: Record<string, ModuleFileEntry> }> {
+  const files: Record<string, ModuleFileEntry> = {}
+  const shards: ShardFileMeta[] = []
+  for (const group of groups) {
+    const relativePath = `${baseDir}/${group.key}.json`
+    const fileEntry = await writeJsonArtifact(dataDir, relativePath, group.entries)
+    files[relativePath] = fileEntry
+    shards.push({
+      key: group.key,
+      file: relativePath,
+      count: group.entries.length,
+      bytes: fileEntry.bytes,
+      sha256: fileEntry.sha256,
+    })
+  }
+  return { shards, files }
+}
+
+function makeShardIndex(
+  dataVersion: string,
+  generatedAt: string,
+  shardKey: string,
+  shards: ShardFileMeta[],
+  entries: unknown[],
+): JsonShardIndex {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    dataVersion,
+    dataGeneratedAt: generatedAt,
+    shardKey,
+    shards,
+    entries,
   }
 }
 
@@ -149,24 +250,135 @@ export async function emitDataset(inputs: EmitInputs, dataDir = DATA_DIR): Promi
   const consumablesFiles: Record<string, ModuleFileEntry> = {}
   const railjackFiles: Record<string, ModuleFileEntry> = {}
 
-  const entries: [Record<string, ModuleFileEntry>, string, unknown][] = [
-    [catalogFiles, 'catalog/meta.json', catalogMeta],
-    [catalogFiles, 'catalog/items.json', catalog.items],
-    [catalogFiles, 'catalog/mods.json', catalog.mods],
-    [catalogFiles, 'catalog/resources.json', catalog.resources],
-    [catalogFiles, 'catalog/drop-names.json', catalog.dropNames],
-    [catalogFiles, 'catalog/drop-rows.json', catalog.dropRows],
-    [codexFiles, 'codex/meta.json', codexMeta],
-    [codexFiles, 'codex/entries.json', codex.entries],
-    [relicFiles, 'relics/meta.json', relicsMeta],
-    [relicFiles, 'relics/items.json', relics.items],
-    [relicFiles, 'relics/relics.json', relics.relics],
-  ]
-
-  for (const [bucket, relativePath, value] of entries) {
-    const entry = await writeJsonArtifact(dataDir, relativePath, value)
-    bucket[relativePath] = entry
+  // Legacy aggregate files are replaced by access-boundary shards + lightweight indexes.
+  for (const legacy of [
+    'catalog/items.json',
+    'catalog/mods.json',
+    'codex/entries.json',
+    'relics/relics.json',
+    'cosmetics/entities.json',
+    'worldstate/schedules.json',
+  ]) {
+    await rm(join(dataDir, legacy), { force: true })
   }
+  for (const dir of [
+    'catalog/items',
+    'catalog/mods',
+    'codex/categories',
+    'relics/eras',
+    'cosmetics',
+    'worldstate/schedules',
+  ]) {
+    await rm(join(dataDir, dir), { recursive: true, force: true })
+  }
+
+  // Core meta files
+  for (const [bucket, relativePath, value] of [
+    [catalogFiles, 'catalog/meta.json', catalogMeta],
+    [codexFiles, 'codex/meta.json', codexMeta],
+    [relicFiles, 'relics/meta.json', relicsMeta],
+  ] as [Record<string, ModuleFileEntry>, string, unknown][]) {
+    bucket[relativePath] = await writeJsonArtifact(dataDir, relativePath, value)
+  }
+
+  // Catalog items: shard by category
+  const itemShardOrder = catalog.categories.map((category) => shardSlug(category.key))
+  const itemGroups = groupByShard(catalog.items, (item) => item.category, itemShardOrder)
+  const itemShards = await writeShardGroups(dataDir, 'catalog/items', itemGroups)
+  Object.assign(catalogFiles, itemShards.files)
+  const itemShardFile = new Map(itemShards.shards.map((shard) => [shard.key, shard.file]))
+  const itemIndexEntries = catalog.items.map((item) => ({
+    id: item.id,
+    uniqueName: item.uniqueName,
+    nameEn: item.nameEn,
+    nameZh: item.nameZh,
+    nameCn: item.nameCn,
+    category: item.category,
+    type: item.type,
+    imageUrl: item.imageUrl ?? null,
+    shard: itemShardFile.get(shardSlug(item.category)) ?? null,
+  }))
+  catalogFiles['catalog/items/index.json'] = await writeJsonArtifact(
+    dataDir,
+    'catalog/items/index.json',
+    makeShardIndex(dataVersion, generatedAt, 'category', itemShards.shards, itemIndexEntries),
+  )
+
+  // Catalog mods: shard by mod type group
+  const modShardOrder = [
+    'warframes', 'primary', 'secondary', 'melee', 'companions', 'stances', 'archwing',
+    'rivens', 'focus', 'railjack', 'sets', 'artifact', 'other',
+  ]
+  const modGroups = groupByShard(catalog.mods, modShardKey, modShardOrder)
+  const modShards = await writeShardGroups(dataDir, 'catalog/mods', modGroups)
+  Object.assign(catalogFiles, modShards.files)
+  const modShardFile = new Map(modShards.shards.map((shard) => [shard.key, shard.file]))
+  const modIndexEntries = catalog.mods.map((mod) => ({
+    id: mod.id,
+    uniqueName: mod.uniqueName,
+    nameEn: mod.nameEn,
+    nameZh: mod.nameZh,
+    nameCn: mod.nameCn,
+    type: mod.type,
+    rarity: mod.rarity,
+    imageUrl: mod.imageUrl ?? null,
+    shard: modShardFile.get(shardSlug(modShardKey(mod))) ?? null,
+  }))
+  catalogFiles['catalog/mods/index.json'] = await writeJsonArtifact(
+    dataDir,
+    'catalog/mods/index.json',
+    makeShardIndex(dataVersion, generatedAt, 'type', modShards.shards, modIndexEntries),
+  )
+
+  catalogFiles['catalog/resources.json'] = await writeJsonArtifact(dataDir, 'catalog/resources.json', catalog.resources)
+  catalogFiles['catalog/drop-names.json'] = await writeJsonArtifact(dataDir, 'catalog/drop-names.json', catalog.dropNames)
+  catalogFiles['catalog/drop-rows.json'] = await writeJsonArtifact(dataDir, 'catalog/drop-rows.json', catalog.dropRows)
+
+  // Codex: shard by category
+  const codexGroups = groupByShard(codex.entries, (entry) => entry.category, codex.categories.map((category) => shardSlug(category.key)))
+  const codexShards = await writeShardGroups(dataDir, 'codex/categories', codexGroups)
+  Object.assign(codexFiles, codexShards.files)
+  const codexShardFile = new Map(codexShards.shards.map((shard) => [shard.key, shard.file]))
+  const codexIndexEntries = codex.entries.map((entry) => ({
+    id: entry.id,
+    uniqueName: entry.uniqueName,
+    nameEn: entry.nameEn,
+    nameZh: entry.nameZh,
+    nameCn: entry.nameCn,
+    category: entry.category,
+    group: entry.group,
+    icon: entry.icon ?? null,
+    shard: codexShardFile.get(shardSlug(entry.category)) ?? null,
+  }))
+  codexFiles['codex/index.json'] = await writeJsonArtifact(
+    dataDir,
+    'codex/index.json',
+    makeShardIndex(dataVersion, generatedAt, 'category', codexShards.shards, codexIndexEntries),
+  )
+
+  // Relics: shard by era
+  const relicGroups = groupByShard(relics.relics, (relic) => relic.era, ['lith', 'meso', 'neo', 'axi', 'requiem', 'vanguard'])
+  const relicShards = await writeShardGroups(dataDir, 'relics/eras', relicGroups)
+  Object.assign(relicFiles, relicShards.files)
+  const relicShardFile = new Map(relicShards.shards.map((shard) => [shard.key, shard.file]))
+  const relicIndexEntries = relics.relics.map((relic) => ({
+    id: relic.id,
+    uniqueName: relic.uniqueName ?? null,
+    legacyId: relic.legacyId ?? null,
+    era: relic.era,
+    code: relic.code,
+    nameEn: relic.nameEn,
+    nameZh: relic.nameZh,
+    nameCn: relic.nameCn,
+    vaulted: relic.vaulted,
+    shard: relicShardFile.get(shardSlug(relic.era)) ?? null,
+  }))
+  relicFiles['relics/index.json'] = await writeJsonArtifact(
+    dataDir,
+    'relics/index.json',
+    makeShardIndex(dataVersion, generatedAt, 'era', relicShards.shards, relicIndexEntries),
+  )
+  relicFiles['relics/items.json'] = await writeJsonArtifact(dataDir, 'relics/items.json', relics.items)
 
   if (library) {
     libraryFiles['library/glyphs.json'] = await writeJsonArtifact(dataDir, 'library/glyphs.json', library.glyphs)
@@ -202,7 +414,16 @@ export async function emitDataset(inputs: EmitInputs, dataDir = DATA_DIR): Promi
     worldstateFiles['worldstate/hubs.json'] = await writeJsonArtifact(dataDir, 'worldstate/hubs.json', worldstate.hubs)
     worldstateFiles['worldstate/market-zh.json'] = await writeJsonArtifact(dataDir, 'worldstate/market-zh.json', worldstate.marketZh)
     worldstateFiles['worldstate/rewards.json'] = await writeJsonArtifact(dataDir, 'worldstate/rewards.json', worldstate.rewards)
-    worldstateFiles['worldstate/schedules.json'] = await writeJsonArtifact(dataDir, 'worldstate/schedules.json', worldstate.schedules)
+    worldstateFiles['worldstate/schedules/arbitration.json'] = await writeJsonArtifact(
+      dataDir,
+      'worldstate/schedules/arbitration.json',
+      worldstate.schedules.arbitration,
+    )
+    worldstateFiles['worldstate/schedules/incursions.json'] = await writeJsonArtifact(
+      dataDir,
+      'worldstate/schedules/incursions.json',
+      worldstate.schedules.incursions,
+    )
   }
 
   if (market) {
@@ -258,10 +479,36 @@ export async function emitDataset(inputs: EmitInputs, dataDir = DATA_DIR): Promi
     )
   }
   if (cosmetics) {
-    cosmeticsFiles['cosmetics/entities.json'] = await writeJsonArtifact(
+    const meta = {
+      schemaVersion: cosmetics.schemaVersion,
+      dataVersion: cosmetics.dataVersion,
+      dataGeneratedAt: cosmetics.dataGeneratedAt,
+      sources: cosmetics.sources,
+    }
+    cosmeticsFiles['cosmetics/meta.json'] = await writeJsonArtifact(dataDir, 'cosmetics/meta.json', meta)
+    const cosmeticOrder = [
+      'scene', 'decoration', 'noggle', 'simulacrum', 'syandana', 'emote', 'stencil',
+      'armor', 'skin', 'sigil', 'ephemera',
+    ]
+    const cosmeticGroups = groupByShard(cosmetics.entities, (entity) => entity.kind, cosmeticOrder)
+    const cosmeticShards = await writeShardGroups(dataDir, 'cosmetics', cosmeticGroups)
+    Object.assign(cosmeticsFiles, cosmeticShards.files)
+    const cosmeticShardFile = new Map(cosmeticShards.shards.map((shard) => [shard.key, shard.file]))
+    const cosmeticIndexEntries = cosmetics.entities.map((entity) => ({
+      id: entity.id,
+      uniqueName: entity.uniqueName,
+      nameEn: entity.nameEn,
+      nameZh: entity.nameZh,
+      nameCn: entity.nameCn,
+      kind: entity.kind,
+      imageUrl: entity.imageUrl,
+      tradable: entity.tradable,
+      shard: cosmeticShardFile.get(shardSlug(entity.kind)) ?? null,
+    }))
+    cosmeticsFiles['cosmetics/index.json'] = await writeJsonArtifact(
       dataDir,
-      'cosmetics/entities.json',
-      cosmetics,
+      'cosmetics/index.json',
+      makeShardIndex(cosmetics.dataVersion, cosmetics.dataGeneratedAt, 'kind', cosmeticShards.shards, cosmeticIndexEntries),
     )
   }
   if (currencies) {
@@ -476,36 +723,54 @@ async function readArtifact<T>(dataDir: string, relativePath: string): Promise<T
   return readJsonFile<T>(join(dataDir, relativePath))
 }
 
+async function readShardIndex(dataDir: string, relativePath: string): Promise<JsonShardIndex> {
+  return readArtifact<JsonShardIndex>(dataDir, relativePath)
+}
+
+async function loadShardEntries<T>(dataDir: string, index: JsonShardIndex): Promise<T[]> {
+  const shards = await Promise.all(
+    index.shards.map((shard) => readArtifact<T[]>(dataDir, shard.file)),
+  )
+  return shards.flat()
+}
+
 export async function loadDatasetManifest(dataDir = DATA_DIR): Promise<DatasetManifest> {
   return readArtifact<DatasetManifest>(dataDir, 'index.json')
 }
 
 export async function loadCatalogSnapshot(dataDir = DATA_DIR): Promise<CatalogSnapshot> {
-  const [meta, items, mods, resources, dropNames, dropRows] = await Promise.all([
+  const [meta, itemsIndex, modsIndex, resources, dropNames, dropRows] = await Promise.all([
     readArtifact<CatalogMeta>(dataDir, 'catalog/meta.json'),
-    readArtifact<CatalogSnapshot['items']>(dataDir, 'catalog/items.json'),
-    readArtifact<CatalogSnapshot['mods']>(dataDir, 'catalog/mods.json'),
+    readShardIndex(dataDir, 'catalog/items/index.json'),
+    readShardIndex(dataDir, 'catalog/mods/index.json'),
     readArtifact<CatalogSnapshot['resources']>(dataDir, 'catalog/resources.json'),
     readArtifact<CatalogSnapshot['dropNames']>(dataDir, 'catalog/drop-names.json'),
     readArtifact<CatalogSnapshot['dropRows']>(dataDir, 'catalog/drop-rows.json'),
   ])
+  const [items, mods] = await Promise.all([
+    loadShardEntries<CatalogSnapshot['items'][number]>(dataDir, itemsIndex),
+    loadShardEntries<CatalogSnapshot['mods'][number]>(dataDir, modsIndex),
+  ])
+  mods.sort((a, b) => a.nameEn.localeCompare(b.nameEn) || a.id.localeCompare(b.id))
   return { ...meta, items, mods, resources, dropNames, dropRows }
 }
 
 export async function loadCodexSnapshot(dataDir = DATA_DIR): Promise<CodexSnapshot> {
-  const [meta, entries] = await Promise.all([
+  const [meta, index] = await Promise.all([
     readArtifact<CodexMeta>(dataDir, 'codex/meta.json'),
-    readArtifact<CodexSnapshot['entries']>(dataDir, 'codex/entries.json'),
+    readShardIndex(dataDir, 'codex/index.json'),
   ])
+  const entries = await loadShardEntries<CodexSnapshot['entries'][number]>(dataDir, index)
   return { ...meta, entries }
 }
 
 export async function loadRelicsSnapshot(dataDir = DATA_DIR): Promise<RelicsSnapshot> {
-  const [meta, items, relics] = await Promise.all([
+  const [meta, items, index] = await Promise.all([
     readArtifact<RelicsMeta>(dataDir, 'relics/meta.json'),
     readArtifact<RelicsSnapshot['items']>(dataDir, 'relics/items.json'),
-    readArtifact<RelicsSnapshot['relics']>(dataDir, 'relics/relics.json'),
+    readShardIndex(dataDir, 'relics/index.json'),
   ])
+  const relics = await loadShardEntries<RelicsSnapshot['relics'][number]>(dataDir, index)
   return { ...meta, items, relics }
 }
 
@@ -531,7 +796,7 @@ export async function loadRivenSnapshot(dataDir = DATA_DIR): Promise<RivenSnapsh
 export async function loadWorldstateHelpers(
   dataDir = DATA_DIR,
 ): Promise<WorldstateHelpersSnapshot> {
-  const [meta, nodeLevels, nodeNames, hubs, marketZh, rewards, schedules] = await Promise.all([
+  const [meta, nodeLevels, nodeNames, hubs, marketZh, rewards, arbitration, incursions] = await Promise.all([
     readArtifact<Omit<WorldstateHelpersSnapshot, 'nodeLevels' | 'nodeNames' | 'hubs' | 'marketZh' | 'rewards' | 'schedules'>>(
       dataDir,
       'worldstate/meta.json',
@@ -541,8 +806,16 @@ export async function loadWorldstateHelpers(
     readArtifact<WorldstateHelpersSnapshot['hubs']>(dataDir, 'worldstate/hubs.json'),
     readArtifact<WorldstateHelpersSnapshot['marketZh']>(dataDir, 'worldstate/market-zh.json'),
     readArtifact<WorldstateHelpersSnapshot['rewards']>(dataDir, 'worldstate/rewards.json'),
-    readArtifact<WorldstateHelpersSnapshot['schedules']>(dataDir, 'worldstate/schedules.json'),
+    readArtifact<WorldstateHelpersSnapshot['schedules']['arbitration']>(
+      dataDir,
+      'worldstate/schedules/arbitration.json',
+    ),
+    readArtifact<WorldstateHelpersSnapshot['schedules']['incursions']>(
+      dataDir,
+      'worldstate/schedules/incursions.json',
+    ),
   ])
+  const schedules: WorldstateHelpersSnapshot['schedules'] = { arbitration, incursions }
   return { ...meta, nodeLevels, nodeNames, hubs, marketZh, rewards, schedules }
 }
 
@@ -562,7 +835,12 @@ export async function loadComponentsSnapshot(dataDir = DATA_DIR): Promise<Compon
 }
 
 export async function loadCosmeticsSnapshot(dataDir = DATA_DIR): Promise<CosmeticsSnapshot> {
-  return readArtifact<CosmeticsSnapshot>(dataDir, 'cosmetics/entities.json')
+  const [meta, index] = await Promise.all([
+    readArtifact<Omit<CosmeticsSnapshot, 'entities'>>(dataDir, 'cosmetics/meta.json'),
+    readShardIndex(dataDir, 'cosmetics/index.json'),
+  ])
+  const entities = await loadShardEntries<CosmeticsSnapshot['entities'][number]>(dataDir, index)
+  return { ...meta, entities }
 }
 
 export async function loadCurrenciesSnapshot(dataDir = DATA_DIR): Promise<CurrenciesSnapshot> {

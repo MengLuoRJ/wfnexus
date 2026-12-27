@@ -44,6 +44,14 @@ describe.skipIf(!hasData)('generated dataset integration', () => {
   it('passes all module validators and manifest hash checks', async () => {
     const manifest = await loadDatasetManifest(DATA_DIR)
     expect(manifest.modules.catalog?.counts.items).toBeGreaterThan(0)
+    expect(manifest.modules.catalog?.files['catalog/items/index.json']).toBeDefined()
+    expect(manifest.modules.catalog?.files['catalog/items/warframes.json']).toBeDefined()
+    expect(manifest.modules.catalog?.files['catalog/mods/index.json']).toBeDefined()
+    expect(manifest.modules.codex?.files['codex/index.json']).toBeDefined()
+    expect(manifest.modules.cosmetics?.files['cosmetics/index.json']).toBeDefined()
+    expect(manifest.modules.relics?.files['relics/index.json']).toBeDefined()
+    expect(manifest.modules.worldstate?.files['worldstate/schedules/arbitration.json']).toBeDefined()
+    expect(manifest.modules.catalog?.files['catalog/items.json']).toBeUndefined()
     expect(await verifyManifestFiles(DATA_DIR)).toEqual([])
 
     const [

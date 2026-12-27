@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { DATA_DIR } from '../src/config.js'
+import { loadCatalogSnapshot } from '../src/dataset.js'
 import {
   cnCoverageStats,
   cnNameForEn,
@@ -15,14 +16,14 @@ function readData<T>(relativePath: string): T {
 }
 
 describe('CN name matching table', () => {
-  it('has expanded frames, quests, Prime and Incarnon explicit entries', () => {
+  it('has expanded frames, quests, Prime and Incarnon explicit entries', async () => {
     const stats = cnCoverageStats()
     expect(stats.entries).toBeGreaterThanOrEqual(1343)
     expect(stats.frameCn).toBeGreaterThanOrEqual(193)
     expect(stats.questCn).toBe(50)
 
-    const items = readData<{ nameEn: string; nameZh: string }[]>('catalog/items.json')
-    const resources = readData<{ nameEn: string }[]>('catalog/resources.json')
+    const { items, resources } = await loadCatalogSnapshot()
+    void readData
     const primes = items.filter((item) => / Prime$/i.test(item.nameEn))
     expect(primes.length).toBeGreaterThan(150)
     for (const prime of primes) {

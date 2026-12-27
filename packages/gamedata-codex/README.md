@@ -97,18 +97,25 @@ data/
   report.json                # 覆盖率、官方匹配数、回退、droptables 解析与对账统计
   catalog/
     meta.json                # categories / places / rarities / 版本与来源
-    items.json
-    mods.json
+    items/
+      index.json             # 轻量索引：id/name/category/icon + shard 文件与哈希
+      warframes.json         # 按分类分片：warframes/primary/secondary/melee/companions/archwing/arcanes/landingCraft/gear
+    mods/
+      index.json             # 轻量索引：id/name/type/rarity/icon + shard 文件与哈希
+      warframes.json         # 按类型组分片：warframes/primary/secondary/melee/companions/stances/archwing/rivens/focus/railjack/sets/artifact/other
     resources.json
     drop-names.json          # 掉落名称（en/zh/cn；entity: { module, kind, id } | null，可带 quantity/blueprint）
     drop-rows.json
   codex/
     meta.json                # categories / groups / factions
-    entries.json
+    index.json               # 轻量索引 + shard 文件与哈希
+    categories/enemies.json  # 按 category 分片：enemies/fish/conservation/objects/lore/quests
   components/
     entities.json            # 部件/形态/蓝图（含 parent/recipe/drops）
   cosmetics/
-    entities.json            # 场景/装饰/Noggle/幻纹/纹章/护甲
+    meta.json
+    index.json               # 轻量索引 + shard 文件与哈希
+    scene.json               # 按 kind 分片：scene/decoration/noggle/simulacrum/syandana/emote/stencil/armor/skin/sigil/ephemera
   currencies/
     currencies.json          # 货币实体（Credits/Endo/Kuva/Aya/Höllars/Bits）
   consumables/
@@ -117,8 +124,9 @@ data/
     parts.json               # Railjack Mk I-III 部件实体
   relics/
     meta.json                # refinements / eras
+    index.json               # 轻量索引 + shard 文件与哈希
     items.json               # 奖励物品（按官方 uniqueName 派生的 id）
-    relics.json
+    eras/lith.json           # 按纪元分片：lith/meso/neo/axi/requiem/vanguard
   droptables/
     meta.json                # 官方掉落表分节索引与来源
     sections/<section>.json  # 官方掉落表 21 个分节的解析结果（共 55,282 条）
@@ -145,12 +153,27 @@ data/
     hubs.json                # 赏金 hub 结构（6 个 generated）
     market-zh.json           # 商店/商品中文名（242）
     rewards.json             # Sortie/Archon/Bounty 奖励（en/zh/cn；10 个赏金 hub，含熔城 Casino/Docks/Junkyard 4 档）
-    schedules.json           # 仲裁 44,056 条 / 钢路入侵 1,337 条（browse.wf 基线）
+    schedules/
+      arbitration.json       # 仲裁 44,056 条（browse.wf 基线）
+      incursions.json        # 钢路入侵 1,337 条（browse.wf 基线）
   invigoration/
     meta.json                # sourceVersion / poolHash / 版本与来源
     pool.json                # 有序基础战甲池（含英文代号、名称、图标、禁能量标记）
     buffs.json               # 20 条活化增益（9 进攻 + 11 功能，2 条 energyBased）
 ```
+
+### 按访问边界分片
+
+为了降低内存占用、静态缓存失效范围和单次读取体积，以下大数据集合按访问边界拆分为 shard，并附带轻量 `index.json`（包含 `shardKey`、每个 shard 的 `file/count/bytes/sha256` 以及 id/name/icon 摘要）：
+
+- `catalog/items/*`：按 category 分片
+- `catalog/mods/*`：按 MOD 类型组分片（warframes/primary/secondary/melee/companions/stances/archwing/rivens/focus/railjack/sets/artifact/other）
+- `cosmetics/*`：按 kind 分片（scene/decoration/noggle/simulacrum/syandana/emote/stencil/armor/skin/sigil/ephemera）
+- `codex/categories/*`：按 category 分片
+- `relics/eras/*`：按 era 分片
+- `worldstate/schedules/*`：拆分为 arbitration / incursions
+
+现有包入口的加载器仍返回完整的领域快照（内部会自动合并 shard），Server 可先用 `index.json` 建内存索引，再按需读取 shard；每个模块的 `index.json` 也记录在 manifest 的 `modules.*.files` 中并参与 hash 校验。旧的聚合文件（`catalog/items.json`、`catalog/mods.json`、`codex/entries.json`、`relics/relics.json`、`cosmetics/entities.json`、`worldstate/schedules.json`）不再生成。
 
 运行时可从包入口导入加载器：
 

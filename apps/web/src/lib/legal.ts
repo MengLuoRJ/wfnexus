@@ -109,24 +109,33 @@ export function renderLegalMarkdown(markdown: string): { html: string; toc: Lega
     USE_PROFILES: { html: true },
     FORBID_TAGS: ['style', 'script', 'iframe', 'object', 'embed', 'form', 'input', 'button'],
     FORBID_ATTR: ['style'],
+    RETURN_DOM_FRAGMENT: true,
   })
   const toc: LegalTocItem[] = []
   const seen = new Map<string, number>()
 
-  const html = sanitized
-    .replace(/<h([23])>([\s\S]*?)<\/h\1>/g, (_match, level: string, inner: string) => {
-      const text = inner.replace(/<[^>]+>/g, '').trim()
-      const base = slugifyHeading(text)
-      const count = seen.get(base) ?? 0
-      seen.set(base, count + 1)
-      const id = count === 0 ? base : `${base}-${count + 1}`
-      toc.push({ id, text, depth: Number(level) })
-      return `<h${level} id="${id}">${inner}</h${level}>`
-    })
-    .replace(/<table>/g, '<div class="legal-table-wrap"><table>')
-    .replace(/<\/table>/g, '</table></div>')
+  const container = document.createElement('div')
+  if (sanitized) container.append(sanitized)
 
-  return { html, toc }
+  for (const heading of container.querySelectorAll('h2, h3')) {
+    const text = (heading.textContent ?? '').trim()
+    const depth = Number(heading.tagName.slice(1))
+    const base = slugifyHeading(text)
+    const count = seen.get(base) ?? 0
+    seen.set(base, count + 1)
+    const id = count === 0 ? base : `${base}-${count + 1}`
+    heading.id = id
+    toc.push({ id, text, depth })
+  }
+
+  for (const table of container.querySelectorAll('table')) {
+    const wrapper = document.createElement('div')
+    wrapper.className = 'legal-table-wrap'
+    table.replaceWith(wrapper)
+    wrapper.append(table)
+  }
+
+  return { html: container.innerHTML, toc }
 }
 
 export function getLegalDoc(slug: LegalSlug, locale: string): LegalDocResult {

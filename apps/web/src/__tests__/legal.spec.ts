@@ -82,4 +82,13 @@ describe('legal documents', () => {
     expect(rendered.html).toContain('<h2 id="标题">')
     expect(rendered.toc).toEqual([{ id: '标题', text: '标题', depth: 2 }])
   })
+
+  it('derives heading text and anchors from parsed DOM nodes', () => {
+    const rendered = renderLegalMarkdown('## Hello <em>World</em>\n\n## Hello World')
+    expect(rendered.toc).toEqual([
+      { id: 'hello-world', text: 'Hello World', depth: 2 },
+      { id: 'hello-world-2', text: 'Hello World', depth: 2 },
+    ])
+    expect(rendered.html).toContain('<h2 id="hello-world-2">Hello World</h2>')
+  })
 })

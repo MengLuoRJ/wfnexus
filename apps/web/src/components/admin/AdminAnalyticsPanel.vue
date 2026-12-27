@@ -3,7 +3,9 @@ import { computed, ref } from 'vue'
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import { fetchAdminOverview, type ClientPlatform } from '@/api/admin'
-import AdminLineChart from './AdminLineChart.vue'
+import { buildDailyVisitRows } from '@/lib/adminAnalytics'
+import AdminDailyVisitsTable from './AdminDailyVisitsTable.vue'
+import AdminVisitorTrendChart from './AdminVisitorTrendChart.vue'
 
 const props = defineProps<{
   mode: 'realtime' | 'users'
@@ -68,33 +70,8 @@ const platformActivityRows = computed(() =>
   }),
 )
 
-const labels = computed(() => daily.value.map((item) => item.date))
-
-const visitorSeries = computed(() => [
-  {
-    name: t('adminCenter.realtime.seriesTotal'),
-    color: 'var(--ui-primary)',
-    values: daily.value.map((item) => item.uniqueVisitors),
-  },
-  {
-    name: t('adminCenter.realtime.seriesAnonymous'),
-    color: '#f59e0b',
-    values: daily.value.map((item) =>
-      item.segments
-        .filter((segment) => segment.audience === 'anonymous')
-        .reduce((sum, segment) => sum + segment.uniqueVisitors, 0),
-    ),
-  },
-  {
-    name: t('adminCenter.realtime.seriesAuthenticated'),
-    color: '#10b981',
-    values: daily.value.map((item) =>
-      item.segments
-        .filter((segment) => segment.audience === 'authenticated')
-        .reduce((sum, segment) => sum + segment.uniqueVisitors, 0),
-    ),
-  },
-])
+const dailyVisitRows = computed(() => buildDailyVisitRows(daily.value))
+const dailyVisitRowsDesc = computed(() => [...dailyVisitRows.value].reverse())
 
 const registrationSeries = computed(() => users.value?.series ?? [])
 const registrationMax = computed(() =>
@@ -260,9 +237,19 @@ function platformLabel(platform: ClientPlatform) {
                 {{ t('adminCenter.realtime.trendDescription', { days: overview.days }) }}
               </p>
             </template>
-            <AdminLineChart :labels="labels" :series="visitorSeries" />
+            <AdminVisitorTrendChart :points="dailyVisitRows" />
           </UCard>
         </div>
+
+        <UCard>
+          <template #header>
+            <h3 class="font-semibold text-highlighted">{{ t('adminCenter.realtime.dailyTitle') }}</h3>
+            <p class="mt-1 text-xs text-muted">
+              {{ t('adminCenter.realtime.dailyDescription', { days: overview.days }) }}
+            </p>
+          </template>
+          <AdminDailyVisitsTable :rows="dailyVisitRowsDesc" />
+        </UCard>
       </template>
 
       <template v-else>
@@ -334,9 +321,19 @@ function platformLabel(platform: ClientPlatform) {
                 {{ t('adminCenter.users.visitorTrendDescription', { days: overview.days }) }}
               </p>
             </template>
-            <AdminLineChart :labels="labels" :series="visitorSeries" />
+            <AdminVisitorTrendChart :points="dailyVisitRows" />
           </UCard>
         </div>
+
+        <UCard>
+          <template #header>
+            <h3 class="font-semibold text-highlighted">{{ t('adminCenter.realtime.dailyTitle') }}</h3>
+            <p class="mt-1 text-xs text-muted">
+              {{ t('adminCenter.realtime.dailyDescription', { days: overview.days }) }}
+            </p>
+          </template>
+          <AdminDailyVisitsTable :rows="dailyVisitRowsDesc" />
+        </UCard>
 
         <UCard>
           <template #header>

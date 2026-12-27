@@ -1,0 +1,29 @@
+{
+  "source": "Self-maintained CN long-text overrides keyed by official uniqueName. Values are taken from the official CN update announcement (wf.qq.com/newsDetail.shtml?tid=18972911, 2026-12-11) when available; fields not listed fall back to official Global zh at consumption time.",
+  "items": {
+    "/Lotus/Powersuits/Brysko/Brysko": {
+      "descriptionCn": "他叫幽都暗探。在这个城市里却像个陌生人，总是躲在熔城的阴影里，只有帽子、枪和猎犬陪伴着他。一旦有麻烦，他就会毫不犹豫地亮出“死亡之牌”。",
+      "passiveCn": "核心寻回犬：受到致命伤害后，控制莱卡收集复活幽都暗探所需的灵煞核心。",
+      "abilities": [
+        {
+          "nameCn": "死亡之牌",
+          "descriptionCn": "投掷一连串动能波陶牌，对附近的敌人造成高额电击伤害和异常状态。"
+        },
+        {
+          "nameCn": "围剿",
+          "descriptionCn": "命令幽都暗探忠实的猎犬莱卡围捕附近的敌人，慢慢地将他们引诱过来。任何被困住的敌人所受到的伤害都会分散到所有受影响的敌人身上。"
+        },
+        {
+          "nameCn": "血腥赌局",
+          "descriptionCn": "不惜一切代价结束战斗。激活血腥赌局后，初始伤害降低，剩余伤害则转化为切割异常状态并持续生效。技能攻击获得生命窃取效果和高额多重射击加成。击杀有几率清除切割异常状态。"
+        },
+        {
+          "nameCn": "破核",
+          "descriptionCn": "挥舞幽都暗探那把威力惊人的显赫左轮手枪——破核。致命一击会生成一个超光速球，精准地对附近敌人造成爆发的陶伤害和异常状态。"
+        }
+      ]
+    }
+  },
+  "mods": {},
+  "resources": {}
+}

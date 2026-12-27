@@ -122,6 +122,12 @@ export {
   explicitCnName,
 } from './localization/cn.js'
 export {
+  cnEntityStrings,
+  cnStringsCoverage,
+  type CnAbilityStrings,
+  type CnEntityStrings,
+} from './localization/cn-strings.js'
+export {
   cleanOfficialName,
   cleanOfficialZhName,
   cleanPlace,

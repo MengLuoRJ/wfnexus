@@ -4,6 +4,7 @@ import { arcaneDisplayName, renderArcaneLevelStats } from '../sources/arcane-tex
 import { mergeDropSources } from '../merge/drops.js'
 import { localizeUnlinkedDropNameZh } from '../merge/drop-names.js'
 import { cnNameForEn } from '../localization/cn.js'
+import { cnEntityStrings } from '../localization/cn-strings.js'
 import {
   loadPublicExportOrNull,
   loadRawExport,
@@ -96,6 +97,50 @@ const RESOURCE_TYPE_ORDER = [
 ]
 
 const RARITY_FALLBACK = ['Common', 'Uncommon', 'Rare', 'Legendary']
+
+const PSEUDO_ITEM_UNIQUE_NAMES = new Set([
+  '/Lotus/Powersuits/PowersuitAbilities/Helminth',
+])
+
+const PSEUDO_RESOURCE_PATHS = [/\/Challenges\//i, /\/MuseumDogTag$/i]
+
+function isMiscResource(raw: AnyRecord | undefined): boolean {
+  if (!raw || typeof raw.uniqueName !== 'string') return false
+  if (/^\/Lotus\/Types\/Items\/MiscItems\//.test(raw.uniqueName)) {
+    return !/CapturaDates|SongItems|Gifts|Photobooth/i.test(raw.uniqueName)
+  }
+  return /^\/Lotus\/Types\/Gameplay\/TauHighMoon\/Pickups\/HMSyndicateMedallion[A-F]$/.test(
+    raw.uniqueName,
+  )
+}
+
+function applyCnStrings(
+  entity: {
+    descriptionCn?: string
+    passiveCn?: string
+    abilities?: AbilityEntry[]
+    effects?: EffectEntry[]
+  },
+  strings: ReturnType<typeof cnEntityStrings>,
+): void {
+  if (!strings) return
+  if (strings.descriptionCn) entity.descriptionCn = strings.descriptionCn
+  if (strings.passiveCn) entity.passiveCn = strings.passiveCn
+  if (strings.abilities && entity.abilities) {
+    for (const [index, override] of strings.abilities.entries()) {
+      const ability = entity.abilities[index]
+      if (!ability) continue
+      if (override.nameCn) ability.nameCn = override.nameCn
+      if (override.descriptionCn) ability.descriptionCn = override.descriptionCn
+    }
+  }
+  if (strings.effectsCn && entity.effects) {
+    for (const [index, text] of strings.effectsCn.entries()) {
+      const effect = entity.effects[index]
+      if (effect && text) effect.cn = text
+    }
+  }
+}
 
 const DAMAGE_KEYS = [
   'impact',
@@ -542,6 +587,7 @@ export async function buildCatalogSnapshot(options: {
       if (!raw.uniqueName || !raw.name.trim()) continue
       const uniqueName = raw.uniqueName
       if (itemByUnique.has(uniqueName)) continue
+      if (PSEUDO_ITEM_UNIQUE_NAMES.has(uniqueName)) continue
       const localized = zh[uniqueName] ?? {}
       const overlay = officialOverlayForItem(uniqueName, source.category, maps)
       const officialEn = overlay.en
@@ -690,7 +736,9 @@ export async function buildCatalogSnapshot(options: {
         abilities: abilities.length > 0 ? abilities : fallbackAbilities,
         recipe,
         drops: [...directDrops, ...componentDrops],
+        dataSource: officialEn || officialZh || rawArcanes[uniqueName] ? 'official' : 'wfcd',
       }
+      applyCnStrings(item, cnEntityStrings('items', uniqueName))
       if (source.category === 'arcanes') {
         const rawArcane = rawArcanes[uniqueName]
         if (rawArcane) {
@@ -768,7 +816,9 @@ export async function buildCatalogSnapshot(options: {
       abilities: [],
       recipe: null,
       drops: [],
+      dataSource: officialEn || officialZh ? 'official' : 'wfcd',
     }
+    applyCnStrings(item, cnEntityStrings('items', uniqueName))
     if (officialEn || officialZh) {
       officialItemsMatched.add(uniqueName)
       if (officialZh) officialZhOverlayCount += 1
@@ -832,7 +882,9 @@ export async function buildCatalogSnapshot(options: {
       descriptionZh: descriptionOfficialZh || cleanText(localized.description) || cleanText(raw.description),
       effects,
       drops: compactDrops(Array.isArray(raw.drops) ? raw.drops : [], null),
+      dataSource: officialEn || officialZh ? 'official' : 'wfcd',
     })
+    applyCnStrings(modsOut[modsOut.length - 1], cnEntityStrings('mods', uniqueName))
   }
 
   const resourcesOut: CatalogResource[] = []
@@ -841,6 +893,7 @@ export async function buildCatalogSnapshot(options: {
   function addResource(raw: AnyRecord): void {
     if (!raw || typeof raw.uniqueName !== 'string' || typeof raw.name !== 'string') return
     const uniqueName = raw.uniqueName
+    if (PSEUDO_RESOURCE_PATHS.some((pattern) => pattern.test(uniqueName))) return
     if (seenResourceUnique.has(uniqueName)) return
     const localized = zh[uniqueName] ?? {}
     const officialEn = maps.resources.get(uniqueName)
@@ -863,15 +916,23 @@ export async function buildCatalogSnapshot(options: {
         cleanText(officialZh?.description) ||
         cleanText(localized.description) ||
         cleanText(raw.description),
-      type: cleanText(raw.type) || 'Resource',
+      type:
+        /\/TauHighMoon\/Pickups\/HMSyndicateMedallion[A-F]$/.test(uniqueName)
+          ? 'Medallion'
+          : cleanText(raw.type) === 'Misc'
+            ? 'Resource'
+            : cleanText(raw.type) || 'Resource',
       tradable: Boolean(raw.tradable),
       imageName: cleanText(raw.imageName) || null,
       drops: compactDrops(Array.isArray(raw.drops) ? raw.drops : [], null),
+      dataSource: officialEn || officialZh ? 'official' : 'wfcd',
     })
+    applyCnStrings(resourcesOut[resourcesOut.length - 1], cnEntityStrings('resources', uniqueName))
   }
   for (const raw of resources) addResource(raw)
   for (const raw of misc) {
-    if (!raw || !RESOURCE_MISC_TYPES.has(raw.type)) continue
+    if (!raw) continue
+    if (!RESOURCE_MISC_TYPES.has(raw.type) && !isMiscResource(raw)) continue
     addResource(raw)
   }
   // Deduplicate pack/junction variants, keeping the richest entry per English name.

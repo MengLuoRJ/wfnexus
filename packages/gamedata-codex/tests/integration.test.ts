@@ -50,6 +50,38 @@ describe.skipIf(!hasData)('generated dataset integration', () => {
 
     expect(catalog.items.every((item) => Boolean(item.nameCn))).toBe(true)
     expect(catalog.mods.every((mod) => Boolean(mod.nameCn))).toBe(true)
+    expect(catalog.items.every((item) => Boolean(item.imageUrl))).toBe(true)
+    expect(catalog.items.every((item) => ['official', 'wfcd'].includes(item.dataSource))).toBe(true)
+    expect(catalog.mods.every((mod) => ['official', 'wfcd'].includes(mod.dataSource))).toBe(true)
+    expect(catalog.resources.every((resource) => ['official', 'wfcd'].includes(resource.dataSource))).toBe(true)
+
+    const wfcdMods = catalog.mods.filter((mod) => mod.dataSource === 'wfcd')
+    expect(wfcdMods).toHaveLength(207)
+    expect(new Set(wfcdMods.map((mod) => mod.type))).toEqual(
+      new Set(['Focus Way', 'Plexus Mod', 'Mod Set Mod']),
+    )
+
+    const brysko = catalog.items.find((item) => item.uniqueName === '/Lotus/Powersuits/Brysko/Brysko')
+    expect(brysko?.nameCn).toBe('幽都暗探')
+    expect(brysko?.descriptionCn).toContain('幽都暗探')
+    expect(brysko?.passiveCn).toContain('灵煞核心')
+    expect(brysko?.abilities.map((ability) => ability.nameCn)).toEqual([
+      '死亡之牌',
+      '围剿',
+      '血腥赌局',
+      '破核',
+    ])
+    expect(brysko?.abilities.every((ability) => Boolean(ability.descriptionCn))).toBe(true)
+
+    const specimen = catalog.resources.find((resource) => resource.nameEn === 'Coleoptera Lashalus')
+    expect(specimen?.nameCn).toBe('拉沙利鞘翅虫')
+    expect(specimen?.type).toBe('Medallion')
+    expect(
+      catalog.resources.some((resource) => /\/Challenges\/|\/MuseumDogTag$/.test(resource.uniqueName)),
+    ).toBe(false)
+    expect(catalog.resources.find((resource) => resource.nameEn === 'Sentient Vitalizer')?.nameCn).toBe(
+      '灵煞活化剂',
+    )
     expect(codex.entries.every((entry) => Boolean(entry.nameCn))).toBe(true)
     expect(relics.relics.every((relic) => Boolean(relic.nameCn))).toBe(true)
     expect(market.items.every((item) => Boolean(item.nameCn))).toBe(true)

@@ -16,8 +16,8 @@ function readData<T>(relativePath: string): T {
 describe('CN name matching table', () => {
   it('has expanded frames, quests, Prime and Incarnon explicit entries', () => {
     const stats = cnCoverageStats()
-    expect(stats.entries).toBeGreaterThanOrEqual(1285)
-    expect(stats.frameCn).toBeGreaterThanOrEqual(190)
+    expect(stats.entries).toBeGreaterThanOrEqual(1298)
+    expect(stats.frameCn).toBeGreaterThanOrEqual(193)
     expect(stats.questCn).toBe(50)
 
     const items = readData<{ nameEn: string; nameZh: string }[]>('catalog/items.json')
@@ -42,6 +42,11 @@ describe('CN name matching table', () => {
     )
     expect(cnNameForEn('Bonewidow', '骨骸寡妇')).toBe('骨骸寡妇')
     expect(cnNameForEn('Voidrig', '虚空锐将')).toBe('虚空锐将')
+    expect(cnNameForEn('Brysko', 'Brysko')).toBe('幽都暗探')
+    expect(cnNameForEn('Tau', 'Tau')).toBe('陶星系')
+    expect(cnNameForEn('Sentient Vitalizer', 'Sentient 活化剂')).toBe('灵煞活化剂')
+    expect(cnNameForEn('Fornax Alliance Ace Card', '熔城联盟 A 牌')).toBe('熔城联盟波陶 A 牌')
+    expect(cnNameForEn('Sensate Claws', '感知利爪')).toBe('感知之爪')
     expect(cnNameForEn('A MAN OF FEW WORDS', '沉默寡言的男人')).toBe('沉默寡言的男人')
     // Rule fallback for a Prime item whose base is known but which is not in the explicit table.
     expect(cnNameForEn('Caliban Prime (Test)', 'Caliban Prime (Test)')).toBe(

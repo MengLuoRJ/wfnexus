@@ -31,7 +31,13 @@ export function validateCatalogSnapshot(snapshot: CatalogSnapshot): string[] {
 
   function checkEntity(
     kind: string,
-    entry: { id: string; uniqueName: string; nameEn: string; nameZh: string },
+    entry: {
+      id: string
+      uniqueName: string
+      nameEn: string
+      nameZh: string
+      dataSource?: string
+    },
   ): void {
     if (seenIds.has(entry.id)) errors.push(`duplicate id: ${entry.id}`)
     seenIds.add(entry.id)
@@ -40,6 +46,9 @@ export function validateCatalogSnapshot(snapshot: CatalogSnapshot): string[] {
     entityIds.add(entry.id)
     pushIfBlank(errors, `${kind} ${entry.id} nameEn`, entry.nameEn)
     pushIfBlank(errors, `${kind} ${entry.id} nameZh`, entry.nameZh)
+    if (entry.dataSource !== 'official' && entry.dataSource !== 'wfcd') {
+      errors.push(`${kind} ${entry.id} dataSource is invalid: ${String(entry.dataSource)}`)
+    }
   }
 
   for (const item of snapshot.items ?? []) {

@@ -60,6 +60,7 @@ function fixtures() {
         abilities: [],
         recipe: null,
         drops: [] as [number, number, number][],
+        dataSource: 'official' as const,
       },
     ],
     mods: [
@@ -83,6 +84,7 @@ function fixtures() {
         descriptionZh: '',
         effects: [],
         drops: [] as [number, number, number][],
+        dataSource: 'wfcd' as const,
       },
     ],
     resources: [
@@ -97,6 +99,7 @@ function fixtures() {
         tradable: false,
         imageName: null,
         drops: [] as [number, number, number][],
+        dataSource: 'wfcd' as const,
       },
     ],
     dropNames: [{ en: 'Ash', zh: 'Ash', kind: 'item' as const, entityId: 'item-ash-00000001' }],

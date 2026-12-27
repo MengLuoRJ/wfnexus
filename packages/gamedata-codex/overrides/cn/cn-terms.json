@@ -7710,6 +7710,84 @@
       "席尔火枪灵化之源",
       "宰洛克灵化之源",
       "材料"
+    ],
+    [
+      "Sentient Vitalizer",
+      "Sentient 活化剂",
+      "灵煞活化剂",
+      "资源"
+    ],
+    [
+      "Fornax Alliance Ace Card",
+      "熔城联盟 A 牌",
+      "熔城联盟波陶 A 牌",
+      "资源"
+    ],
+    [
+      "Fornax Alliance Jack Card",
+      "熔城联盟 J 牌",
+      "熔城联盟波陶 J 牌",
+      "资源"
+    ],
+    [
+      "Fornax Alliance Joker Card",
+      "熔城联盟小丑牌",
+      "熔城联盟波陶小丑牌",
+      "资源"
+    ],
+    [
+      "Fornax Alliance King Card",
+      "熔城联盟 K 牌",
+      "熔城联盟波陶 K 牌",
+      "资源"
+    ],
+    [
+      "Fornax Alliance Queen Card",
+      "熔城联盟 Q 牌",
+      "熔城联盟波陶 Q 牌",
+      "资源"
+    ],
+    [
+      "Coleoptera Lashalus",
+      "拉沙利鞘翅虫",
+      "拉沙利鞘翅虫",
+      "资源"
+    ],
+    [
+      "Coprophage Feaster",
+      "食粪饕客",
+      "食粪饕客",
+      "资源"
+    ],
+    [
+      "Blattodea Skitter",
+      "蜚蠊疾行者",
+      "蜚蠊疾行者",
+      "资源"
+    ],
+    [
+      "Mantodea Imperatrix",
+      "螳螂女皇",
+      "螳螂女皇",
+      "资源"
+    ],
+    [
+      "Apexis Gouger",
+      "顶级开膛手",
+      "顶级开膛手",
+      "资源"
+    ],
+    [
+      "Vespidae Lashalus",
+      "拉沙利胡蜂",
+      "拉沙利胡蜂",
+      "资源"
+    ],
+    [
+      "Sensate Claws",
+      "感知利爪",
+      "感知之爪",
+      "MOD"
     ]
   ],
   "frameCn": {
@@ -7903,7 +7981,8 @@
     "baruk": "圣拳武僧",
     "Bonewidow": "骨骸寡妇",
     "Voidrig": "虚空锐将",
-    "Brysko": "Brysko",
+    "Brysko": "幽都暗探",
+    "brysko": "幽都暗探",
     "Helminth": "Helminth"
   },
   "questCn": {
@@ -7933,7 +8012,7 @@
     "Sands of Inaros": "Inaros之沙",
     "Saya's Vigil": "萨娅的守夜",
     "Stolen Dreams": "被偷走的梦",
-    "Tau": "Tau",
+    "Tau": "陶星系",
     "The Archwing": "曲翼",
     "The Deadlock Protocol": "僵局协议",
     "The Duviri Paradox": "双衍悖论",

@@ -15,13 +15,16 @@ export interface EffectEntry {
   rank: number
   en: string
   zh: string
+  cn?: string
 }
 
 export interface AbilityEntry {
   nameEn: string
   nameZh: string
+  nameCn?: string
   descriptionEn: string
   descriptionZh: string
+  descriptionCn?: string
 }
 
 export interface RecipeItem {
@@ -53,6 +56,8 @@ export interface ImageResolution {
   source: ImageSource
 }
 
+export type DataSource = 'official' | 'wfcd'
+
 export interface CatalogItem {
   id: string
   uniqueName: string
@@ -61,6 +66,7 @@ export interface CatalogItem {
   nameCn?: string
   descriptionEn: string
   descriptionZh: string
+  descriptionCn?: string
   category: string
   sourceCategory: string
   type: string
@@ -79,10 +85,12 @@ export interface CatalogItem {
   damage: [string, number][]
   passiveEn: string
   passiveZh: string
+  passiveCn?: string
   effects: EffectEntry[]
   abilities: AbilityEntry[]
   recipe: Recipe | null
   drops: EntityDrop[]
+  dataSource: DataSource
 }
 
 export interface CatalogMod {
@@ -106,8 +114,10 @@ export interface CatalogMod {
   imageSource?: ImageSource
   descriptionEn: string
   descriptionZh: string
+  descriptionCn?: string
   effects: EffectEntry[]
   drops: EntityDrop[]
+  dataSource: DataSource
 }
 
 export interface CatalogResource {
@@ -118,12 +128,14 @@ export interface CatalogResource {
   nameCn?: string
   descriptionEn: string
   descriptionZh: string
+  descriptionCn?: string
   type: string
   tradable: boolean
   imageName: string | null
   imageUrl?: string | null
   imageSource?: ImageSource
   drops: EntityDrop[]
+  dataSource: DataSource
 }
 
 export interface DropName {

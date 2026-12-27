@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { sessionQueryOptions } from '@/api/auth'
+import { fetchMe } from '@/api/me'
 import { queryClient } from '@/lib/query'
 
 declare module 'vue-router' {
@@ -294,6 +295,12 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/account/deleting',
+      name: 'account-deletion-pending',
+      component: () => import('@/views/AccountDeletionPendingView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/admin',
       name: 'admin-center',
       component: () => import('@/views/AdminCenterView.vue'),
@@ -340,6 +347,26 @@ router.beforeEach(async (to) => {
 
   if (to.meta.requiresAuth && !session) {
     return { name: 'login', query: { redirect: to.fullPath } }
+  }
+
+  if (session) {
+    let me = null
+    try {
+      me = await queryClient.ensureQueryData({
+        queryKey: ['me'],
+        queryFn: fetchMe,
+        staleTime: 10_000,
+      })
+    } catch {
+      me = null
+    }
+    const pendingDeletion = Boolean(me?.deletion?.pending)
+    if (pendingDeletion && to.name !== 'account-deletion-pending') {
+      return { name: 'account-deletion-pending' }
+    }
+    if (!pendingDeletion && to.name === 'account-deletion-pending') {
+      return { name: 'account' }
+    }
   }
 
   if (session && typeof to.name === 'string' && guestOnlyRoutes.has(to.name)) {

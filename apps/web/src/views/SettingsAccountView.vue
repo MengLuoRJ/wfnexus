@@ -11,6 +11,7 @@ import { fetchMe, updateNickname, type PlayerSpace } from '@/api/me'
 import AccountFeedbackPanel from '@/components/AccountFeedbackPanel.vue'
 import AccountMessagesPanel from '@/components/AccountMessagesPanel.vue'
 import AccountSecurityPanel from '@/components/AccountSecurityPanel.vue'
+import AccountDeletionPanel from '@/components/AccountDeletionPanel.vue'
 import SettingsExperienceCard from '@/components/SettingsExperienceCard.vue'
 import SettingsRewardCard from '@/components/SettingsRewardCard.vue'
 import {
@@ -342,7 +343,10 @@ function realmDescription(space: PlayerSpace) {
             </UCard>
           </template>
 
-          <AccountSecurityPanel v-else-if="activeTab === 'security'" :email="me.user.email" />
+          <div v-else-if="activeTab === 'security'" class="space-y-5">
+            <AccountSecurityPanel :email="me.user.email" />
+            <AccountDeletionPanel />
+          </div>
 
           <AccountMessagesPanel v-else-if="activeTab === 'messages'" />
 

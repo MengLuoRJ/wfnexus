@@ -3,8 +3,8 @@ title: 'Privacy Policy'
 description: 'How we collect, use, store, share and protect your personal information.'
 order: 1
 version: '1.2'
-updated: '2026-12-26'
-effectiveDate: '2026-12-26'
+updated: '2026-12-27'
+effectiveDate: '2026-12-27'
 ---
 
 WFNexus ("we", "us" or "the Service") is a reference and companion tool for Warframe players. We understand the importance of your personal information and protect it in accordance with applicable data protection laws.
@@ -51,14 +51,22 @@ Published builds, guides, short reviews, wiki revisions and trade orders are sho
 To keep the Service stable and understand feature usage, we process:
 
 - Usage analytics: anonymous visitor identifiers (cookies on the Web; an anonymous daily identifier derived from the access IP or another anonymous identifier on the mobile app), client type, access time, path and sign-in status, used to calculate online users in the last 5 minutes, daily unique visitors, page views and per-platform trends;
-- Error and crash diagnostics: when a page, client or the server encounters an exception, an optionally enabled third-party error monitoring service records the error type and stack trace, the page or API path where it occurred (without query parameters), client type and app version, device and system information, and the time of occurrence to locate and fix faults. Error telemetry is off by default; the error monitoring service is initialized only after you agree to this policy and turn on the “Error telemetry” switch, and reporting stops when you turn it off. We do not intentionally associate this information with your account identity;
-- Server operational logs: for security auditing and troubleshooting, the server records authentication events such as sign-in, registration and two-factor authentication (including IP address, client identifier, time, path and necessary account identifiers), as well as basic information about mutating and failed requests (request method, path, status code, duration, IP address and user ID). Logs do not record passwords, tokens, verification codes or request bodies, and are retained for 30 days by default.
+- Error and crash diagnostics: when a page, client or the server encounters an exception, we use the third-party error monitoring service Sentry (provided by Functional Software, Inc.; see its [Privacy Policy](https://sentry.io/privacy/)) to record the error type and stack trace, the page or API path where it occurred (without query parameters), client type and app version, device and system information, IP address and the time of occurrence, to locate and fix faults. Main uses and activation on each client:
+
+  | Client | Main purpose | Activation |
+  | --- | --- | --- |
+  | Web (wfnexus.net) | Records web script errors, resource and API exceptions to diagnose browser compatibility and page faults | Active when the page loads |
+  | Android / iOS mobile app | Records app crashes, native exceptions and embedded page errors to diagnose device and OS compatibility and stability issues | Error telemetry is off by default; Sentry is initialized only after you agree to this policy and turn on the “Error telemetry” switch, and reporting stops when you turn it off |
+  | Server (API) | Records API exceptions and server errors for operational troubleshooting | Effective only when enabled at deployment |
+
+  Sentry processes the above diagnostic information only as an entrusted processor following our instructions, and we do not intentionally associate this information with your account identity;
+- Server operational, security and audit logs: for security auditing, troubleshooting and legal compliance, the server records authentication and key operation events such as sign-in, registration, sign-out, two-factor verification, password changes, account deletion and data exports (including IP address, client identifier, time, path and necessary account identifiers), as well as basic information about mutating and failed requests (request method, path, status code, duration, IP address and user ID). Logs do not record passwords, tokens, verification codes or request bodies, and are retained for 180 days (at least 6 months) by default. Account deletion audit records are retained for at least 6 months.
 
 This data is used only for aggregate analysis, security auditing and troubleshooting, and is not used for advertising, profiling or cross-site tracking. When you are not signed in, we do not associate anonymous identifiers with your real identity.
 
 ### 1.5 Email Communications
 
-When you register, verify your email, reset your password, change your password or receive security notices, we send emails to the address you provided through our email delivery service. We do not use your email address for marketing.
+When you register, verify your email, reset your password, change your password, request or cancel account deletion, complete account deletion or receive security notices, we send emails to the address you provided through our email delivery service. We do not use your email address for marketing. The recipient address for deletion notification emails is kept only as long as needed for delivery and deleted promptly after sending, for no more than 7 days.
 
 ### 1.6 Public Third-Party Data
 
@@ -110,7 +118,8 @@ You can clear local storage in your browser or mobile app settings; clearing app
 
 - The native mobile app (Android / iOS) stores the sign-in token in platform secure storage to keep you signed in; the embedded web preview environment uses session-level storage rather than plaintext persistent storage.
 - The mobile app uses embedded page local storage for the interface preferences and guest local data listed in 3.2; clearing app data or uninstalling the app deletes this data as well.
-- The current version uses network access permission only and has not enabled message push or local notification subscriptions; if we launch push, local notifications, photo library, camera, file storage or other features requiring system permissions in the future, we will update this policy and request your authorization before use.
+- Error telemetry on mobile is off by default: the error monitoring service is initialized and starts reporting only after you actively turn on the “Error telemetry” switch in the first-launch notice; you can also turn it off at any time in Settings.
+- The current version uses network access (including network state) permission only, to load game data and support the error diagnostics service, and has not enabled message push or local notification subscriptions; if we launch push, local notifications, photo library, camera, file storage or other features requiring system permissions in the future, we will update this policy and request your authorization before use.
 - If you download or update the app through an app store, the app store operator may process download, installation, update and store-provided diagnostics under its own rules.
 - When the network is unavailable, the mobile app may be unable to load the latest game data or submit actions; a stored sign-in state is revalidated with the server when connectivity returns.
 
@@ -119,15 +128,15 @@ You can clear local storage in your browser or mobile app settings; clearing app
 We do not sell your personal information. We share or disclose necessary information only in the following cases:
 
 - **Infrastructure and technical service providers**: to provide servers, databases, caching, email delivery, error monitoring (if enabled), app store distribution and other services, we may entrust providers with data necessary to operate the Service and require them to maintain confidentiality and security;
-- **Content you make public**: published builds, guides, short reviews, wiki revisions and trade orders are shown to other signed-in users or visitors according to feature settings; wiki revisions may include the author nickname and edit summary;
-- **Administrator moderation**: authorized administrators may access relevant content and account information to the extent necessary to handle reports, reply to feedback tickets, send site messages, review wiki revisions and maintain service security;
+- **Content you make public**: published builds, guides, short reviews, wiki revisions and trade orders are shown to other signed-in users or visitors according to feature settings; wiki revisions may include the author nickname and edit summary. After account deletion completes, content you published publicly is retained and displayed anonymously as "已注销用户";
+- **Administrator moderation**: authorized administrators may access relevant content and account information to the extent necessary to handle reports, reply to feedback tickets, send site messages, review wiki revisions and maintain service security. After account deletion completes, submitter and reporter identities in feedback tickets and moderation reports are anonymized as "已注销用户（ID）" and the records are retained as needed for operations and compliance;
 - **Legal requirements and protection of rights**: when required by laws and regulations, by judicial or administrative authorities, or necessary to protect the rights and interests of users, the public or us;
 - **With your consent**: in other cases, we will obtain your explicit consent in advance.
 
 ## 5. Storage and Protection
 
 - **Location**: your information is stored on servers used by us or our service providers and may be located outside your country or region. Where cross-border transfer occurs, we will fulfill applicable legal requirements.
-- **Retention**: account information is retained while your account is in use; analytics data is retained for 90 days by default; server operational logs are retained for 30 days by default; verification codes, sessions and security lockout records are retained as long as necessary for their purposes; guest local data remains on your device until you clear it or it is merged after sign-in. Retention periods may be adjusted within the lawful scope according to operational needs and legal requirements. After you request deletion of your account or data, we will delete or anonymize it after verifying your identity; information required by law or necessary to handle disputes may be retained for the statutory period.
+- **Retention**: account information is retained while your account is in use; analytics data is retained for 90 days by default; server operational, security and audit logs as well as account deletion operation records are retained for 180 days (at least 6 months) by default; verification codes, sessions and security lockout records are retained as long as necessary for their purposes; guest local data remains on your device until you clear it or it is merged after sign-in. After you request account deletion, the account enters a 7-day deletion countdown during which other features are disabled but you can sign in to cancel; when the countdown ends, your email, nickname, sign-in credentials, two-factor configuration, sessions and verification codes, both data spaces and common account personal data are deleted or anonymized. Published builds, guides, reviews, comments and wiki revisions are retained and displayed as "已注销用户"; identities in feedback tickets and moderation reports are anonymized as "已注销用户（ID）" and retained; data in database backups is removed as backups rotate and is not used for other purposes. Security and audit logs required by law are retained for the statutory period and used only for security and compliance purposes. Retention periods may be adjusted within the lawful scope according to operational needs and legal requirements.
 - **Security**: we use HTTPS transport, password hashing, server-only session cookies on the Web, platform secure storage on mobile, access controls, device management, two-factor authentication and rate limiting to protect information. No internet environment is absolutely secure. If a personal information security incident occurs, we will take remedial measures and notify you as required by law.
 
 ## 6. Your Rights
@@ -136,7 +145,7 @@ To the extent permitted by applicable law, you have the right to:
 
 - Access and copy your account information and personal data;
 - Correct or complete inaccurate or incomplete information (you can edit most personal data in the Personal Center; nickname changes must follow the rules published on the page and are limited to once per UTC calendar month);
-- Delete personal information or close your account. Account closure currently requires contacting us at the email below; we will process it after verifying your identity;
+- Delete personal information or close your account. You can request account deletion on Web, mobile and other platforms via Personal Center → Account Security → Delete Account, entering your email or nickname and completing two-factor verification (if enabled) as instructed on the page. A 7-day deletion countdown starts after submission; during this period you can sign in and cancel on the "Account deletion in progress" page, and after the countdown ends we will process it as described in Section 5. You may also contact us at the email below for assistance;
 - Withdraw consent, restrict or object to processing (withdrawal does not affect processing carried out on the basis of consent before withdrawal);
 - Clear local storage data in your browser or device (on the Web, clear site data in browser settings; on mobile, clear app data or uninstall the app);
 - Request an explanation of our personal information processing rules.

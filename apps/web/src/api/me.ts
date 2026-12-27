@@ -24,9 +24,22 @@ export type MeUser = {
   twoFactorEnabled: boolean
 }
 
+export type AccountDeletionInfo = {
+  pending: boolean
+  requestedAt: string | null
+  scheduledDeleteAt: string | null
+  deletedAt: string | null
+  confirmation: {
+    type: 'email' | 'nickname'
+    value: string
+  } | null
+  graceDays: number
+}
+
 export type MeResponse = {
   user: MeUser
   spaces: PlayerSpace[]
+  deletion: AccountDeletionInfo
 }
 
 export type NicknameUpdateResponse = {

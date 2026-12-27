@@ -110,6 +110,32 @@ export interface AdminLoginHistoryResponse {
   serverTime: string
 }
 
+export interface AdminAuditLogRecord {
+  id: string
+  action: string
+  actorType: string
+  actorUserId: string | null
+  actorLabel: string | null
+  actorDetail: string | null
+  targetUserId: string | null
+  targetLabel: string | null
+  targetDetail: string | null
+  ipAddress: string | null
+  userAgent: string | null
+  platform: string | null
+  metadata: Record<string, unknown>
+  createdAt: string
+}
+
+export interface AdminAuditLogResponse {
+  items: AdminAuditLogRecord[]
+  total: number
+  page: number
+  pageSize: number
+  totalPages: number
+  serverTime: string
+}
+
 export interface FeedbackReply {
   id: string
   body: string
@@ -170,6 +196,19 @@ export async function sendAdminMessage(
 export async function fetchAdminLoginHistory(page = 1): Promise<AdminLoginHistoryResponse> {
   const { data } = await http.get<AdminLoginHistoryResponse>('/api/v1/admin/audit/logins', {
     params: { page },
+  })
+  return data
+}
+
+export async function fetchAdminAuditLogs(input: {
+  page?: number
+  prefix?: string
+} = {}): Promise<AdminAuditLogResponse> {
+  const { data } = await http.get<AdminAuditLogResponse>('/api/v1/admin/audit/logs', {
+    params: {
+      page: input.page ?? 1,
+      ...(input.prefix ? { prefix: input.prefix } : {}),
+    },
   })
   return data
 }

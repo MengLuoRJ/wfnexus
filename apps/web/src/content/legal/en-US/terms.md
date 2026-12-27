@@ -43,7 +43,7 @@ These terms apply to the WFNexus website (wfnexus.net), mobile app (Android, iOS
 
 3.5 If you notice abnormal sign-ins, credential leaks or other security issues, change your password promptly, sign out of other devices and contact us at the email below.
 
-3.6 There is currently no self-service account closure. To delete your account and related data, contact us at [support@wfnexus.net](mailto:support@wfnexus.net); we will process it after verifying your identity. Records required by law will be retained for the statutory period.
+3.6 You can request account deletion on Web, mobile and other platforms via Personal Center → Account Security → Delete Account, completing email or nickname confirmation and two-factor verification (if enabled) as instructed on the page. After submission, the account enters a 7-day deletion countdown during which other features are disabled, but you can sign in and cancel on the "Account deletion in progress" page. When the countdown ends, account information and personal data are deleted or anonymized under the Privacy Policy; content you published publicly is retained and displayed anonymously as "已注销用户", and identities in feedback tickets and moderation records are anonymized as "已注销用户（ID）" and retained. Records required by law are retained for the statutory period. You may also contact us at [support@wfnexus.net](mailto:support@wfnexus.net) for assistance.
 
 ## 4. User Conduct
 

@@ -1950,6 +1950,11 @@ export default {
       sortie: { title: '每日突击（Sortie）' },
       arbitration: { title: '仲裁任务（Arbitration）' },
       steelPathIncursions: { title: '钢铁之路每日入侵（Incursions）' },
+      steelPathShop: {
+        title: '钢铁之路商店每周兑换（Steel Path Honors）',
+        subtitle: '本周奖励：{reward} · {cost} 钢铁精华',
+        rotationSubtitle: '本周轮换：{items}',
+      },
       nightwaveDaily: {
         title: '午夜电波日常挑战（{count} 项）',
         subtitle: '今日共有 {count} 项日常挑战，每日刷新后重置。',
@@ -3687,6 +3692,7 @@ export default {
   "types": {
     "cycle": "生态循环",
     "task": "每日/每周任务",
+    "calendarSeason": "1999 日历季度",
     "voidTrader": "虚空商人",
     "weaponShop": "信条/终末武器",
     "darvo": "达沃每日特惠",
@@ -3700,7 +3706,8 @@ export default {
   },
   "typeDescriptions": {
     "cycle": "地球、希图斯、奥布山谷、魔胎之境、扎里曼、双衍王境循环切换。",
-    "task": "突击、执刑官猎杀、深层/时光科研、沉沦之地、午夜电波等刷新与未完成提醒。",
+    "task": "突击、执刑官猎杀、深层/时光科研、沉沦之地、钢铁之路商店、午夜电波等刷新与未完成提醒。",
+    "calendarSeason": "1999 日历季度刷新，以及季度结束前提醒。",
     "voidTrader": "虚空商人到达与离开前提醒。",
     "weaponShop": "信条与终末武器轮换刷新，或指定武器/属性出现。",
     "darvo": "达沃每日特惠更新，或指定商品出现时提醒。",
@@ -3805,6 +3812,12 @@ export default {
       "beforeExpiry": "本轮结束前提醒",
       "lastBeforeExpiry": "本轮结束前最后一个指定时间提醒"
     },
+    "calendarTriggers": {
+      "refresh": "新季度刷新时通知",
+      "beforeExpiry": "季度结束前提醒"
+    },
+    "beforeBy": "提前 {duration}",
+    "calendarHint": "1999 日历季度刷新和结束前提醒；可同时选择多个提前时间。",
     "minutes": "分钟",
     "taskHint": "未完成提醒会按待办中的完成状态判断，并自动将任务加入当前周期的待办。每日提醒与最后提醒按订阅时区计算。",
     "voidTriggers": {
@@ -3851,6 +3864,7 @@ export default {
     "endpoints": "接收端",
     "endpointHint": "通知中心始终会保存记录；这里选择需要实时提醒与推送的端。桌面应用端已预留，客户端上线后可用。",
     "timezone": "时区",
+    "timezoneSearchPlaceholder": "搜索时区",
     "timezoneHint": "用于计算每日提醒、结束前提醒与最后提醒的本地时间。",
     "enabled": "启用订阅",
     "devices": "接收设备",

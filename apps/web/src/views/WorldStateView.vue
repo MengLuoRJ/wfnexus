@@ -2300,6 +2300,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                         <UBadge v-if="data.steelPath" color="warning" variant="soft" size="sm">
                           {{ remainingLabel(data.steelPath.expiry) }}
                         </UBadge>
+                        <TodoQuickAddButton :task="systemTaskBySource('steelPathShop')" />
                         <UButton
                           variant="link"
                           color="primary"
@@ -2449,6 +2450,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                         <UBadge v-if="data.descendia" color="neutral" variant="soft" size="sm">
                           {{ remainingLabel(data.descendia.expiry) }}
                         </UBadge>
+                        <TodoQuickAddButton :task="systemTaskBySource('descendia')" />
                         <UButton
                           variant="link"
                           color="primary"
@@ -3418,9 +3420,12 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
               <template #header>
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <h3 class="font-semibold text-highlighted">{{ t('worldstate.sections.descendia') }}</h3>
-                  <UBadge v-if="data.descendia" color="neutral" variant="soft" size="sm">
-                    {{ remainingLabel(data.descendia.expiry) }}
-                  </UBadge>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <UBadge v-if="data.descendia" color="neutral" variant="soft" size="sm">
+                      {{ remainingLabel(data.descendia.expiry) }}
+                    </UBadge>
+                    <TodoQuickAddButton :task="systemTaskBySource('descendia')" />
+                  </div>
                 </div>
               </template>
               <div v-if="data.descendia" class="space-y-4">
@@ -3704,6 +3709,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                       {{ remainingLabel(data.steelPath.expiry) }}
                     </UBadge>
                     <TodoQuickAddButton :task="systemTaskBySource('steelPathIncursions')" />
+                    <TodoQuickAddButton :task="systemTaskBySource('steelPathShop')" />
                   </div>
                 </div>
               </template>
@@ -4051,9 +4057,12 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
               <template #header>
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <h3 class="font-semibold text-highlighted">{{ t('worldstate.sections.teshinShop') }}</h3>
-                  <UBadge v-if="data.steelPath" color="warning" variant="soft" size="sm">
-                    {{ remainingLabel(data.steelPath.expiry) }}
-                  </UBadge>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <UBadge v-if="data.steelPath" color="warning" variant="soft" size="sm">
+                      {{ remainingLabel(data.steelPath.expiry) }}
+                    </UBadge>
+                    <TodoQuickAddButton :task="systemTaskBySource('steelPathShop')" />
+                  </div>
                 </div>
               </template>
               <div v-if="data.steelPath" class="space-y-3">

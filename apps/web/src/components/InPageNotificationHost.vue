@@ -47,22 +47,29 @@ function openToast(toast: ToastNotification): void {
           <span class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <UIcon name="i-tabler-bell" class="size-4" />
           </span>
-          <button
+          <UButton
             type="button"
-            class="min-w-0 flex-1 text-left focus-visible:outline-none"
+            variant="ghost"
+            color="neutral"
+            block
+            class="min-w-0 flex-1 justify-start p-0 text-left font-normal focus-visible:outline-none"
             @click="openToast(toast)"
           >
-            <p class="truncate text-sm font-semibold text-highlighted">{{ toast.item.title }}</p>
-            <p class="mt-0.5 line-clamp-3 text-xs leading-5 text-muted">{{ toast.item.body }}</p>
-          </button>
-          <button
+            <span class="min-w-0">
+              <span class="block truncate text-sm font-semibold text-highlighted">{{ toast.item.title }}</span>
+              <span class="mt-0.5 line-clamp-3 block text-xs leading-5 text-muted">{{ toast.item.body }}</span>
+            </span>
+          </UButton>
+          <UButton
             type="button"
-            class="flex size-7 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-elevated hover:text-highlighted"
+            variant="ghost"
+            color="neutral"
+            size="xs"
+            square
+            icon="i-tabler-x"
             :aria-label="t('notifications.dismiss')"
             @click="store.dismissToast(toast.item.id)"
-          >
-            <UIcon name="i-tabler-x" class="size-4" />
-          </button>
+          />
         </div>
       </div>
     </TransitionGroup>

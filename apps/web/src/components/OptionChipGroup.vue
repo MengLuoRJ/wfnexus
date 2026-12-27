@@ -18,21 +18,19 @@ function toggle(key: string) {
 
 <template>
   <div class="flex flex-wrap gap-1.5" role="group">
-    <button
+    <UButton
       v-for="option in options"
       :key="option.key"
       type="button"
-      class="rounded-full border px-2.5 py-1 text-xs font-medium transition-colors"
-      :class="
-        modelValue.includes(option.key)
-          ? 'border-primary bg-primary text-inverted shadow-sm'
-          : 'border-default bg-elevated/50 text-toned hover:border-primary/40 hover:text-highlighted'
-      "
+      size="xs"
+      class="rounded-full font-medium"
+      :color="modelValue.includes(option.key) ? 'primary' : 'neutral'"
+      :variant="modelValue.includes(option.key) ? 'solid' : 'outline'"
       :aria-pressed="modelValue.includes(option.key)"
       :data-testid="testIdPrefix ? `${testIdPrefix}-${option.key}` : undefined"
       @click="toggle(option.key)"
     >
       {{ option.label }}
-    </button>
+    </UButton>
   </div>
 </template>

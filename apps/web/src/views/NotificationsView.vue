@@ -69,6 +69,7 @@ watch(
 const TYPE_ICONS: Record<NotificationType, string> = {
   cycle: 'i-tabler-sun-moon',
   task: 'i-tabler-checklist',
+  calendarSeason: 'i-tabler-calendar-event',
   voidTrader: 'i-tabler-shopping-cart',
   weaponShop: 'i-tabler-sword',
   darvo: 'i-tabler-discount',
@@ -196,26 +197,30 @@ function goPage(next: number) {
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <div class="inline-flex items-center rounded-full border border-default bg-elevated/60 p-0.5" role="group">
-          <button
+          <UButton
             type="button"
-            class="rounded-full px-3 py-1 text-xs font-medium transition-colors"
-            :class="status === 'all' ? 'bg-primary text-inverted' : 'text-muted hover:text-highlighted'"
+            size="xs"
+            class="rounded-full"
+            :color="status === 'all' ? 'primary' : 'neutral'"
+            :variant="status === 'all' ? 'solid' : 'ghost'"
             :aria-pressed="status === 'all'"
             data-testid="notifications-filter-all"
             @click="status = 'all'"
           >
             {{ t('notifications.filterAll') }}
-          </button>
-          <button
+          </UButton>
+          <UButton
             type="button"
-            class="rounded-full px-3 py-1 text-xs font-medium transition-colors"
-            :class="status === 'unread' ? 'bg-primary text-inverted' : 'text-muted hover:text-highlighted'"
+            size="xs"
+            class="rounded-full"
+            :color="status === 'unread' ? 'primary' : 'neutral'"
+            :variant="status === 'unread' ? 'solid' : 'ghost'"
             :aria-pressed="status === 'unread'"
             data-testid="notifications-filter-unread"
             @click="status = 'unread'"
           >
             {{ t('notifications.filterUnread') }}
-          </button>
+          </UButton>
         </div>
         <UButton
           v-if="!embedded"
@@ -294,17 +299,22 @@ function goPage(next: number) {
               <span v-if="!item.read" class="size-2 rounded-full bg-primary" :aria-label="t('notifications.unread')" />
               <span class="text-xs text-muted">{{ formatDate(item.createdAt) }}</span>
             </div>
-            <button
+            <UButton
               type="button"
-              class="mt-1 block max-w-full text-left"
+              variant="ghost"
+              color="neutral"
+              block
+              class="mt-1 h-auto max-w-full justify-start p-0 text-left font-normal"
               :class="item.link ? 'cursor-pointer' : 'cursor-default'"
               @click="openItem(item)"
             >
-              <span class="block text-sm font-semibold text-highlighted" :class="item.read ? '' : 'text-highlighted'">
-                {{ item.title }}
+              <span class="block w-full whitespace-normal">
+                <span class="block text-sm font-semibold text-highlighted">
+                  {{ item.title }}
+                </span>
+                <span class="mt-0.5 block text-sm leading-5 text-muted">{{ item.body }}</span>
               </span>
-              <span class="mt-0.5 block text-sm leading-5 text-muted">{{ item.body }}</span>
-            </button>
+            </UButton>
             <div v-if="item.data.todo" class="mt-2 flex flex-wrap items-center gap-2">
               <UButton
                 size="xs"

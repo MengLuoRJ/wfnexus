@@ -18,6 +18,7 @@ import { conciseDeviceName } from '@/lib/deviceName'
 import { enableBrowserNotifications } from '@/lib/webPush'
 import { usePreferencesStore } from '@/stores/preferences'
 import OptionChipGroup from '@/components/OptionChipGroup.vue'
+import OptionChipSelect from '@/components/OptionChipSelect.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -48,6 +49,7 @@ const preferences = usePreferencesStore()
 const SUBSCRIPTION_TYPE_KEYS: SubscriptionType[] = [
   'cycle',
   'task',
+  'calendarSeason',
   'voidTrader',
   'weaponShop',
   'darvo',
@@ -63,6 +65,7 @@ const SUBSCRIPTION_TYPE_KEYS: SubscriptionType[] = [
 const TYPE_ICONS: Record<SubscriptionType, string> = {
   cycle: 'i-tabler-sun-moon',
   task: 'i-tabler-checklist',
+  calendarSeason: 'i-tabler-calendar-event',
   voidTrader: 'i-tabler-shopping-cart',
   weaponShop: 'i-tabler-sword',
   darvo: 'i-tabler-discount',
@@ -82,6 +85,8 @@ const VOID_LEAVE_LABEL_KEYS: Record<number, string> = {
   60: 'leaveHours1',
   30: 'leaveMinutes30',
 }
+const TASK_BEFORE_PRESETS = [60, 120, 360, 720, 1440] as const
+const CALENDAR_BEFORE_PRESETS = [43200, 10080, 4320, 1440, 720, 60] as const
 
 interface SelectedItem {
   uniqueName: string
@@ -108,6 +113,8 @@ const form = reactive({
   taskBeforeMinutes: 60,
   taskLast: false,
   taskLastTime: '21:00',
+  calendarRefresh: true,
+  calendarBefore: [] as string[],
   voidArrival: true,
   voidLeave: [] as number[],
   weaponShopId: 'ergoGlast',
@@ -161,6 +168,8 @@ function applyDefaults() {
     taskBeforeMinutes: 60,
     taskLast: false,
     taskLastTime: '21:00',
+    calendarRefresh: true,
+    calendarBefore: [],
     voidArrival: true,
     voidLeave: [],
     weaponShopId: 'ergoGlast',
@@ -239,6 +248,20 @@ function applySubscription(subscription: SubscriptionDto) {
         if (trigger.type === 'last-before-expiry') {
           form.taskLast = true
           if (typeof trigger.time === 'string') form.taskLastTime = trigger.time
+        }
+      }
+      break
+    }
+    case 'calendarSeason': {
+      const triggers = Array.isArray(params.triggers)
+        ? (params.triggers as Array<Record<string, unknown>>)
+        : []
+      form.calendarRefresh = false
+      form.calendarBefore = []
+      for (const trigger of triggers) {
+        if (trigger.type === 'refresh') form.calendarRefresh = true
+        if (trigger.type === 'before-expiry' && typeof trigger.minutes === 'number') {
+          form.calendarBefore.push(String(trigger.minutes))
         }
       }
       break
@@ -372,6 +395,23 @@ const typeOptions = computed(() =>
 const cycleOptions = computed(() =>
   (props.catalog?.cycles ?? []).map((cycle) => ({ key: cycle.id, label: cycle.label })),
 )
+const cycleModeOptions = computed(() => [
+  { key: 'next', label: t('subscriptions.editor.cycleModes.next') },
+  { key: 'each', label: t('subscriptions.editor.cycleModes.each') },
+  { key: 'change', label: t('subscriptions.editor.cycleModes.change') },
+])
+const weaponModeOptions = computed(() => [
+  { key: 'refresh', label: t('subscriptions.editor.weaponModes.refresh') },
+  { key: 'offer', label: t('subscriptions.editor.weaponModes.offer') },
+])
+const darvoModeOptions = computed(() => [
+  { key: 'any', label: t('subscriptions.editor.darvoModes.any') },
+  { key: 'items', label: t('subscriptions.editor.darvoModes.items') },
+])
+const eventModeOptions = computed(() => [
+  { key: 'any', label: t('subscriptions.editor.eventModes.any') },
+  { key: 'specific', label: t('subscriptions.editor.eventModes.specific') },
+])
 const cycleStateOptions = computed(
   () =>
     props.catalog?.cycles.find((cycle) => cycle.id === form.cycleId)?.states ??
@@ -407,6 +447,42 @@ const shopOptions = computed(() =>
 const shopWeapons = computed(
   () => props.catalog?.weaponShops.find((shop) => shop.id === form.weaponShopId)?.weapons ?? [],
 )
+
+function durationLabel(minutes: number): string {
+  const isEn = preferences.locale === 'en-US'
+  if (minutes % 1440 === 0) {
+    const days = minutes / 1440
+    return isEn ? `${days} ${days === 1 ? 'day' : 'days'}` : `${days} 天`
+  }
+  if (minutes % 60 === 0) {
+    const hours = minutes / 60
+    return isEn ? `${hours} ${hours === 1 ? 'hour' : 'hours'}` : `${hours} 小时`
+  }
+  return isEn ? `${minutes} min` : `${minutes} 分钟`
+}
+
+const calendarBeforeOptions = computed(() => {
+  const values = new Set<number>(CALENDAR_BEFORE_PRESETS)
+  for (const value of form.calendarBefore) {
+    const parsed = Number(value)
+    if (Number.isFinite(parsed) && parsed > 0) values.add(parsed)
+  }
+  return [...values]
+    .sort((a, b) => b - a)
+    .map((minutes) => ({
+      key: String(minutes),
+      label: t('subscriptions.editor.beforeBy', { duration: durationLabel(minutes) }),
+    }))
+})
+
+function taskBeforePresetLabel(minutes: number): string {
+  return t('subscriptions.editor.beforeBy', { duration: durationLabel(minutes) })
+}
+
+function selectTaskBeforePreset(minutes: number) {
+  form.taskBefore = true
+  form.taskBeforeMinutes = minutes
+}
 
 const timezoneOptions = computed(() => {
   const fallback = [
@@ -546,6 +622,19 @@ function buildParams(): Record<string, unknown> | null {
         return null
       }
       return { sourceKey: form.taskSource, triggers }
+    }
+    case 'calendarSeason': {
+      const triggers: Array<Record<string, unknown>> = []
+      if (form.calendarRefresh) triggers.push({ type: 'refresh' })
+      const minutesList = [...new Set(form.calendarBefore.map((value) => Number(value)))]
+        .filter((minutes) => Number.isFinite(minutes) && minutes >= 5 && minutes <= 129600)
+        .sort((a, b) => b - a)
+      for (const minutes of minutesList) triggers.push({ type: 'before-expiry', minutes })
+      if (triggers.length === 0) {
+        error.value = t('subscriptions.errors.triggerRequired')
+        return null
+      }
+      return { triggers }
     }
     case 'voidTrader': {
       const triggers: Array<Record<string, unknown>> = []
@@ -767,16 +856,13 @@ const editing = computed(() => Boolean(props.subscription))
             {{ t('subscriptions.editor.type') }}
           </p>
           <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-            <button
+            <UButton
               v-for="option in typeOptions"
               :key="option.key"
               type="button"
-              class="flex items-start gap-2 rounded-xl border p-2.5 text-left transition-colors"
-              :class="
-                form.type === option.key
-                  ? 'border-primary bg-primary/10'
-                  : 'border-default bg-elevated/30 hover:border-primary/40'
-              "
+              :color="form.type === option.key ? 'primary' : 'neutral'"
+              :variant="form.type === option.key ? 'soft' : 'outline'"
+              class="h-auto w-full items-start justify-start gap-2 rounded-xl p-2.5 text-left"
               :aria-pressed="form.type === option.key"
               :data-testid="`subscription-type-${option.key}`"
               @click="form.type = option.key"
@@ -786,11 +872,11 @@ const editing = computed(() => Boolean(props.subscription))
                 class="mt-0.5 size-4 shrink-0"
                 :class="form.type === option.key ? 'text-primary' : 'text-muted'"
               />
-              <span class="min-w-0">
+              <span class="min-w-0 whitespace-normal">
                 <span class="block text-xs font-semibold text-highlighted">{{ option.label }}</span>
                 <span class="mt-0.5 block text-[11px] leading-4 text-muted">{{ option.description }}</span>
               </span>
-            </button>
+            </UButton>
           </div>
         </section>
         <section v-else class="flex items-center gap-2 rounded-xl border border-default bg-elevated/30 px-3 py-2 text-sm">
@@ -800,23 +886,13 @@ const editing = computed(() => Boolean(props.subscription))
 
         <!-- Cycle -->
         <section v-if="form.type === 'cycle'" class="space-y-3">
-          <div class="grid gap-3 sm:grid-cols-2">
-            <label class="block space-y-1">
-              <span class="text-xs font-medium text-muted">{{ t('subscriptions.editor.cycle') }}</span>
-              <select v-model="form.cycleId" class="form-select">
-                <option v-for="option in cycleOptions" :key="option.key" :value="option.key">
-                  {{ option.label }}
-                </option>
-              </select>
-            </label>
-            <label class="block space-y-1">
-              <span class="text-xs font-medium text-muted">{{ t('subscriptions.editor.mode') }}</span>
-              <select v-model="form.cycleMode" class="form-select">
-                <option value="next">{{ t('subscriptions.editor.cycleModes.next') }}</option>
-                <option value="each">{{ t('subscriptions.editor.cycleModes.each') }}</option>
-                <option value="change">{{ t('subscriptions.editor.cycleModes.change') }}</option>
-              </select>
-            </label>
+          <div class="space-y-1.5">
+            <p class="text-xs font-medium text-muted">{{ t('subscriptions.editor.cycle') }}</p>
+            <OptionChipSelect v-model="form.cycleId" :options="cycleOptions" test-id-prefix="cycle-option" />
+          </div>
+          <div class="space-y-1.5">
+            <p class="text-xs font-medium text-muted">{{ t('subscriptions.editor.mode') }}</p>
+            <OptionChipSelect v-model="form.cycleMode" :options="cycleModeOptions" test-id-prefix="cycle-mode" />
           </div>
           <div v-if="form.cycleMode !== 'change'" class="space-y-1.5">
             <p class="text-xs font-medium text-muted">{{ t('subscriptions.editor.states') }}</p>
@@ -826,58 +902,64 @@ const editing = computed(() => Boolean(props.subscription))
 
         <!-- Task -->
         <section v-if="form.type === 'task'" class="space-y-3">
-          <label class="block space-y-1">
-            <span class="text-xs font-medium text-muted">{{ t('subscriptions.editor.taskSource') }}</span>
-            <select v-model="form.taskSource" class="form-select">
-              <option v-for="option in taskSourceOptions" :key="option.key" :value="option.key">
-                {{ option.label }}
-              </option>
-            </select>
-          </label>
+          <div class="space-y-1.5">
+            <p class="text-xs font-medium text-muted">{{ t('subscriptions.editor.taskSource') }}</p>
+            <OptionChipSelect
+              v-model="form.taskSource"
+              :options="taskSourceOptions"
+              test-id-prefix="task-source"
+            />
+          </div>
           <div class="space-y-2">
             <p class="text-xs font-medium text-muted">{{ t('subscriptions.editor.triggers') }}</p>
-            <div class="space-y-2 rounded-xl border border-default bg-elevated/20 p-3">
-              <label class="flex items-center gap-2 text-sm">
-                <input v-model="form.taskNewCycle" type="checkbox" class="size-4 accent-primary" />
-                <span>{{ t('subscriptions.editor.taskTriggers.newCycle') }}</span>
-              </label>
-              <div class="flex flex-wrap items-center gap-2 text-sm">
-                <label class="flex items-center gap-2">
-                  <input v-model="form.taskDaily" type="checkbox" class="size-4 accent-primary" />
-                  <span>{{ t('subscriptions.editor.taskTriggers.daily') }}</span>
-                </label>
-                <input
+            <div class="space-y-3 rounded-xl border border-default bg-elevated/20 p-3">
+              <UCheckbox v-model="form.taskNewCycle" :label="t('subscriptions.editor.taskTriggers.newCycle')" />
+              <div class="flex flex-wrap items-center gap-2">
+                <UCheckbox v-model="form.taskDaily" :label="t('subscriptions.editor.taskTriggers.daily')" />
+                <UInput
                   v-model="form.taskDailyTime"
                   type="time"
-                  class="form-input w-28"
+                  class="w-32"
                   :disabled="!form.taskDaily"
                   @click="!form.taskDaily && toggleTaskTime('taskDaily')"
                 />
               </div>
-              <div class="flex flex-wrap items-center gap-2 text-sm">
-                <label class="flex items-center gap-2">
-                  <input v-model="form.taskBefore" type="checkbox" class="size-4 accent-primary" />
-                  <span>{{ t('subscriptions.editor.taskTriggers.beforeExpiry') }}</span>
-                </label>
-                <input
-                  v-model.number="form.taskBeforeMinutes"
-                  type="number"
-                  min="5"
-                  max="10080"
-                  class="form-input w-24"
-                  :disabled="!form.taskBefore"
-                />
-                <span class="text-xs text-muted">{{ t('subscriptions.editor.minutes') }}</span>
+              <div class="space-y-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <UCheckbox v-model="form.taskBefore" :label="t('subscriptions.editor.taskTriggers.beforeExpiry')" />
+                  <UInputNumber
+                    v-model="form.taskBeforeMinutes"
+                    :min="5"
+                    :max="10080"
+                    :increment="false"
+                    :decrement="false"
+                    class="w-32"
+                    :disabled="!form.taskBefore"
+                  />
+                  <span class="text-xs text-muted">{{ t('subscriptions.editor.minutes') }}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 pl-6">
+                  <UButton
+                    v-for="minutes in TASK_BEFORE_PRESETS"
+                    :key="minutes"
+                    type="button"
+                    size="xs"
+                    class="rounded-full"
+                    :color="form.taskBefore && Number(form.taskBeforeMinutes) === minutes ? 'primary' : 'neutral'"
+                    :variant="form.taskBefore && Number(form.taskBeforeMinutes) === minutes ? 'solid' : 'outline'"
+                    :data-testid="`task-before-preset-${minutes}`"
+                    @click="selectTaskBeforePreset(minutes)"
+                  >
+                    {{ taskBeforePresetLabel(minutes) }}
+                  </UButton>
+                </div>
               </div>
-              <div class="flex flex-wrap items-center gap-2 text-sm">
-                <label class="flex items-center gap-2">
-                  <input v-model="form.taskLast" type="checkbox" class="size-4 accent-primary" />
-                  <span>{{ t('subscriptions.editor.taskTriggers.lastBeforeExpiry') }}</span>
-                </label>
-                <input
+              <div class="flex flex-wrap items-center gap-2">
+                <UCheckbox v-model="form.taskLast" :label="t('subscriptions.editor.taskTriggers.lastBeforeExpiry')" />
+                <UInput
                   v-model="form.taskLastTime"
                   type="time"
-                  class="form-input w-28"
+                  class="w-32"
                   :disabled="!form.taskLast"
                 />
               </div>
@@ -886,27 +968,43 @@ const editing = computed(() => Boolean(props.subscription))
           </div>
         </section>
 
+        <!-- 1999 calendar season -->
+        <section v-if="form.type === 'calendarSeason'" class="space-y-3">
+          <p class="text-xs font-medium text-muted">{{ t('subscriptions.editor.triggers') }}</p>
+          <div class="space-y-3 rounded-xl border border-default bg-elevated/20 p-3">
+            <UCheckbox
+              v-model="form.calendarRefresh"
+              :label="t('subscriptions.editor.calendarTriggers.refresh')"
+              data-testid="calendar-refresh-trigger"
+            />
+            <div class="space-y-1.5">
+              <p class="text-xs text-muted">{{ t('subscriptions.editor.calendarTriggers.beforeExpiry') }}</p>
+              <OptionChipGroup
+                v-model="form.calendarBefore"
+                :options="calendarBeforeOptions"
+                test-id-prefix="calendar-before"
+              />
+            </div>
+            <p class="text-xs text-muted">{{ t('subscriptions.editor.calendarHint') }}</p>
+          </div>
+        </section>
+
         <!-- Void trader -->
         <section v-if="form.type === 'voidTrader'" class="space-y-3">
           <p class="text-xs font-medium text-muted">{{ t('subscriptions.editor.triggers') }}</p>
-          <div class="space-y-2 rounded-xl border border-default bg-elevated/20 p-3">
-            <label class="flex items-center gap-2 text-sm">
-              <input v-model="form.voidArrival" type="checkbox" class="size-4 accent-primary" />
-              <span>{{ t('subscriptions.editor.voidTriggers.arrival') }}</span>
-            </label>
+          <div class="space-y-3 rounded-xl border border-default bg-elevated/20 p-3">
+            <UCheckbox v-model="form.voidArrival" :label="t('subscriptions.editor.voidTriggers.arrival')" />
             <div class="space-y-1.5">
               <p class="text-xs text-muted">{{ t('subscriptions.editor.voidTriggers.beforeExpiry') }}</p>
               <div class="flex flex-wrap gap-1.5">
-                <button
+                <UButton
                   v-for="minutes in VOID_LEAVE_PRESETS"
                   :key="minutes"
                   type="button"
-                  class="rounded-full border px-2.5 py-1 text-xs font-medium transition-colors"
-                  :class="
-                    form.voidLeave.includes(minutes)
-                      ? 'border-primary bg-primary text-inverted'
-                      : 'border-default bg-default text-toned hover:border-primary/40'
-                  "
+                  size="xs"
+                  class="rounded-full"
+                  :color="form.voidLeave.includes(minutes) ? 'primary' : 'neutral'"
+                  :variant="form.voidLeave.includes(minutes) ? 'solid' : 'outline'"
                   :aria-pressed="form.voidLeave.includes(minutes)"
                   :data-testid="`void-leave-${minutes}`"
                   @click="
@@ -916,7 +1014,7 @@ const editing = computed(() => Boolean(props.subscription))
                   "
                 >
                   {{ t(`subscriptions.editor.voidTriggers.${VOID_LEAVE_LABEL_KEYS[minutes]}`) }}
-                </button>
+                </UButton>
               </div>
             </div>
           </div>
@@ -924,22 +1022,13 @@ const editing = computed(() => Boolean(props.subscription))
 
         <!-- Weapon shop -->
         <section v-if="form.type === 'weaponShop'" class="space-y-3">
-          <div class="grid gap-3 sm:grid-cols-2">
-            <label class="block space-y-1">
-              <span class="text-xs font-medium text-muted">{{ t('subscriptions.editor.shop') }}</span>
-              <select v-model="form.weaponShopId" class="form-select">
-                <option v-for="option in shopOptions" :key="option.key" :value="option.key">
-                  {{ option.label }}
-                </option>
-              </select>
-            </label>
-            <label class="block space-y-1">
-              <span class="text-xs font-medium text-muted">{{ t('subscriptions.editor.mode') }}</span>
-              <select v-model="form.weaponMode" class="form-select">
-                <option value="refresh">{{ t('subscriptions.editor.weaponModes.refresh') }}</option>
-                <option value="offer">{{ t('subscriptions.editor.weaponModes.offer') }}</option>
-              </select>
-            </label>
+          <div class="space-y-1.5">
+            <p class="text-xs font-medium text-muted">{{ t('subscriptions.editor.shop') }}</p>
+            <OptionChipSelect v-model="form.weaponShopId" :options="shopOptions" test-id-prefix="weapon-shop" />
+          </div>
+          <div class="space-y-1.5">
+            <p class="text-xs font-medium text-muted">{{ t('subscriptions.editor.mode') }}</p>
+            <OptionChipSelect v-model="form.weaponMode" :options="weaponModeOptions" test-id-prefix="weapon-mode" />
           </div>
           <template v-if="form.weaponMode === 'offer'">
             <div class="space-y-1.5">
@@ -956,12 +1045,12 @@ const editing = computed(() => Boolean(props.subscription))
             </div>
             <label class="block max-w-52 space-y-1">
               <span class="text-xs font-medium text-muted">{{ t('subscriptions.editor.minBonus') }}</span>
-              <input
+              <UInput
                 v-model="form.weaponMinBonus"
                 type="number"
-                min="0"
-                max="100"
-                class="form-input"
+                :min="0"
+                :max="100"
+                class="w-full"
                 :placeholder="t('subscriptions.editor.minBonusPlaceholder')"
               />
             </label>
@@ -971,36 +1060,7 @@ const editing = computed(() => Boolean(props.subscription))
 
         <!-- Darvo -->
         <section v-if="form.type === 'darvo'" class="space-y-3">
-          <div class="flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              class="rounded-full border px-3 py-1 text-xs font-medium"
-              :class="
-                form.darvoMode === 'any'
-                  ? 'border-primary bg-primary text-inverted'
-                  : 'border-default bg-elevated/40 text-toned'
-              "
-              :aria-pressed="form.darvoMode === 'any'"
-              data-testid="darvo-mode-any"
-              @click="form.darvoMode = 'any'"
-            >
-              {{ t('subscriptions.editor.darvoModes.any') }}
-            </button>
-            <button
-              type="button"
-              class="rounded-full border px-3 py-1 text-xs font-medium"
-              :class="
-                form.darvoMode === 'items'
-                  ? 'border-primary bg-primary text-inverted'
-                  : 'border-default bg-elevated/40 text-toned'
-              "
-              :aria-pressed="form.darvoMode === 'items'"
-              data-testid="darvo-mode-items"
-              @click="form.darvoMode = 'items'"
-            >
-              {{ t('subscriptions.editor.darvoModes.items') }}
-            </button>
-          </div>
+          <OptionChipSelect v-model="form.darvoMode" :options="darvoModeOptions" test-id-prefix="darvo-mode" />
           <template v-if="form.darvoMode === 'items'">
             <div class="flex gap-2">
               <UInput
@@ -1023,11 +1083,14 @@ const editing = computed(() => Boolean(props.subscription))
               </UButton>
             </div>
             <div v-if="form.darvoResults.length > 0" class="max-h-44 space-y-1 overflow-y-auto rounded-xl border border-default p-2">
-              <button
+              <UButton
                 v-for="item in form.darvoResults"
                 :key="item.uniqueName"
                 type="button"
-                class="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-elevated"
+                variant="ghost"
+                color="neutral"
+                block
+                class="justify-between"
                 @click="toggleDarvoItem(item)"
               >
                 <span class="truncate">{{ item.name }}</span>
@@ -1036,19 +1099,22 @@ const editing = computed(() => Boolean(props.subscription))
                   class="size-4 shrink-0"
                   :class="supportedDarvoKeys.has(item.uniqueName) ? 'text-primary' : 'text-muted'"
                 />
-              </button>
+              </UButton>
             </div>
             <div v-if="form.darvoItems.length > 0" class="flex flex-wrap gap-1.5">
-              <button
+              <UButton
                 v-for="item in form.darvoItems"
                 :key="item.uniqueName"
                 type="button"
-                class="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs text-primary"
+                size="xs"
+                color="primary"
+                variant="soft"
+                class="rounded-full"
+                trailing-icon="i-tabler-x"
                 @click="toggleDarvoItem(item)"
               >
-                <span>{{ item.name }}</span>
-                <UIcon name="i-tabler-x" class="size-3.5" />
-              </button>
+                {{ item.name }}
+              </UButton>
             </div>
           </template>
         </section>
@@ -1066,30 +1132,26 @@ const editing = computed(() => Boolean(props.subscription))
           <div class="space-y-1.5">
             <p class="text-xs font-medium text-muted">{{ t('subscriptions.editor.timings') }}</p>
             <div class="flex flex-wrap gap-1.5">
-              <button
+              <UButton
                 type="button"
-                class="rounded-full border px-2.5 py-1 text-xs font-medium"
-                :class="
-                  form.arbiStart
-                    ? 'border-primary bg-primary text-inverted'
-                    : 'border-default bg-elevated/40 text-toned'
-                "
+                size="xs"
+                class="rounded-full"
+                :color="form.arbiStart ? 'primary' : 'neutral'"
+                :variant="form.arbiStart ? 'solid' : 'outline'"
                 :aria-pressed="form.arbiStart"
                 data-testid="arbi-start"
                 @click="form.arbiStart = !form.arbiStart"
               >
                 {{ t('subscriptions.editor.timingStart') }}
-              </button>
-              <button
+              </UButton>
+              <UButton
                 v-for="minutes in [30, 60]"
                 :key="minutes"
                 type="button"
-                class="rounded-full border px-2.5 py-1 text-xs font-medium"
-                :class="
-                  form.arbiBefore.includes(minutes)
-                    ? 'border-primary bg-primary text-inverted'
-                    : 'border-default bg-elevated/40 text-toned'
-                "
+                size="xs"
+                class="rounded-full"
+                :color="form.arbiBefore.includes(minutes) ? 'primary' : 'neutral'"
+                :variant="form.arbiBefore.includes(minutes) ? 'solid' : 'outline'"
                 :aria-pressed="form.arbiBefore.includes(minutes)"
                 :data-testid="`arbi-before-${minutes}`"
                 @click="
@@ -1099,7 +1161,7 @@ const editing = computed(() => Boolean(props.subscription))
                 "
               >
                 {{ t('subscriptions.editor.beforeStart', { minutes }) }}
-              </button>
+              </UButton>
             </div>
           </div>
         </section>
@@ -1177,11 +1239,14 @@ const editing = computed(() => Boolean(props.subscription))
               </UButton>
             </div>
             <div v-if="form.invasionRewardResults.length > 0" class="max-h-44 space-y-1 overflow-y-auto rounded-xl border border-default p-2">
-              <button
+              <UButton
                 v-for="item in form.invasionRewardResults"
                 :key="item.uniqueName"
                 type="button"
-                class="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-elevated"
+                variant="ghost"
+                color="neutral"
+                block
+                class="justify-between"
                 @click="toggleInvasionReward(item)"
               >
                 <span class="truncate">{{ item.name }}</span>
@@ -1190,19 +1255,22 @@ const editing = computed(() => Boolean(props.subscription))
                   class="size-4 shrink-0"
                   :class="selectedInvasionRewardKeys.has(item.uniqueName) ? 'text-primary' : 'text-muted'"
                 />
-              </button>
+              </UButton>
             </div>
             <div v-if="form.invasionRewardItems.length > 0" class="flex flex-wrap gap-1.5">
-              <button
+              <UButton
                 v-for="item in form.invasionRewardItems"
                 :key="item.uniqueName"
                 type="button"
-                class="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs text-primary"
+                size="xs"
+                color="primary"
+                variant="soft"
+                class="rounded-full"
+                trailing-icon="i-tabler-x"
                 @click="toggleInvasionReward(item)"
               >
-                <span>{{ item.name }}</span>
-                <UIcon name="i-tabler-x" class="size-3.5" />
-              </button>
+                {{ item.name }}
+              </UButton>
             </div>
           </div>
           <p class="text-xs text-muted">{{ t('subscriptions.editor.anyHint') }}</p>
@@ -1210,58 +1278,25 @@ const editing = computed(() => Boolean(props.subscription))
 
         <!-- Event -->
         <section v-if="form.type === 'event'" class="space-y-3">
-          <div class="flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              class="rounded-full border px-3 py-1 text-xs font-medium"
-              :class="
-                form.eventMode === 'any'
-                  ? 'border-primary bg-primary text-inverted'
-                  : 'border-default bg-elevated/40 text-toned'
-              "
-              :aria-pressed="form.eventMode === 'any'"
-              data-testid="event-mode-any"
-              @click="form.eventMode = 'any'"
-            >
-              {{ t('subscriptions.editor.eventModes.any') }}
-            </button>
-            <button
-              type="button"
-              class="rounded-full border px-3 py-1 text-xs font-medium"
-              :class="
-                form.eventMode === 'specific'
-                  ? 'border-primary bg-primary text-inverted'
-                  : 'border-default bg-elevated/40 text-toned'
-              "
-              :aria-pressed="form.eventMode === 'specific'"
-              data-testid="event-mode-specific"
-              @click="form.eventMode = 'specific'"
-            >
-              {{ t('subscriptions.editor.eventModes.specific') }}
-            </button>
-          </div>
+          <OptionChipSelect v-model="form.eventMode" :options="eventModeOptions" test-id-prefix="event-mode" />
           <template v-if="form.eventMode === 'specific'">
             <div
               v-if="(catalog?.currentEvents ?? []).length > 0"
               class="max-h-44 space-y-1 overflow-y-auto rounded-xl border border-default p-2"
             >
-              <label
+              <UCheckbox
                 v-for="event in catalog?.currentEvents ?? []"
                 :key="event.id"
-                class="flex items-start gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-elevated"
-              >
-                <input
-                  type="checkbox"
-                  class="mt-0.5 size-4 accent-primary"
-                  :checked="form.eventIds.includes(event.id)"
-                  @change="
-                    form.eventIds = form.eventIds.includes(event.id)
-                      ? form.eventIds.filter((id) => id !== event.id)
-                      : [...form.eventIds, event.id]
-                  "
-                />
-                <span class="min-w-0 break-words">{{ event.label }}</span>
-              </label>
+                :model-value="form.eventIds.includes(event.id)"
+                :label="event.label"
+                class="items-start px-2 py-1.5"
+                @update:model-value="
+                  (checked) =>
+                    (form.eventIds = checked
+                      ? [...form.eventIds, event.id]
+                      : form.eventIds.filter((id) => id !== event.id))
+                "
+              />
             </div>
             <p v-else class="text-xs text-muted">{{ t('subscriptions.editor.noCurrentEvents') }}</p>
           </template>
@@ -1304,66 +1339,57 @@ const editing = computed(() => Boolean(props.subscription))
               class="flex flex-wrap items-center gap-1.5"
               data-testid="subscription-device-list"
             >
-              <button
+              <UButton
                 type="button"
-                class="rounded-full border px-2.5 py-1 text-xs font-medium transition-colors"
-                :class="
-                  allDevicesSelected
-                    ? 'border-primary bg-primary text-inverted shadow-sm'
-                    : 'border-default bg-elevated/50 text-toned hover:border-primary/40 hover:text-highlighted'
-                "
+                size="xs"
+                class="rounded-full"
+                :color="allDevicesSelected ? 'primary' : 'neutral'"
+                :variant="allDevicesSelected ? 'solid' : 'soft'"
                 :aria-pressed="allDevicesSelected"
                 data-testid="subscription-device-all"
                 @click="toggleAllDevices"
               >
                 {{ t('subscriptions.editor.allDevices') }}
-              </button>
-              <button
+              </UButton>
+              <UButton
                 v-for="device in orderedDevices"
                 :key="device.id"
                 type="button"
-                class="rounded-full border px-2.5 py-1 text-xs font-medium transition-colors"
-                :class="
-                  form.deviceIds.includes(device.id)
-                    ? 'border-primary bg-primary text-inverted shadow-sm'
-                    : 'border-default bg-elevated/50 text-toned hover:border-primary/40 hover:text-highlighted'
-                "
+                size="xs"
+                class="rounded-full"
+                :color="form.deviceIds.includes(device.id) ? 'primary' : 'neutral'"
+                :variant="form.deviceIds.includes(device.id) ? 'solid' : 'soft'"
                 :aria-pressed="form.deviceIds.includes(device.id)"
                 :data-testid="`subscription-device-${device.id}`"
                 @click="toggleDevice(device.id)"
               >
                 {{ deviceTitle(device) }}
                 <span v-if="device.id === currentDeviceId">（{{ t('subscriptions.devices.current') }}）</span>
-              </button>
+              </UButton>
             </div>
           </div>
-          <label class="block max-w-md space-y-1">
-            <span class="text-xs font-medium text-muted">{{ t('subscriptions.editor.timezone') }}</span>
-            <select v-model="form.timezone" class="form-select" data-testid="subscription-timezone">
-              <option v-for="zone in timezoneOptions" :key="zone" :value="zone">{{ zone }}</option>
-            </select>
-            <span class="block text-xs text-muted">{{ t('subscriptions.editor.timezoneHint') }}</span>
-          </label>
+          <div class="block max-w-md space-y-1">
+            <p class="text-xs font-medium text-muted">{{ t('subscriptions.editor.timezone') }}</p>
+            <USelectMenu
+              v-model="form.timezone"
+              :items="timezoneOptions"
+              :search-input="{ placeholder: t('subscriptions.editor.timezoneSearchPlaceholder') }"
+              class="w-full"
+              data-testid="subscription-timezone"
+            />
+            <p class="text-xs text-muted">{{ t('subscriptions.editor.timezoneHint') }}</p>
+          </div>
           <div class="flex items-center justify-between gap-3 rounded-xl border border-default bg-elevated/20 px-3 py-2.5">
             <div class="min-w-0">
               <p class="text-sm font-medium text-highlighted">{{ t('subscriptions.editor.enabled') }}</p>
               <p class="mt-0.5 text-xs text-muted">{{ t('subscriptions.editor.enabledHint') }}</p>
             </div>
-            <button
-              type="button"
-              role="switch"
-              :aria-checked="form.enabled"
+            <USwitch
+              v-model="form.enabled"
+              color="primary"
               :aria-label="t('subscriptions.editor.enabled')"
-              class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors"
-              :class="form.enabled ? 'bg-primary' : 'bg-elevated border border-default'"
               data-testid="subscription-enabled-switch"
-              @click="form.enabled = !form.enabled"
-            >
-              <span
-                class="inline-block size-4 rounded-full bg-white shadow-sm transition-transform"
-                :class="form.enabled ? 'translate-x-5' : 'translate-x-1'"
-              />
-            </button>
+            />
           </div>
         </section>
 
@@ -1381,26 +1407,3 @@ const editing = computed(() => Boolean(props.subscription))
     </template>
   </UModal>
 </template>
-
-<style scoped>
-.form-select {
-  width: 100%;
-  border-radius: 0.5rem;
-  border: 1px solid var(--ui-border);
-  background-color: var(--ui-bg);
-  padding: 0.5rem 0.75rem;
-  font-size: 0.875rem;
-  color: var(--ui-text-highlighted);
-}
-.form-input {
-  border-radius: 0.5rem;
-  border: 1px solid var(--ui-border);
-  background-color: var(--ui-bg);
-  padding: 0.375rem 0.6rem;
-  font-size: 0.875rem;
-  color: var(--ui-text-highlighted);
-}
-.form-input:disabled {
-  opacity: 0.5;
-}
-</style>

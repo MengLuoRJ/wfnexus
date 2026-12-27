@@ -2009,6 +2009,11 @@ export default {
       sortie: { title: 'Daily Sortie' },
       arbitration: { title: 'Arbitration' },
       steelPathIncursions: { title: 'Steel Path Incursions' },
+      steelPathShop: {
+        title: 'Steel Path Honors weekly exchange',
+        subtitle: 'Weekly reward: {reward} · {cost} Steel Essence',
+        rotationSubtitle: 'This rotation: {items}',
+      },
       nightwaveDaily: {
         title: 'Nightwave daily challenges ({count})',
         subtitle: '{count} daily challenges today; resets at daily reset.',
@@ -3757,6 +3762,7 @@ export default {
   "types": {
     "cycle": "World cycles",
     "task": "Daily / weekly tasks",
+    "calendarSeason": "1999 Calendar season",
     "voidTrader": "Void Trader",
     "weaponShop": "Tenet / Coda weapons",
     "darvo": "Darvo's Deal",
@@ -3770,7 +3776,8 @@ export default {
   },
   "typeDescriptions": {
     "cycle": "Earth, Cetus, Orb Vallis, Cambion Drift, Zariman and Duviri cycle changes.",
-    "task": "Refresh and incomplete-task reminders for Sortie, Archon Hunt, Archimedea, Descendia and Nightwave.",
+    "task": "Refresh and incomplete-task reminders for Sortie, Archon Hunt, Archimedea, Descendia, Steel Path Honors shop and Nightwave.",
+    "calendarSeason": "1999 Calendar season refresh and end-of-season reminders.",
     "voidTrader": "Void Trader arrival and departure reminders.",
     "weaponShop": "Tenet / Coda weapon rotation refreshes, or specific weapons and elements.",
     "darvo": "New Darvo deals or specific items.",
@@ -3875,6 +3882,12 @@ export default {
       "beforeExpiry": "Remind before the cycle ends",
       "lastBeforeExpiry": "Remind at the last chosen time before the cycle ends"
     },
+    "calendarTriggers": {
+      "refresh": "Notify when a new season refreshes",
+      "beforeExpiry": "Remind before the season ends"
+    },
+    "beforeBy": "{duration} before",
+    "calendarHint": "1999 Calendar season refresh and end-of-season reminders; select multiple lead times if needed.",
     "minutes": "minutes",
     "taskHint": "Incomplete reminders use the completion state in Todos and automatically add the task to the current cycle in Todos. Daily and final reminders use the subscription timezone.",
     "voidTriggers": {
@@ -3921,6 +3934,7 @@ export default {
     "endpoints": "Delivery endpoints",
     "endpointHint": "The Notification Center always keeps the record; choose which clients should receive real-time alerts and push. Desktop app is reserved for the future client.",
     "timezone": "Timezone",
+    "timezoneSearchPlaceholder": "Search time zones",
     "timezoneHint": "Used for daily reminders, pre-expiry reminders and final reminders.",
     "enabled": "Enable subscription",
     "devices": "Receiving devices",

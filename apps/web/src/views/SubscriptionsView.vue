@@ -150,9 +150,15 @@ watch(
   { immediate: true },
 )
 
+const localeOptions = computed(() => [
+  { value: 'zh-CN', label: t('subscriptions.settings.localeZh') },
+  { value: 'en-US', label: t('subscriptions.settings.localeEn') },
+])
+
 const TYPE_ICONS: Record<SubscriptionType, string> = {
   cycle: 'i-tabler-sun-moon',
   task: 'i-tabler-checklist',
+  calendarSeason: 'i-tabler-calendar-event',
   voidTrader: 'i-tabler-shopping-cart',
   weaponShop: 'i-tabler-sword',
   darvo: 'i-tabler-discount',
@@ -436,6 +442,34 @@ function describeSubscription(subscription: SubscriptionDto): string {
       })
       return join([source?.label ?? String(params.sourceKey ?? ''), triggerTexts.join(locale.value === 'en-US' ? ', ' : '、')])
     }
+    case 'calendarSeason': {
+      const triggers = Array.isArray(params.triggers)
+        ? (params.triggers as Array<Record<string, unknown>>)
+        : []
+      const texts = triggers.map((trigger) => {
+        if (trigger.type === 'refresh') return t('subscriptions.editor.calendarTriggers.refresh')
+        if (trigger.type === 'before-expiry') {
+          const minutes = Number(trigger.minutes ?? 0)
+          const days = minutes / 1440
+          const isEn = locale.value === 'en-US'
+          const duration =
+            Number.isInteger(days) && days >= 1
+              ? isEn
+                ? `${days} ${days === 1 ? 'day' : 'days'}`
+                : `${days} 天`
+              : minutes % 60 === 0
+                ? isEn
+                  ? `${minutes / 60} ${minutes === 60 ? 'hour' : 'hours'}`
+                  : `${minutes / 60} 小时`
+                : isEn
+                  ? `${minutes} min`
+                  : `${minutes} 分钟`
+          return t('subscriptions.editor.beforeBy', { duration })
+        }
+        return ''
+      })
+      return texts.filter(Boolean).join(locale.value === 'en-US' ? ', ' : '、')
+    }
     case 'voidTrader': {
       const triggers = Array.isArray(params.triggers)
         ? (params.triggers as Array<Record<string, unknown>>)
@@ -588,20 +622,24 @@ function formatDate(value: string): string {
     </div>
 
     <div class="inline-flex items-center rounded-full border border-default bg-elevated/60 p-0.5" role="group" data-testid="subscriptions-tabs">
-      <button
+      <UButton
         type="button"
-        class="rounded-full px-3 py-1 text-xs font-medium transition-colors"
-        :class="activeTab === 'subscriptions' ? 'bg-primary text-inverted' : 'text-muted hover:text-highlighted'"
+        size="xs"
+        class="rounded-full"
+        :color="activeTab === 'subscriptions' ? 'primary' : 'neutral'"
+        :variant="activeTab === 'subscriptions' ? 'solid' : 'ghost'"
         :aria-pressed="activeTab === 'subscriptions'"
         data-testid="subscriptions-tab-manage"
         @click="setTab('subscriptions')"
       >
         {{ t('subscriptions.tabs.subscriptions') }}
-      </button>
-      <button
+      </UButton>
+      <UButton
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors"
-        :class="activeTab === 'notifications' ? 'bg-primary text-inverted' : 'text-muted hover:text-highlighted'"
+        size="xs"
+        class="rounded-full"
+        :color="activeTab === 'notifications' ? 'primary' : 'neutral'"
+        :variant="activeTab === 'notifications' ? 'solid' : 'ghost'"
         :aria-pressed="activeTab === 'notifications'"
         data-testid="subscriptions-tab-notifications"
         @click="setTab('notifications')"
@@ -614,7 +652,7 @@ function formatDate(value: string): string {
         >
           {{ notificationsStore.unreadCount }}
         </span>
-      </button>
+      </UButton>
     </div>
 
     <template v-if="activeTab === 'subscriptions'">
@@ -704,19 +742,27 @@ function formatDate(value: string): string {
             <h2 class="text-base font-semibold text-highlighted">{{ t('subscriptions.settings.title') }}</h2>
             <p class="text-xs leading-5 text-muted">{{ t('subscriptions.settings.description') }}</p>
             <div class="grid gap-3 sm:grid-cols-2">
-              <label class="block space-y-1">
-                <span class="text-xs font-medium text-muted">{{ t('subscriptions.settings.timezone') }}</span>
-                <select v-model="settingsTimezone" class="form-select" data-testid="settings-timezone">
-                  <option v-for="zone in timezoneOptions" :key="zone" :value="zone">{{ zone }}</option>
-                </select>
-              </label>
-              <label class="block space-y-1">
-                <span class="text-xs font-medium text-muted">{{ t('subscriptions.settings.locale') }}</span>
-                <select v-model="settingsLocale" class="form-select" data-testid="settings-locale">
-                  <option value="zh-CN">{{ t('subscriptions.settings.localeZh') }}</option>
-                  <option value="en-US">{{ t('subscriptions.settings.localeEn') }}</option>
-                </select>
-              </label>
+              <div class="space-y-1">
+                <p class="text-xs font-medium text-muted">{{ t('subscriptions.settings.timezone') }}</p>
+                <USelectMenu
+                  v-model="settingsTimezone"
+                  :items="timezoneOptions"
+                  :search-input="{ placeholder: t('subscriptions.editor.timezoneSearchPlaceholder') }"
+                  class="w-full"
+                  data-testid="settings-timezone"
+                />
+              </div>
+              <div class="space-y-1">
+                <p class="text-xs font-medium text-muted">{{ t('subscriptions.settings.locale') }}</p>
+                <USelect
+                  v-model="settingsLocale"
+                  :items="localeOptions"
+                  value-key="value"
+                  label-key="label"
+                  class="w-full"
+                  data-testid="settings-locale"
+                />
+              </div>
             </div>
             <div class="flex justify-end">
               <UButton
@@ -952,15 +998,3 @@ function formatDate(value: string): string {
     />
   </div>
 </template>
-
-<style scoped>
-.form-select {
-  width: 100%;
-  border-radius: 0.5rem;
-  border: 1px solid var(--ui-border);
-  background-color: var(--ui-bg);
-  padding: 0.5rem 0.75rem;
-  font-size: 0.875rem;
-  color: var(--ui-text-highlighted);
-}
-</style>

@@ -86,7 +86,13 @@ const DAILY_SYSTEM_SOURCES = new Set([
   'steelPathIncursions',
   'nightwaveDaily',
 ])
-const WEEKLY_SYSTEM_SOURCES = new Set(['archonHunt', 'nightwaveWeekly', 'descendia', 'clanWeekly'])
+const WEEKLY_SYSTEM_SOURCES = new Set([
+  'archonHunt',
+  'nightwaveWeekly',
+  'descendia',
+  'steelPathShop',
+  'clanWeekly',
+])
 
 export function inferSystemCategory(sourceKey: string): TodoCategory {
   if (DAILY_SYSTEM_SOURCES.has(sourceKey)) return 'daily'
@@ -561,6 +567,28 @@ export function buildSystemTasks(worldState: WorldStateDto, t: TranslateFn): Sys
       title: t('todos.system.descendia.title'),
       subtitle: null,
       dueAt: descendia.expiry,
+    })
+  }
+
+  if (worldState.steelPath) {
+    const steelPath = worldState.steelPath
+    const currentReward = steelPath.currentReward
+    const rotationNames = steelPath.rotation.slice(0, 3).map((reward) => reward.name).filter(Boolean)
+    const subtitle = currentReward
+      ? t('todos.system.steelPathShop.subtitle', {
+          reward: currentReward.name,
+          cost: currentReward.cost,
+        })
+      : rotationNames.length > 0
+        ? t('todos.system.steelPathShop.rotationSubtitle', { items: rotationNames.join(' · ') })
+        : null
+    tasks.push({
+      sourceKey: 'steelPathShop',
+      cycleKey: cycleKey(steelPath.activation, steelPath.expiry),
+      category: 'weekly',
+      title: t('todos.system.steelPathShop.title'),
+      subtitle,
+      dueAt: steelPath.expiry,
     })
   }
 

@@ -175,7 +175,7 @@ function makeWorldState(overrides: Partial<WorldStateDto> = {}): WorldStateDto {
     steelPath: {
       activation,
       expiry: weekly,
-      currentReward: null,
+      currentReward: { name: 'Umbra Forma 蓝图', cost: 150, iconUrl: null, mod: null },
       rotation: [],
       evergreens: [],
       incursions: {
@@ -272,6 +272,7 @@ describe('system task generation', () => {
       'archonHunt',
       'nightwaveWeekly',
       'archimedea.deep',
+      'steelPathShop',
       'voidTrader',
       'event.event-1',
     ])
@@ -305,6 +306,12 @@ describe('system task generation', () => {
       cycleKey: weekly,
     })
     expect(bySource.get('nightwaveWeekly')?.title).toContain('"count":2')
+    expect(bySource.get('steelPathShop')).toMatchObject({
+      category: 'weekly',
+      cycleKey: `${activation}|${weekly}`,
+      dueAt: weekly,
+    })
+    expect(bySource.get('steelPathShop')?.subtitle).toContain('Umbra Forma 蓝图')
     expect(bySource.get('archimedea.deep')).toMatchObject({
       category: 'weekly',
       dueAt: weekly,

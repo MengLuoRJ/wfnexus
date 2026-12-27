@@ -172,10 +172,26 @@ export function initOfflineCache(): Promise<void> {
       window.addEventListener('online', () => setNetworkOffline(false))
       window.addEventListener('offline', () => setNetworkOffline(true))
       if (navigator.onLine === false) setNetworkOffline(true)
+      window.addEventListener('online', () => {
+        if (cacheState.enabled) void checkAndRefreshOffline()
+      })
+      window.setInterval(() => {
+        if (cacheState.enabled) void checkAndRefreshOffline()
+      }, 30 * 60_000)
     }
     registerOfflineServiceWorker()
+    if (cacheState.enabled) void checkAndRefreshOffline()
   })()
   return initPromise
+}
+
+async function checkAndRefreshOffline(): Promise<void> {
+  if (!cacheState.enabled || isOfflineNow() || cacheState.updating) return
+  const stale = OFFLINE_BOARD_DEFS.some((def) => {
+    const meta = getBoardMeta(def.id)
+    return !meta || isBoardStale(meta)
+  })
+  if (stale) await refreshOfflineCache()
 }
 
 export function registerOfflineServiceWorker(): void {

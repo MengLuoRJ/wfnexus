@@ -13,6 +13,8 @@ import {
 import { revokeWebPushDeviceOnLogout } from '@/lib/webPush'
 import { useNotificationsStore } from '@/stores/notifications'
 import { usePreferencesStore } from '@/stores/preferences'
+import OfflineCacheButton from '@/components/OfflineCacheButton.vue'
+import { clearOfflineSession, clearAccountOfflineData, isOfflineSessionMode, offlineSessionState } from '@/lib/offline/session'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -40,7 +42,7 @@ const displayName = computed(() => {
 
 const isAdmin = computed(() => {
   const current = user.value as (NonNullable<typeof user.value> & { role?: string }) | null
-  return current?.role === 'admin'
+  return current?.role === 'admin' && !isOfflineSessionMode()
 })
 
 const isChineseLocale = computed(() => preferences.locale !== 'en-US')
@@ -236,6 +238,9 @@ async function handleSignOut() {
   if (signingOut.value) return
   signingOut.value = true
   closeUserMenu()
+  const offlineUserId = offlineSessionState.snapshot?.id
+  if (offlineUserId) await clearAccountOfflineData(offlineUserId).catch(() => undefined)
+  clearOfflineSession()
   try {
     await revokeWebPushDeviceOnLogout()
   } catch {
@@ -462,6 +467,8 @@ async function handleSignOut() {
             {{ t('nav.languageEn') }}
           </button>
         </div>
+
+        <OfflineCacheButton />
 
         <div
           v-if="isPending"

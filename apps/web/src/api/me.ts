@@ -1,4 +1,5 @@
 import { http } from './http'
+import { recordOnlineIdentity } from '@/lib/offline/session'
 
 export type Realm = 'global' | 'cn'
 
@@ -50,6 +51,7 @@ export type NicknameUpdateResponse = {
 
 export async function fetchMe(): Promise<MeResponse> {
   const { data } = await http.get<MeResponse>('/api/v1/me')
+  if (data?.user) recordOnlineIdentity(data.user)
   return data
 }
 

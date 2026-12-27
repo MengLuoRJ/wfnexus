@@ -8,6 +8,7 @@ import { useToast } from '@nuxt/ui/composables'
 import { sessionQueryKey, sessionQueryOptions } from '@/api/auth'
 import { getApiErrorCode } from '@/api/http'
 import { fetchMe, updateNickname, type PlayerSpace } from '@/api/me'
+import { isOfflineSessionMode } from '@/lib/offline/session'
 import AccountFeedbackPanel from '@/components/AccountFeedbackPanel.vue'
 import AccountMessagesPanel from '@/components/AccountMessagesPanel.vue'
 import AccountSecurityPanel from '@/components/AccountSecurityPanel.vue'
@@ -42,6 +43,7 @@ useHead({ title: computed(() => t('meta.settingsTitle')) })
 
 const { data: session } = useQuery(sessionQueryOptions)
 const sessionUser = computed(() => session.value?.user ?? null)
+const offlineMode = computed(() => isOfflineSessionMode())
 
 const { data: me, isPending, isError, refetch } = useQuery({
   queryKey: ['me'],
@@ -52,6 +54,7 @@ const { data: me, isPending, isError, refetch } = useQuery({
 const spaces = computed(() => me.value?.spaces ?? [])
 
 const activeTab = computed<AccountTab>(() => {
+  if (offlineMode.value) return 'profile'
   const value = route.query.tab
   if (value === 'spaces' || value === 'security' || value === 'messages' || value === 'feedback') {
     return value
@@ -59,13 +62,16 @@ const activeTab = computed<AccountTab>(() => {
   return 'profile'
 })
 
-const tabs = computed<Array<{ key: AccountTab; label: string; icon: string }>>(() => [
-  { key: 'profile', label: t('settings.tabProfile'), icon: 'i-tabler-user-circle' },
-  { key: 'spaces', label: t('settings.tabSpaces'), icon: 'i-tabler-database' },
-  { key: 'security', label: t('settings.tabSecurity'), icon: 'i-tabler-shield-check' },
-  { key: 'messages', label: t('settings.tabMessages'), icon: 'i-tabler-mail' },
-  { key: 'feedback', label: t('settings.tabFeedback'), icon: 'i-tabler-lifebuoy' },
-])
+const tabs = computed<Array<{ key: AccountTab; label: string; icon: string }>>(() => {
+  const all: Array<{ key: AccountTab; label: string; icon: string }> = [
+    { key: 'profile', label: t('settings.tabProfile'), icon: 'i-tabler-user-circle' },
+    { key: 'spaces', label: t('settings.tabSpaces'), icon: 'i-tabler-database' },
+    { key: 'security', label: t('settings.tabSecurity'), icon: 'i-tabler-shield-check' },
+    { key: 'messages', label: t('settings.tabMessages'), icon: 'i-tabler-mail' },
+    { key: 'feedback', label: t('settings.tabFeedback'), icon: 'i-tabler-lifebuoy' },
+  ]
+  return offlineMode.value ? all.filter((tab) => tab.key === 'profile') : all
+})
 
 const displayName = computed(() => me.value?.user.nickname || me.value?.user.name || '')
 const nicknameLocked = computed(() => Boolean(me.value?.user.nicknameNextChangeAt))
@@ -85,13 +91,14 @@ const nicknameSaving = ref(false)
 const nicknameError = ref('')
 
 function openNicknameDialog() {
+  if (offlineMode.value) return
   nicknameInput.value = displayName.value
   nicknameError.value = ''
   nicknameOpen.value = true
 }
 
 async function saveNickname() {
-  if (nicknameSaving.value) return
+  if (nicknameSaving.value || offlineMode.value) return
   const issue = getNicknameIssue(nicknameInput.value)
   if (issue) {
     nicknameError.value = t(NICKNAME_ISSUE_KEYS[issue])
@@ -186,6 +193,7 @@ function realmDescription(space: PlayerSpace) {
             <span>{{ tab.label }}</span>
           </button>
           <RouterLink
+            v-if="!offlineMode"
             :to="{ name: 'market-me' }"
             class="flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium whitespace-nowrap text-toned transition-colors hover:bg-elevated/80 hover:text-highlighted"
             data-testid="account-nav-market"
@@ -218,6 +226,15 @@ function realmDescription(space: PlayerSpace) {
 
         <template v-else-if="me">
           <template v-if="activeTab === 'profile'">
+            <UAlert
+              v-if="offlineMode"
+              color="warning"
+              variant="subtle"
+              icon="i-tabler-wifi-off"
+              :title="t('offlineCache.offlineAccountTitle')"
+              :description="t('offlineCache.offlineAccountDescription')"
+              data-testid="account-offline-notice"
+            />
             <UCard>
               <template #header>
                 <h2 class="font-semibold text-highlighted">{{ t('settings.profileTitle') }}</h2>
@@ -232,7 +249,7 @@ function realmDescription(space: PlayerSpace) {
                   <dd class="mt-1 flex flex-wrap items-center gap-2 text-sm text-highlighted">
                     <span>{{ displayName }}</span>
                     <UButton
-                      v-if="!nicknameLocked"
+                      v-if="!nicknameLocked && !offlineMode"
                       variant="outline"
                       color="neutral"
                       size="xs"
@@ -262,7 +279,7 @@ function realmDescription(space: PlayerSpace) {
                     </UBadge>
                   </dd>
                 </div>
-                <div>
+                <div v-if="!offlineMode">
                   <dt class="text-xs font-medium tracking-wide text-muted uppercase">
                     {{ t('settings.role') }}
                   </dt>
@@ -275,12 +292,12 @@ function realmDescription(space: PlayerSpace) {
               </dl>
             </UCard>
 
-            <div class="grid gap-4 md:grid-cols-2">
+            <div v-if="!offlineMode" class="grid gap-4 md:grid-cols-2">
               <SettingsRewardCard kind="prestige" />
               <SettingsRewardCard kind="points" />
             </div>
 
-            <SettingsExperienceCard />
+            <SettingsExperienceCard v-if="!offlineMode" />
           </template>
 
           <template v-else-if="activeTab === 'spaces'">

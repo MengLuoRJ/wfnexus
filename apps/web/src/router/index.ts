@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { sessionQueryOptions } from '@/api/auth'
 import { fetchMe } from '@/api/me'
 import { queryClient } from '@/lib/query'
+import { isOfflineSessionMode } from '@/lib/offline/session'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -24,6 +25,11 @@ const router = createRouter({
       path: '/worldstate',
       name: 'world-state',
       component: () => import('@/views/WorldStateView.vue'),
+    },
+    {
+      path: '/offline-cache',
+      name: 'offline-cache',
+      component: () => import('@/views/OfflineCacheView.vue'),
     },
     {
       path: '/fissures',
@@ -343,6 +349,10 @@ router.beforeEach(async (to) => {
     session = await queryClient.ensureQueryData(sessionQueryOptions)
   } catch {
     session = null
+  }
+
+  if (to.name === 'admin-center' && isOfflineSessionMode()) {
+    return { name: 'home' }
   }
 
   if (to.meta.requiresAuth && !session) {

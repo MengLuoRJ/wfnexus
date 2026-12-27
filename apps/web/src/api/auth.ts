@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/vue-query'
 import { createAuthClient } from 'better-auth/vue'
 import { twoFactorClient } from 'better-auth/client/plugins'
+import { offlineAuthSessionFallback, recordOnlineIdentity } from '@/lib/offline/session'
 
 export const authClient = createAuthClient({
   baseURL: import.meta.env.VITE_API_URL || undefined,
@@ -16,15 +17,25 @@ export const authClient = createAuthClient({
 
 export const sessionQueryKey = ['auth', 'session'] as const
 
-async function fetchSession() {
-  const { data, error } = await authClient.getSession()
-  if (error) {
-    if (error.status === 401) {
-      return null
+type SessionData = NonNullable<Awaited<ReturnType<typeof authClient.getSession>>['data']>
+
+async function fetchSession(): Promise<SessionData | null> {
+  try {
+    const { data, error } = await authClient.getSession()
+    if (error) {
+      if (error.status === 401) return null
+      throw error
     }
-    throw error
+    if (data?.user) {
+      recordOnlineIdentity(data.user as Parameters<typeof recordOnlineIdentity>[0])
+    }
+    return data ?? null
+  } catch (error) {
+    const status = (error as { status?: number } | null)?.status
+    if (status === 401) return null
+    const fallback = offlineAuthSessionFallback()
+    return fallback ? (fallback as unknown as SessionData) : null
   }
-  return data ?? null
 }
 
 export type AuthSession = NonNullable<Awaited<ReturnType<typeof fetchSession>>>

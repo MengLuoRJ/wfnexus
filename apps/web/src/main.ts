@@ -12,6 +12,9 @@ import { i18n } from './i18n'
 import { queryClient } from './lib/query'
 import { setupSentry } from './plugins/sentry'
 import router from './router'
+import { initOfflineCache } from '@/lib/offline/cache'
+import { initOfflineSession, onOfflineRevalidated } from '@/lib/offline/session'
+import { registerPersonalOfflineSync } from '@/lib/offline/personalApi'
 
 const app = createApp(App)
 
@@ -22,6 +25,10 @@ app.use(MotionPlugin)
 app.use(i18n)
 app.use(VueQueryPlugin, { queryClient })
 app.use(router)
+initOfflineSession()
+void initOfflineCache()
+registerPersonalOfflineSync()
+onOfflineRevalidated(() => queryClient.invalidateQueries())
 setupSentry(app)
 
 app.mount('#app')

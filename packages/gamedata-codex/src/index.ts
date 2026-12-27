@@ -129,6 +129,7 @@ export {
 } from './localization/cn-strings.js'
 export {
   cleanOfficialName,
+  cleanOfficialZhDescription,
   cleanOfficialZhName,
   cleanPlace,
   cleanText,

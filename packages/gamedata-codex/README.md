@@ -92,7 +92,7 @@ data/
     items.json
     mods.json
     resources.json
-    drop-names.json
+    drop-names.json          # 掉落名称（en/zh/cn；已链接实体带 entityId/uniqueName）
     drop-rows.json
   codex/
     meta.json                # categories / groups / factions
@@ -126,7 +126,7 @@ data/
     node-names.json          # 官方 zh + CN 节点译名（468 keys / 251 global）
     hubs.json                # 赏金 hub 结构（6 个 generated）
     market-zh.json           # 商店/商品中文名（242）
-    rewards.json             # Sortie/Archon/Bounty 奖励中文与图标（7 个赏金 hub）
+    rewards.json             # Sortie/Archon/Bounty 奖励（en/zh/cn；10 个赏金 hub，含熔城 Casino/Docks/Junkyard 4 档）
     schedules.json           # 仲裁 44,056 条 / 钢路入侵 1,337 条（browse.wf 基线）
   invigoration/
     meta.json                # sourceVersion / poolHash / 版本与来源
@@ -181,7 +181,7 @@ import {
 - 资料库 library 模块：浮印 1,741（492 条含来源）、调色板 67 × 90 色、称号 236（全部含中文标题）。
 - crafting 模块：998 targets / 1,955 recipes / 2,660 nodes（官方 raw `ExportRecipes` + catalog，catalog 解析 1,222 项；资源目录补全后较此前多解析 4 个目标）。
 - market 模块：3,997 个可交易物品（排除 8 条 riven/veiled），WM 版本 `2026-12-18T08:56:57`；1,941 条映射到 catalog libraryRef/官方图标，1,406 条含 MOD 元数据；来源为第三方 Warframe Market v2，独立刷新。
-- worldstate 静态辅助模块：节点等级 281（官方 ExportRegions）、节点译名 CN 468 keys / Global 251、hubs 6、market-zh 242、sortie 奖励 17、赏金 hub 7、仲裁 44,056 条 / 钢路入侵 1,337 条（browse.wf 基线）；仅静态辅助，不含动态 worldstate feed。
+- worldstate 静态辅助模块：节点等级 281（官方 ExportRegions）、节点译名 CN 468 keys / Global 251、hubs 6、market-zh 242、sortie 奖励 17、赏金 hub 10（新增熔城 Casino/Docks/Junkyard 各 4 档）、仲裁 44,056 条 / 钢路入侵 1,337 条（browse.wf 基线）；仅静态辅助，不含动态 worldstate feed。
 - riven 模块：636 把武器 / 50 个词条 / 5 个 class / 4 种形状；规则版本 `riven@u45-2026-12-22`，倾向固定 1.2。
 - 官方 raw `ExportArcanes` 富化：官方名称/中文名/等级效果渲染（172 条奥术匹配，catalog itemsMatched 1,274 / 1,287，剩余 13 条未官方匹配：均为 U45 新奥术，已由 WFCD 兜底）；Kitgun 部件、Specter Regiment 与 Forma 的 `/Lotus/StoreItems/` 路径别名也补上官方覆盖。
 - catalog 掉落源合并：官方 droptables 为主，WFCD 补齐官方页面未列来源（集团/武形/航道/历史事件等）；catalog 输出 58,574 行（官方 23,869 + WFCD 独有 34,705），掉落名称 4,425（实体链接含 Follie/Brysko/Chips 等官方新名称），并为物品重建官方+WFCD 合并后的 `drops` 列表（含配方子项 recipeIndex）。
@@ -192,6 +192,8 @@ import {
 - 新增 `data:verify-cache` 缓存完整性校验（当前 64 个文件通过）。
 - 新增 `data:diff <dirA> <dirB>` 数据集差异对比（各模块新增/移除/计数），以及基于已生成 `data/` 的加载器+校验器集成测试。
 - 国服中文名称表补全：战甲 193（补齐 Bonewidow/Voidrig/Brysko=幽都暗探/Helminth 等）、任务 50（U45 `Tau` = 陶星系）、Prime 178 项全部有显式对照（新增 32 项/21 个基础武器）、Incarnon Genesis 45 项全部显式（含 Okina）、节点 281/281 均有 CN 名（新增 31 个 2026 节点，U45 陶星系节点按国服公告补全）。catalog/codex/relics/crafting/riven/market 快照新增 `nameCn` 字段（遗物奖励物品为 `cn`），不再依赖运行时转换。
+- 掉落名称三语补齐：`dropNames` 新增 `cn` 字段；已链接项使用实体 CN 名（修复 `Systems/Chassis` 等部件后缀翻译，如 `Brysko Systems Blueprint` → 幽都暗探 系统蓝图），未链接项套用 CN 术语替换（如 `Lith P10 Relic` → 丽斯 P10 遗物）；worldstate 奖励行同步输出 `cn`。
+- 官方 zh 文本清理：移除 623 条物品描述开头的 `（英文：XXX）` 注记（新增 `cleanOfficialZhDescription`）。
 - 资源目录补全：517 → 600（补入 `MiscItems` 经典资源如 Neurodes/Ferrite/Nitain Extract、6 条佩里塔标本，移除周常挑战伪资源与 `MuseumDogTag` 占位）；新增 `dataSource` 内部来源字段。
 - 官方匹配剩 13 条：U45 新增 13 个奥术（WFCD 已含中英文名称与 6 级效果，官方 raw 导出镜像暂未收录）；已移除不可玩伪战甲 `Helminth`，图标缺失数为 0。
 - 与 WFNexus server/web/mobile 的迁移另行安排。

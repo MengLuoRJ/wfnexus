@@ -13,7 +13,7 @@ function fixture(): WorldstateHelpersSnapshot {
     hubs: { generated: { cetus: {} } },
     marketZh: { '/Lotus/Test': '测试' },
     rewards: {
-      sortie: [{ item: 'Forma', zh: 'Forma', rarity: 'Rare', chance: 2.5 }],
+      sortie: [{ item: 'Forma', zh: 'Forma', cn: 'Forma', rarity: 'Rare', chance: 2.5 }],
       archonShards: { amar: { en: "Archon Amar's Shard", zh: '测试' } },
       bounties: { cetus: { '5-15': { rotations: { A: [] } } } },
     },

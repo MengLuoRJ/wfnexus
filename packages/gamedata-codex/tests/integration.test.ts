@@ -54,6 +54,23 @@ describe.skipIf(!hasData)('generated dataset integration', () => {
     expect(catalog.items.every((item) => ['official', 'wfcd'].includes(item.dataSource))).toBe(true)
     expect(catalog.mods.every((mod) => ['official', 'wfcd'].includes(mod.dataSource))).toBe(true)
     expect(catalog.resources.every((resource) => ['official', 'wfcd'].includes(resource.dataSource))).toBe(true)
+    expect(catalog.dropNames.every((entry) => Boolean(entry.cn))).toBe(true)
+    expect(catalog.items.some((item) => /^[（(]英文[:：]/.test(item.descriptionZh))).toBe(false)
+
+    const dropName = (en: string) => catalog.dropNames.find((entry) => entry.en === en)
+    expect(dropName('Sprint Boost')?.cn).toBe('急速冲刺')
+    expect(dropName('Brysko Systems Blueprint')?.cn).toBe('幽都暗探 系统蓝图')
+    expect(dropName('4X Fornax Alliance Jack Card')?.cn).toBe('4 × 熔城联盟波陶 J 牌')
+    expect(dropName('Neurodes')?.cn).toBe('神经元')
+
+    const rewards = worldstate.rewards
+    expect(rewards.sortie.every((row) => Boolean(row.cn))).toBe(true)
+    for (const hubId of ['fornaxCasino', 'fornaxDocks', 'fornaxJunkyard']) {
+      expect(Object.keys(rewards.bounties[hubId] ?? {})).toEqual(['55-60', '65-70', '75-80', '85-90'])
+      const rows = rewards.bounties[hubId]?.['55-60']?.rotations.all ?? []
+      expect(rows.length).toBeGreaterThan(0)
+      expect(rows.every((row) => Boolean(row.cn))).toBe(true)
+    }
 
     const wfcdMods = catalog.mods.filter((mod) => mod.dataSource === 'wfcd')
     expect(wfcdMods).toHaveLength(207)

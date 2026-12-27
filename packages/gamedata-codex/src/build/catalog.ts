@@ -3,7 +3,7 @@ import { parseDroptables } from '../sources/droptables.js'
 import { arcaneDisplayName, renderArcaneLevelStats } from '../sources/arcane-text.js'
 import { mergeDropSources } from '../merge/drops.js'
 import { localizeUnlinkedDropNameZh } from '../merge/drop-names.js'
-import { cnNameForEn } from '../localization/cn.js'
+import { applyCnTermReplacements, cnNameForEn } from '../localization/cn.js'
 import { cnEntityStrings } from '../localization/cn-strings.js'
 import {
   loadPublicExportOrNull,
@@ -29,6 +29,7 @@ import type {
 } from '../types.js'
 import {
   cleanOfficialName,
+  cleanOfficialZhDescription,
   cleanOfficialZhName,
   cleanPlace,
   cleanText,
@@ -702,7 +703,7 @@ export async function buildCatalogSnapshot(options: {
 
       const descriptionEn = cleanText(officialEn?.description) || cleanText(raw.description)
       const descriptionZh =
-        cleanText(officialZh?.description) ||
+        cleanOfficialZhDescription(officialZh?.description) ||
         cleanText(localized.description) ||
         descriptionEn
 
@@ -793,7 +794,7 @@ export async function buildCatalogSnapshot(options: {
       nameZh,
       descriptionEn: cleanText(officialEn?.description) || cleanText(raw.description),
       descriptionZh:
-        cleanText(officialZh?.description) ||
+        cleanOfficialZhDescription(officialZh?.description) ||
         cleanText(localized.description) ||
         cleanText(raw.description),
       category: 'secondary',
@@ -913,7 +914,7 @@ export async function buildCatalogSnapshot(options: {
       nameZh,
       descriptionEn: cleanText(officialEn?.description) || cleanText(raw.description),
       descriptionZh:
-        cleanText(officialZh?.description) ||
+        cleanOfficialZhDescription(officialZh?.description) ||
         cleanText(localized.description) ||
         cleanText(raw.description),
       type:
@@ -1005,21 +1006,46 @@ export async function buildCatalogSnapshot(options: {
     }
   }
 
-  type EntityRef = { kind: 'item' | 'mod' | 'resource'; id: string; en: string; zh: string; uniqueName: string }
+  type EntityRef = {
+    kind: 'item' | 'mod' | 'resource'
+    id: string
+    en: string
+    zh: string
+    cn: string
+    uniqueName: string
+  }
   const entityByName = new Map<string, EntityRef>()
   for (const mod of modsOut) {
     const key = normalizeName(mod.nameEn)
-    if (!entityByName.has(key)) entityByName.set(key, { kind: 'mod', id: mod.id, en: mod.nameEn, zh: mod.nameZh, uniqueName: mod.uniqueName })
+    if (!entityByName.has(key)) {
+      const cn = cnNameForEn(mod.nameEn, mod.nameZh) ?? mod.nameZh
+      entityByName.set(key, { kind: 'mod', id: mod.id, en: mod.nameEn, zh: mod.nameZh, cn, uniqueName: mod.uniqueName })
+    }
   }
   for (const resource of resourcesOut) {
     const key = normalizeName(resource.nameEn)
     if (!entityByName.has(key)) {
-      entityByName.set(key, { kind: 'resource', id: resource.id, en: resource.nameEn, zh: resource.nameZh, uniqueName: resource.uniqueName })
+      const cn = cnNameForEn(resource.nameEn, resource.nameZh) ?? resource.nameZh
+      entityByName.set(key, { kind: 'resource', id: resource.id, en: resource.nameEn, zh: resource.nameZh, cn, uniqueName: resource.uniqueName })
     }
   }
   for (const item of items) {
     const key = normalizeName(item.nameEn)
-    if (!entityByName.has(key)) entityByName.set(key, { kind: 'item', id: item.id, en: item.nameEn, zh: item.nameZh, uniqueName: item.uniqueName })
+    if (!entityByName.has(key)) {
+      const cn = cnNameForEn(item.nameEn, item.nameZh) ?? item.nameZh
+      entityByName.set(key, { kind: 'item', id: item.id, en: item.nameEn, zh: item.nameZh, cn, uniqueName: item.uniqueName })
+    }
+  }
+
+  const sortedComponentZh = Object.entries(COMPONENT_ZH).sort((a, b) => b[0].length - a[0].length)
+  function localizeCnPartName(partName: string, ownerItem: CatalogItem, ownerCn: string): string {
+    let out = partName
+    if (out.startsWith(ownerItem.nameZh)) out = ownerCn + out.slice(ownerItem.nameZh.length)
+    for (const [en, zh] of sortedComponentZh) {
+      const escaped = en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      out = out.replace(new RegExp(`\\b${escaped}\\b`, 'gi'), zh)
+    }
+    return out
   }
 
   const dropNameMap = new Map<string, DropName & { uniqueName?: string | null }>()
@@ -1032,6 +1058,7 @@ export async function buildCatalogSnapshot(options: {
     const existing = dropNameMap.get(en) ?? dropNameByNormalized.get(normalizeName(en))
     if (existing) return existing
     let zh = en
+    let cn = en
     let kind: DropName['kind'] = null
     let entityId: string | null = null
     let uniqueName: string | null = null
@@ -1047,6 +1074,13 @@ export async function buildCatalogSnapshot(options: {
         ? `${partName}${isBlueprint && !partContainsBlueprint ? '蓝图' : ''}`
         : `${owner.item.nameZh} ${partName}${isBlueprint && !partContainsBlueprint ? '蓝图' : ''}`
       zh = baseZh.trim()
+      const ownerCn = cnNameForEn(owner.item.nameEn, owner.item.nameZh) ?? owner.item.nameZh
+      const partNameCn = localizeCnPartName(partName, owner.item, ownerCn)
+      const startsWithItemCn = partNameCn.startsWith(ownerCn)
+      const baseCn = startsWithItemCn
+        ? `${partNameCn}${isBlueprint && !/蓝图/.test(partNameCn) ? '蓝图' : ''}`
+        : `${ownerCn} ${partNameCn}${isBlueprint && !/蓝图/.test(partNameCn) ? '蓝图' : ''}`
+      cn = baseCn.trim()
       kind = 'item'
       entityId = owner.item.id
       uniqueName = owner.item.uniqueName
@@ -1067,19 +1101,26 @@ export async function buildCatalogSnapshot(options: {
         }
       }
       if (entity) {
-        zh = quantityMatch
-          ? `${quantityMatch[1]} × ${entity.zh}`
-          : partSuffix
-            ? `${entity.zh} ${partSuffix}蓝图`
-            : entity.zh
+        if (quantityMatch) {
+          zh = `${quantityMatch[1]} × ${entity.zh}`
+          cn = `${quantityMatch[1]} × ${entity.cn}`
+        } else if (partSuffix) {
+          const suffixZh = COMPONENT_ZH[partSuffix] ?? partSuffix
+          zh = `${entity.zh} ${suffixZh}蓝图`
+          cn = `${entity.cn} ${suffixZh}蓝图`
+        } else {
+          zh = entity.zh
+          cn = entity.cn
+        }
         kind = entity.kind
         entityId = entity.id
         uniqueName = entity.uniqueName
       } else {
         zh = localizeUnlinkedDropNameZh(en) ?? en
+        cn = applyCnTermReplacements(zh)
       }
     }
-    const entry: DropName & { uniqueName?: string | null } = { en, zh, kind, entityId, uniqueName }
+    const entry: DropName & { uniqueName?: string | null } = { en, zh, cn, kind, entityId, uniqueName }
     dropNameMap.set(en, entry)
     const normalized = normalizeName(en)
     if (!dropNameByNormalized.has(normalized)) dropNameByNormalized.set(normalized, entry)

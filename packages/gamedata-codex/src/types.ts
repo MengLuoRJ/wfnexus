@@ -141,6 +141,7 @@ export interface CatalogResource {
 export interface DropName {
   en: string
   zh: string
+  cn: string
   kind: 'item' | 'mod' | 'resource' | null
   entityId: string | null
   uniqueName?: string | null
@@ -725,6 +726,7 @@ export interface MarketSnapshot {
 export interface WorldstateDropRow {
   item: string
   zh: string
+  cn: string
   rarity: string
   chance: number
 }

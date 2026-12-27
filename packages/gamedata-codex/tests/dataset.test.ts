@@ -102,7 +102,7 @@ function fixtures() {
         dataSource: 'wfcd' as const,
       },
     ],
-    dropNames: [{ en: 'Ash', zh: 'Ash', kind: 'item' as const, entityId: 'item-ash-00000001' }],
+    dropNames: [{ en: 'Ash', zh: 'Ash', cn: '灰烬之刃', kind: 'item' as const, entityId: 'item-ash-00000001' }],
     dropRows: [[0, 0, 0, 10] as [number, number, number, number]],
   }
   const codex = {

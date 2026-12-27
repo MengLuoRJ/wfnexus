@@ -69,6 +69,12 @@ export function cleanOfficialZhName(value: unknown): string {
     .trim()
 }
 
+export function cleanOfficialZhDescription(value: unknown): string {
+  return cleanText(value)
+    .replace(/^[（(]\s*英文\s*[:：].*?[）)]\s*/u, '')
+    .trim()
+}
+
 export function decodeHtmlEntities(value: string): string {
   return value
     .replace(/&nbsp;/g, ' ')

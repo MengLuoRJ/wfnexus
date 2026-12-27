@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   cleanOfficialName,
+  cleanOfficialZhDescription,
   cleanOfficialZhName,
   cleanText,
   finiteNumber,
@@ -16,6 +17,8 @@ describe('text utilities', () => {
     expect(cleanOfficialZhName('Ash')).toBe('Ash')
     expect(cleanOfficialZhName('<ARCHWING> 圣使')).toBe('圣使')
     expect(cleanOfficialName('<ARCHWING> Amesha')).toBe('Amesha')
+    expect(cleanOfficialZhDescription('（英文：BRATON PRIME）布莱顿是一把步枪。')).toBe('布莱顿是一把步枪。')
+    expect(cleanOfficialZhDescription('（英文：ASH）')).toBe('')
   })
 
   it('cleans Warframe rich text markup', () => {

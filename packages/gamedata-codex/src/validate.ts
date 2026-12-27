@@ -66,6 +66,7 @@ export function validateCatalogSnapshot(snapshot: CatalogSnapshot): string[] {
 
   for (const [index, dropName] of (snapshot.dropNames ?? []).entries()) {
     if (!dropName.en) errors.push(`dropNames[${index}] has blank en`)
+    pushIfBlank(errors, `dropNames[${index}] cn`, dropName.cn)
     if (dropName.entityId && !entityIds.has(dropName.entityId)) {
       errors.push(`dropNames[${index}] references missing entityId ${dropName.entityId}`)
     }
@@ -316,7 +317,22 @@ export function validateWorldstateHelpers(snapshot: import('./types.js').Worldst
   if (!snapshot.nodeNames || typeof snapshot.nodeNames !== 'object') errors.push('worldstate.nodeNames missing')
   if (!snapshot.hubs || typeof snapshot.hubs !== 'object') errors.push('worldstate.hubs missing')
   if (!snapshot.marketZh || typeof snapshot.marketZh !== 'object') errors.push('worldstate.marketZh missing')
-  if (!snapshot.rewards || !Array.isArray(snapshot.rewards.sortie)) errors.push('worldstate.rewards missing')
+  if (!snapshot.rewards || !Array.isArray(snapshot.rewards.sortie)) {
+    errors.push('worldstate.rewards missing')
+  } else {
+    for (const row of snapshot.rewards.sortie) {
+      if (!row.cn) errors.push(`worldstate sortie reward ${row.item} has blank cn`)
+    }
+    for (const [hubId, levels] of Object.entries(snapshot.rewards.bounties ?? {})) {
+      for (const [levelKey, level] of Object.entries(levels ?? {})) {
+        for (const rows of Object.values(level?.rotations ?? {})) {
+          for (const row of rows ?? []) {
+            if (!row.cn) errors.push(`worldstate ${hubId}/${levelKey} reward ${row.item} has blank cn`)
+          }
+        }
+      }
+    }
+  }
   if (!snapshot.schedules?.arbitration?.entries || !Array.isArray(snapshot.schedules.arbitration.entries)) {
     errors.push('worldstate.schedules.arbitration missing')
   }

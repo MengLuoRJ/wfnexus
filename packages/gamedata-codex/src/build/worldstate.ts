@@ -7,7 +7,8 @@ import {
   RAW_EXPORT_VERSION,
   WFCD_DROPS_VERSION,
 } from '../config.js'
-import { loadPublicExport, loadWfcdDrops } from '../sources/load.js'
+import { loadDroptablesHtml, loadPublicExport, loadWfcdDrops } from '../sources/load.js'
+import { parseDroptables } from '../sources/droptables.js'
 import { arbitrationScheduleCachePath, incursionsScheduleCachePath } from '../fetch.js'
 import type {
   AnyJsonObject,
@@ -20,6 +21,7 @@ import type {
 } from '../types.js'
 import { readJsonFile } from '../util/fs.js'
 import { sha256Hex } from '../util/hash.js'
+import { applyCnTermReplacements } from '../localization/cn.js'
 
 type AnyRecord = Record<string, any>
 
@@ -99,13 +101,19 @@ function translateItem(name: string, map: Map<string, string>): string {
   return name
 }
 
-function toDrop(row: AnyRecord, map: Map<string, string>): WorldstateDropRow {
+function toDrop(
+  row: AnyRecord,
+  zhMap: Map<string, string>,
+  cnMap: Map<string, string>,
+): WorldstateDropRow {
   const item = String(row.item ?? '')
-  const zh = translateItem(item, map)
+  const zh = translateItem(item, zhMap)
+  const cn = cnMap.get(item) ?? applyCnTermReplacements(zh)
   const chance = Number(row.chance)
   return {
     item,
     zh,
+    cn,
     rarity: String(row.rarity ?? 'Common'),
     chance: Number.isFinite(chance) ? chance : 0,
   }
@@ -115,23 +123,83 @@ function baseRows(rows: AnyRecord[]): AnyRecord[] {
   return rows.filter((row) => !row.stage)
 }
 
-function buildBounty(rows: AnyRecord[], map: Map<string, string>) {
+function buildBounty(
+  rows: AnyRecord[],
+  zhMap: Map<string, string>,
+  cnMap: Map<string, string>,
+) {
   const rotations: Record<string, WorldstateDropRow[]> = {}
   for (const rotation of ['A', 'B', 'C']) {
     const list = baseRows(rows.filter((row) => row.rotation === rotation))
-    if (list.length > 0) rotations[rotation] = list.map((row) => toDrop(row, map))
+    if (list.length > 0) rotations[rotation] = list.map((row) => toDrop(row, zhMap, cnMap))
   }
   return { rotations }
 }
 
-function buildRewards(catalog: CatalogSnapshot, drops: AnyRecord[]): WorldstateRewards {
-  const map = new Map<string, string>()
+const TAU_BOUNTY_PATTERN = /^Level\s+(\d+)\s*-\s*(\d+)\s+Tau Fornax (Casino|Docks|Junkyard) Bounty$/i
+
+function buildTauBounties(
+  entries: AnyRecord[],
+  zhMap: Map<string, string>,
+  cnMap: Map<string, string>,
+): Record<string, Record<string, { rotations: Record<string, WorldstateDropRow[]> }>> {
+  const hubIds: Record<string, string> = {
+    casino: 'fornaxCasino',
+    docks: 'fornaxDocks',
+    junkyard: 'fornaxJunkyard',
+  }
+  const grouped = new Map<string, Map<string, WorldstateDropRow[]>>()
+  const seen = new Map<string, Set<string>>()
+  for (const entry of entries) {
+    const match = TAU_BOUNTY_PATTERN.exec(String(entry.source ?? ''))
+    if (!match) continue
+    const hubId = hubIds[match[3]!.toLowerCase()]!
+    const levelKey = `${match[1]}-${match[2]}`
+    const row = toDrop(entry, zhMap, cnMap)
+    let levels = grouped.get(hubId)
+    if (!levels) {
+      levels = new Map()
+      grouped.set(hubId, levels)
+    }
+    let rows = levels.get(levelKey)
+    if (!rows) {
+      rows = []
+      levels.set(levelKey, rows)
+    }
+    const key = `${row.item}|${row.rarity}|${row.chance}`
+    const seenKey = `${hubId}|${levelKey}`
+    let seenSet = seen.get(seenKey)
+    if (!seenSet) {
+      seenSet = new Set()
+      seen.set(seenKey, seenSet)
+    }
+    if (seenSet.has(key)) continue
+    seenSet.add(key)
+    rows.push(row)
+  }
+  const out: Record<string, Record<string, { rotations: Record<string, WorldstateDropRow[]> }>> = {}
+  for (const [hubId, levels] of grouped) {
+    out[hubId] = {}
+    const sorted = [...levels.entries()].sort((a, b) => Number(a[0].split('-')[0]) - Number(b[0].split('-')[0]))
+    for (const [levelKey, rows] of sorted) out[hubId]![levelKey] = { rotations: { all: rows } }
+  }
+  return out
+}
+
+function buildRewards(
+  catalog: CatalogSnapshot,
+  drops: AnyRecord[],
+  tauEntries: AnyRecord[] = [],
+): WorldstateRewards {
+  const mapZh = new Map<string, string>()
+  const mapCn = new Map<string, string>()
   for (const entry of catalog.dropNames ?? []) {
-    if (entry.en && entry.zh) map.set(entry.en, entry.zh)
+    if (entry.en && entry.zh) mapZh.set(entry.en, entry.zh)
+    if (entry.en && entry.cn) mapCn.set(entry.en, entry.cn)
   }
   const sortieRows = baseRows(drops.filter((row) => row.place === 'Sorties'))
   const sortie = sortieRows
-    .map((row) => toDrop(row, map))
+    .map((row) => toDrop(row, mapZh, mapCn))
     .sort((a, b) => b.chance - a.chance)
 
   const bountyRows = new Map<string, Map<string, AnyRecord[]>>()
@@ -165,8 +233,9 @@ function buildRewards(catalog: CatalogSnapshot, drops: AnyRecord[]): WorldstateR
       const bMin = Number(b[0].split('-')[0])
       return aMin - bMin
     })
-    for (const [key, rows] of sortedKeys) bounties[hubId]![key] = buildBounty(rows, map)
+    for (const [key, rows] of sortedKeys) bounties[hubId]![key] = buildBounty(rows, mapZh, mapCn)
   }
+  Object.assign(bounties, buildTauBounties(tauEntries, mapZh, mapCn))
   return {
     sortie,
     archonShards: {
@@ -227,8 +296,16 @@ export async function buildWorldstateHelpers(options: {
   generatedAt: string
 }): Promise<WorldstateBuildResult> {
   const warnings: string[] = []
-  const [regionsPayload, nodeNames, hubs, marketZh, drops, arbitrationTextValue, incursionsTextValue] =
-    await Promise.all([
+  const [
+    regionsPayload,
+    nodeNames,
+    hubs,
+    marketZh,
+    drops,
+    arbitrationTextValue,
+    incursionsTextValue,
+    droptablesHtml,
+  ] = await Promise.all([
       loadPublicExport<{ ExportRegions?: AnyRecord[] }>('ExportRegions', 'en'),
       readJsonFile<AnyJsonObject>(join(OVERRIDES_DIR, 'worldstate', 'node-names.json')),
       readJsonFile<AnyJsonObject>(join(OVERRIDES_DIR, 'worldstate', 'hubs.json')),
@@ -236,6 +313,7 @@ export async function buildWorldstateHelpers(options: {
       loadWfcdDrops<AnyRecord[]>(),
       readFile(arbitrationScheduleCachePath(), 'utf8'),
       readFile(incursionsScheduleCachePath(), 'utf8'),
+      loadDroptablesHtml(),
     ])
 
   const nodeLevels: Record<string, [number, number]> = {}
@@ -247,7 +325,9 @@ export async function buildWorldstateHelpers(options: {
     nodeLevels[entry.uniqueName] = [min, max]
   }
 
-  const rewards = buildRewards(options.catalog, Array.isArray(drops) ? drops : [])
+  const droptableSections = parseDroptables(droptablesHtml)
+  const tauEntries = droptableSections.find((section) => section.id === 'tauRewards')?.entries ?? []
+  const rewards = buildRewards(options.catalog, Array.isArray(drops) ? drops : [], tauEntries)
   const schedules: WorldstateSchedules = {
     arbitration: {
       sourceUrl: ARBITRATION_SCHEDULE_URL,
@@ -268,6 +348,7 @@ export async function buildWorldstateHelpers(options: {
     { id: 'raw-export-plus', version: RAW_EXPORT_VERSION },
     { id: 'wfcd-drops', version: WFCD_DROPS_VERSION },
     { id: 'browse-wf-schedules', version: 'browse.wf arbys/sp-incursions' },
+    { id: 'droptables', version: 'warframe.com/droptables (Tau Fornax bounties)' },
     { id: 'overrides', version: 'wfnexus self-maintained worldstate helpers' },
   ]
   const snapshot: WorldstateHelpersSnapshot = {

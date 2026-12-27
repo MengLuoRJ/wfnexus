@@ -216,6 +216,19 @@ describe.skipIf(!hasData)('generated dataset integration', () => {
     expect(crafting.nodes['/Lotus/Types/Recipes/WarframeRecipes/AnimusChassisComponent']?.entity?.id).toBe(
       components.entities.find((entity) => entity.nameEn === 'Equinox Day Chassis')?.id,
     )
+
+    expect(dropName('Neutralizing Justice (Miter)')?.entity).toMatchObject({ module: 'catalog', kind: 'mod' })
+    expect(dropName('Neutralizing Justice (Miter)')?.cn).toContain('米特尔')
+    expect(dropName('Raplak Prism Blueprint')?.entity).toMatchObject({ module: 'components', kind: 'component' })
+    expect(dropName('Bad Baby Blueprint')?.entity).toMatchObject({ module: 'components', kind: 'component' })
+    expect(dropName('Helminth Segment Blueprint')?.entity).toMatchObject({ module: 'components', kind: 'component' })
+    expect(dropName('Tear Azurite x10 Blueprint')?.entity).toMatchObject({ module: 'components', kind: 'component' })
+    expect(dropName('Tear Azurite x10 Blueprint(Old Man Suumbaat)')?.quantity).toBe(10)
+    expect(dropName('Odonata Blueprint')?.entity).toMatchObject({ module: 'components', kind: 'component' })
+    expect(dropName('Lavan Glazio Mk I')?.entity).toMatchObject({ module: 'railjack', kind: 'railjack' })
+    expect(dropName('Ceno Cuirass Blueprint')?.entity).toMatchObject({ module: 'cosmetics', kind: 'cosmetic' })
+    expect(dropName('Lavos Cordatus Helmet Blueprint')?.entity).toMatchObject({ module: 'cosmetics', kind: 'cosmetic' })
+    expect(catalog.dropNames.filter((entry) => entry.entity).length / catalog.dropNames.length).toBeGreaterThan(0.94)
   })
 
   it('reports no differences against itself', async () => {

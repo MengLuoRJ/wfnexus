@@ -38,6 +38,30 @@ function byNameEn(entries: AnyRecord[] | undefined): Map<string, AnyRecord> {
   return map
 }
 
+function parseBlueprintDropName(raw: string): { base: string; quantity?: number } | null {
+  if (!/ Blueprint$/i.test(raw)) return null
+  let base = raw.replace(/ Blueprint$/i, '').trim()
+  let quantity: number | undefined
+  let m = /^(\d+)X\s+(.+)$/i.exec(base)
+  if (m) {
+    quantity = Number(m[1])
+    base = m[2]!.trim()
+  }
+  m = /^(.+?)\s+[xX](\d+)$/.exec(base)
+  if (m) {
+    const n = Number(m[2])
+    quantity = quantity === undefined ? n : quantity * n
+    base = m[1]!.trim()
+  }
+  m = /^(.+?)\s+\(x(\d+)\)$/i.exec(base)
+  if (m) {
+    const n = Number(m[2])
+    quantity = quantity === undefined ? n : quantity * n
+    base = m[1]!.trim()
+  }
+  return base ? { base, ...(quantity !== undefined ? { quantity } : {}) } : null
+}
+
 function localNameCloud(zhName: string | null, zhDesc: string | null, enName: string, enDesc: string): {
   nameZh: string
   nameCn: string
@@ -59,6 +83,8 @@ function buildComponents(
   catalog: CatalogSnapshot,
   resourcesEn: AnyRecord[],
   resourcesZh: AnyRecord[],
+  wfcdMisc: AnyRecord[],
+  wfcdZh: Record<string, AnyRecord>,
   rawRecipes: Record<string, AnyRecord>,
   manifest: Map<string, string>,
 ): ComponentEntity[] {
@@ -148,6 +174,44 @@ function buildComponents(
     if (aspect) entity.parent = { module: 'components', kind: 'component', id: aspect.id }
   }
 
+  for (const raw of wfcdMisc) {
+    if (!raw || !['Amp', 'K-Drive Component', 'Ship Segment'].includes(String(raw.type ?? ''))) continue
+    const uniqueName = typeof raw.uniqueName === 'string' ? raw.uniqueName : ''
+    const rawName = cleanText(raw.name)
+    if (!uniqueName || !rawName || seen.has(uniqueName)) continue
+    seen.add(uniqueName)
+    const zh = wfcdZh[uniqueName] ?? {}
+    const nameEn = cleanOfficialName(rawName) || rawName
+    const descEn = cleanText(raw.description)
+    const descZh = cleanOfficialZhDescription(zh.description)
+    const names = localNameCloud(cleanText(zh.name), descZh, nameEn, descEn)
+    const textureLocation = manifest.get(uniqueName)
+    const kind = raw.type === 'Amp' ? /(Prism|Scaffold|Brace)/i.exec(nameEn)?.[1]?.toLowerCase() : null
+    const kdriveSlot = /(Deck|Front|Engine|Jet)$/i.exec(uniqueName)?.[1]?.toLowerCase() ?? null
+    const slot = (raw.type === 'Ship Segment' ? 'segment' : raw.type === 'K-Drive Component' ? kdriveSlot : kind) ?? null
+    entities.push({
+      id: hashId('component', uniqueName),
+      uniqueName,
+      nameEn,
+      nameZh: names.nameZh,
+      nameCn: names.nameCn,
+      descriptionEn: descEn,
+      descriptionZh: names.descriptionZh,
+      descriptionCn: names.descriptionCn || undefined,
+      kind: 'part',
+      parent: null,
+      slot,
+      variant: raw.type === 'Amp' ? 'amp' : raw.type === 'K-Drive Component' ? 'k-drive' : 'ship',
+      blueprintName: `${nameEn} Blueprint`,
+      recipe: null,
+      drops: [],
+      imageName: textureLocation ? basename(textureLocation) : cleanText(raw.imageName) || null,
+      imageUrl: textureLocation ? officialAssetUrl(textureLocation) : null,
+      imageSource: textureLocation ? 'official' : null,
+      dataSource: textureLocation ? 'official' : 'wfcd',
+    })
+  }
+
   const dropEnSet = new Set(catalog.dropNames.map((entry) => entry.en))
   const resourceByUnique = new Map(catalog.resources.map((resource) => [resource.uniqueName, resource]))
   for (const resource of catalog.resources) {
@@ -157,28 +221,73 @@ function buildComponents(
       resourceByUnique.set(`/Lotus/Types/${resource.uniqueName.slice('/Lotus/StoreItems/Types/'.length)}`, resource)
     }
   }
+  const itemByUnique = new Map(catalog.items.map((item) => [item.uniqueName, item]))
+  const targetByName = new Map<string, { ref: EntityRef; entity: AnyRecord }>()
+  for (const resource of catalog.resources) {
+    if (!targetByName.has(normalizeName(resource.nameEn))) {
+      targetByName.set(normalizeName(resource.nameEn), {
+        ref: { module: 'catalog', kind: 'resource', id: resource.id },
+        entity: resource,
+      })
+    }
+  }
+  for (const item of catalog.items) {
+    if (!targetByName.has(normalizeName(item.nameEn))) {
+      targetByName.set(normalizeName(item.nameEn), {
+        ref: { module: 'catalog', kind: 'item', id: item.id },
+        entity: item,
+      })
+    }
+  }
+  const recipeCandidatesByResult = new Map<string, string[]>()
   for (const [blueprint, recipe] of Object.entries(rawRecipes)) {
-    if (!manifest.has(blueprint)) continue
+    if (!manifest.has(blueprint) || !/Blueprint$/i.test(blueprint)) continue
     const resultType = typeof recipe?.resultType === 'string' ? recipe.resultType : ''
-    const resource = resourceByUnique.get(resultType) ?? resourceByUnique.get(resultType.replace('/Lotus/StoreItems/Types/', '/Lotus/Types/'))
-    if (!resource) continue
-    const nameEn = `${resource.nameEn} Blueprint`
-    if (!dropEnSet.has(nameEn)) continue
-    if (entities.some((entity) => entity.uniqueName === blueprint)) continue
+    if (!resultType) continue
+    const list = recipeCandidatesByResult.get(resultType) ?? []
+    list.push(blueprint)
+    recipeCandidatesByResult.set(resultType, list)
+  }
+  const createdBlueprintFor = new Set<string>()
+  for (const drop of catalog.dropNames) {
+    if (drop.entity) continue
+    const parsed = parseBlueprintDropName(drop.en)
+    if (!parsed) continue
+    const target = targetByName.get(normalizeName(parsed.base))
+    if (!target) continue
+    const { entity: targetEntity } = target
+    const targetUniqueName = targetEntity.uniqueName
+    if (createdBlueprintFor.has(targetUniqueName)) continue
+    const ref = resourceByUnique.get(targetUniqueName) ?? itemByUnique.get(targetUniqueName)
+    const recipeKeys = recipeCandidatesByResult.get(targetUniqueName) ?? recipeCandidatesByResult.get(
+      targetUniqueName.startsWith('/Lotus/Types/')
+        ? targetUniqueName.replace('/Lotus/Types/', '/Lotus/StoreItems/Types/')
+        : targetUniqueName.startsWith('/Lotus/StoreItems/Types/')
+          ? targetUniqueName.replace('/Lotus/StoreItems/Types/', '/Lotus/Types/')
+          : targetUniqueName,
+    ) ?? []
+    const blueprint = recipeKeys.sort((a, b) => a.length - b.length || a.localeCompare(b))[0]
+    if (!blueprint || !ref) continue
+    if (entities.some((entity) => entity.uniqueName === blueprint)) {
+      createdBlueprintFor.add(targetUniqueName)
+      continue
+    }
+    createdBlueprintFor.add(targetUniqueName)
     const textureLocation = manifest.get(blueprint)
-    const nameZh = `${resource.nameZh} 蓝图`
-    const nameCn = `${resource.nameCn ?? resource.nameZh} 蓝图`
+    const nameEn = `${targetEntity.nameEn} Blueprint`
+    const nameZh = `${targetEntity.nameZh} 蓝图`
+    const nameCn = `${targetEntity.nameCn ?? targetEntity.nameZh} 蓝图`
     entities.push({
       id: hashId('component', blueprint),
       uniqueName: blueprint,
       nameEn,
       nameZh,
       nameCn,
-      descriptionEn: resource.descriptionEn,
-      descriptionZh: resource.descriptionZh,
-      descriptionCn: resource.descriptionCn || resource.descriptionZh || undefined,
+      descriptionEn: targetEntity.descriptionEn,
+      descriptionZh: targetEntity.descriptionZh,
+      descriptionCn: targetEntity.descriptionCn || targetEntity.descriptionZh || undefined,
       kind: 'blueprint',
-      parent: { module: 'catalog', kind: 'resource', id: resource.id },
+      parent: target.ref,
       slot: null,
       variant: null,
       blueprintName: nameEn,
@@ -194,6 +303,7 @@ function buildComponents(
 }
 
 function buildCosmetics(
+  catalog: CatalogSnapshot,
   resourcesEn: AnyRecord[],
   resourcesZh: AnyRecord[],
   dictEn: Record<string, string>,
@@ -246,7 +356,7 @@ function buildCosmetics(
 
   for (const [key, rawName] of Object.entries(dictEn)) {
     if (!key.endsWith('Name')) continue
-    if (!/(Ephemera|Sigil|Armor)/i.test(key) || /Challenge|Unlock/i.test(key)) continue
+    if (!/(Ephemera|Sigil|Armor|Armour|Skin|Cuirass|Pauldrons|Greaves|Mask|Apparel|Helmet|Hood|Bodysuit|Leggings|Guard Arm|Guard Chest|Guard Leg)/i.test(key) || /Challenge|Unlock|Desc/i.test(key)) continue
     const nameEn = cleanText(rawName)
     if (!nameEn || /CHALLENGE|UNLOCKED/i.test(nameEn)) continue
     const normalized = normalizeName(nameEn)
@@ -255,13 +365,15 @@ function buildCosmetics(
       ? 'ephemera'
       : /Sigil/i.test(key) || /Sigil/i.test(nameEn)
         ? 'sigil'
-        : 'armor'
+        : /Skin/i.test(key) || /Skin$/i.test(nameEn)
+          ? 'skin'
+          : 'armor'
     const descKey = key.replace(/Name$/, 'Desc')
     const descEn = cleanText(dictEn[descKey])
     const rawZhName = dictZh[key]
     const rawZhDesc = dictZh[descKey]
     const names = localNameCloud(rawZhName, rawZhDesc, nameEn, descEn)
-    if (kind !== 'armor' && !/Ephemera|Sigil/i.test(nameEn)) continue
+    if (kind !== 'armor' && !/Ephemera|Sigil|Skin/i.test(nameEn)) continue
     seenNames.add(normalized)
     entities.push({
       id: hashId('cos', `${kind}:${nameEn}`),
@@ -280,6 +392,30 @@ function buildCosmetics(
       recipe: null,
       drops: [],
       dataSource: 'official-dict',
+    })
+  }
+  for (const drop of catalog.dropNames) {
+    if (!/\bSkin$/i.test(drop.en)) continue
+    const normalized = normalizeName(drop.en)
+    if (seenNames.has(normalized)) continue
+    seenNames.add(normalized)
+    entities.push({
+      id: hashId('cos', `skin:${drop.en}`),
+      uniqueName: null,
+      kind: 'skin',
+      nameEn: drop.en,
+      nameZh: drop.zh,
+      nameCn: drop.cn,
+      descriptionEn: '',
+      descriptionZh: '',
+      descriptionCn: undefined,
+      imageName: null,
+      imageUrl: null,
+      imageSource: null,
+      tradable: false,
+      recipe: null,
+      drops: [],
+      dataSource: 'official',
     })
   }
   return entities
@@ -371,17 +507,25 @@ function buildRailjack(dictEn: Record<string, string>, dictZh: Record<string, st
   const seen = new Set<string>()
   const keyPattern = /^\/Lotus\/Language\/CrewShip\/(.+)_Name$/
   for (const [key, value] of Object.entries(dictEn)) {
-    const match = keyPattern.exec(key)
-    if (!match) continue
+    if (!key.startsWith('/Lotus/Language/CrewShip/')) continue
     const nameEn = cleanText(value)
     if (!nameEn || !/\bMK\s+(I|II|III|IV)\b/i.test(nameEn)) continue
+    const isComponent = keyPattern.test(key)
+    const isHouseWeapon = /^(Lavan|Vidar|Zetki)\s+/i.test(nameEn)
+    if (!isComponent && !isHouseWeapon) continue
+    if (nameEn.length > 60 || /[.!?]/.test(nameEn)) continue
     const normalized = normalizeName(nameEn)
     if (seen.has(normalized)) continue
     seen.add(normalized)
-    const baseKey = match[1]!
-    const descEn = cleanText(dictEn[`/Lotus/Language/CrewShip/${baseKey}_Desc`])
+    const match = keyPattern.exec(key)
+    const baseKey = match ? match[1]! : key.slice('/Lotus/Language/CrewShip/'.length)
+    const descKeyCandidates = match
+      ? [`/Lotus/Language/CrewShip/${baseKey}_Desc`, `/Lotus/Language/CrewShip/${baseKey}Desc`]
+      : [`${key}Desc`, `${key}_Desc`]
+    const descKey = descKeyCandidates.find((candidate) => dictEn[candidate]) ?? descKeyCandidates[0]!
+    const descEn = cleanText(dictEn[descKey])
     const rawZhName = dictZh[key]
-    const rawZhDesc = dictZh[`/Lotus/Language/CrewShip/${baseKey}_Desc`]
+    const rawZhDesc = dictZh[descKey]
     const names = localNameCloud(rawZhName, rawZhDesc, nameEn, descEn)
     const houseMatch = /^(Lavan|Vidar|Zetki)\b/i.exec(nameEn)
     const house = houseMatch ? (houseMatch[1]!.charAt(0).toUpperCase() + houseMatch[1]!.slice(1).toLowerCase()) as RailjackPartEntity['house'] : null
@@ -395,7 +539,7 @@ function buildRailjack(dictEn: Record<string, string>, dictZh: Record<string, st
           ? 'plating'
           : /Shield/i.test(nameEn)
             ? 'shield'
-            : /Photor|Laith|Cryophon|Apoc|Carcinnox|Vort|Glazio|Talyn|Pulsar/i.test(nameEn)
+            : /Glazio|Cryophon|Photor|Talyn|Apoc|Vort|Pulsar|Carcinnox|Laith/i.test(nameEn)
               ? 'weapon'
               : 'other'
     entities.push({
@@ -481,21 +625,21 @@ export async function buildExtendedEntities(options: {
   dataVersion: string
   generatedAt: string
 }): Promise<ExtendedBuildResult> {
-  const [resourcesEnPayload, resourcesZhPayload, dictEn, dictZh, manifest, wfcdZh, rawRecipes] = await Promise.all([
+  const [resourcesEnPayload, resourcesZhPayload, dictEn, dictZh, manifest, wfcdZh, wfcdMisc, rawRecipes] = await Promise.all([
     loadPublicExport<{ ExportResources?: AnyRecord[] }>('ExportResources', 'en'),
     loadPublicExport<{ ExportResources?: AnyRecord[] }>('ExportResources', 'zh'),
     loadRawExport<Record<string, string>>('dict.en.json'),
     loadRawExport<Record<string, string>>('dict.zh.json'),
     loadOfficialManifest(),
     loadWfcdItem<Record<string, AnyRecord>>('i18n/zh.json'),
+    loadWfcdItem<AnyRecord[]>('Misc.json'),
     loadRawExport<Record<string, AnyRecord>>('ExportRecipes.json'),
   ])
-  void wfcdZh
   const resourcesEn = resourcesEnPayload?.ExportResources ?? []
   const resourcesZh = resourcesZhPayload?.ExportResources ?? []
 
-  const componentEntities = buildComponents(options.catalog, resourcesEn, resourcesZh, rawRecipes, manifest)
-  const cosmeticEntities = buildCosmetics(resourcesEn, resourcesZh, dictEn, dictZh, manifest)
+  const componentEntities = buildComponents(options.catalog, resourcesEn, resourcesZh, wfcdMisc, wfcdZh, rawRecipes, manifest)
+  const cosmeticEntities = buildCosmetics(options.catalog, resourcesEn, resourcesZh, dictEn, dictZh, manifest)
   const currencyEntities = buildCurrencies(options.catalog)
   const consumableEntities = buildConsumables(options.catalog, manifest)
   const railjackEntities = buildRailjack(dictEn, dictZh)
@@ -515,6 +659,39 @@ export async function buildExtendedEntities(options: {
   const currencyByKey = new Map(currencyEntities.map((entity) => [entity.key, entity]))
   const consumableByName = new Map(consumableEntities.map((entity) => [normalizeName(entity.nameEn), entity]))
   const railjackByName = new Map(railjackEntities.map((entity) => [normalizeName(entity.nameEn), entity]))
+  const catalogModByName = new Map<string, { ref: EntityRef; nameZh: string; nameCn: string }>()
+  const catalogItemOrResourceByName = new Map<string, { ref: EntityRef; nameZh: string; nameCn: string }>()
+  for (const mod of options.catalog.mods) {
+    if (!catalogModByName.has(normalizeName(mod.nameEn))) {
+      catalogModByName.set(normalizeName(mod.nameEn), {
+        ref: { module: 'catalog', kind: 'mod', id: mod.id },
+        nameZh: mod.nameZh,
+        nameCn: mod.nameCn ?? mod.nameZh,
+      })
+    }
+  }
+  for (const resource of options.catalog.resources) {
+    if (!catalogItemOrResourceByName.has(normalizeName(resource.nameEn))) {
+      catalogItemOrResourceByName.set(normalizeName(resource.nameEn), {
+        ref: { module: 'catalog', kind: 'resource', id: resource.id },
+        nameZh: resource.nameZh,
+        nameCn: resource.nameCn ?? resource.nameZh,
+      })
+    }
+  }
+  for (const item of options.catalog.items) {
+    if (!catalogItemOrResourceByName.has(normalizeName(item.nameEn))) {
+      catalogItemOrResourceByName.set(normalizeName(item.nameEn), {
+        ref: { module: 'catalog', kind: 'item', id: item.id },
+        nameZh: item.nameZh,
+        nameCn: item.nameCn ?? item.nameZh,
+      })
+    }
+  }
+  const catalogEntityById = new Map<string, { drops: import('../types.js').EntityDrop[] }>()
+  for (const item of options.catalog.items) catalogEntityById.set(item.id, item)
+  for (const mod of options.catalog.mods) catalogEntityById.set(mod.id, mod)
+  for (const resource of options.catalog.resources) catalogEntityById.set(resource.id, resource)
   const relicByLegacyId = new Map<string, RelicsSnapshot['relics'][number]>()
   for (const relic of options.relics.relics) {
     if (relic.legacyId) relicByLegacyId.set(relic.legacyId.toLowerCase(), relic)
@@ -548,6 +725,81 @@ export async function buildExtendedEntities(options: {
       entity = { module: 'components', kind: 'component', id: component.id }
       blueprint = normalized === normalizeName(component.blueprintName ?? '') || / Blueprint$/i.test(raw)
       localized = { nameZh: component.nameZh, nameCn: component.nameCn ?? component.nameZh }
+    }
+    if (!entity) {
+      const parenMatch = /^(.+?)\s+\(([^)]+)\)$/.exec(raw)
+      if (parenMatch) {
+        const base = parenMatch[1]!.trim()
+        const parentEn = parenMatch[2]!.trim()
+        const mod = catalogModByName.get(normalizeName(base))
+        if (mod) {
+          const parentCn = cnNameForEn(parentEn, parentEn) ?? parentEn
+          entity = mod.ref
+          localized = {
+            nameZh: `${mod.nameZh} (${parentEn})`,
+            nameCn: `${mod.nameCn}（${parentCn}）`,
+          }
+        }
+      }
+    }
+    if (!entity) {
+      const parsedBlueprint = parseBlueprintDropName(raw)
+      if (parsedBlueprint) {
+        const bpComponent =
+          componentByName.get(normalizeName(`${parsedBlueprint.base} Blueprint`)) ??
+          componentByName.get(normalizeName(parsedBlueprint.base))
+        if (bpComponent) {
+          entity = { module: 'components', kind: 'component', id: bpComponent.id }
+          blueprint = true
+          if (parsedBlueprint.quantity !== undefined) quantity = parsedBlueprint.quantity
+          localized = { nameZh: bpComponent.nameZh, nameCn: bpComponent.nameCn ?? bpComponent.nameZh }
+        } else {
+          const target = catalogItemOrResourceByName.get(normalizeName(parsedBlueprint.base))
+          const cosmetic = cosmeticByName.get(normalizeName(parsedBlueprint.base))
+          if (target) {
+            entity = target.ref
+            blueprint = true
+            if (parsedBlueprint.quantity !== undefined) quantity = parsedBlueprint.quantity
+            localized = { nameZh: target.nameZh, nameCn: target.nameCn }
+          } else if (cosmetic) {
+            entity = { module: 'cosmetics', kind: 'cosmetic', id: cosmetic.id }
+            blueprint = true
+            if (parsedBlueprint.quantity !== undefined) quantity = parsedBlueprint.quantity
+            localized = { nameZh: cosmetic.nameZh, nameCn: cosmetic.nameCn ?? cosmetic.nameZh }
+          }
+        }
+      }
+    }
+    if (!entity) {
+      const vendorMatch = /^(.+?)\s*\(([^)]+)\)$/.exec(raw)
+      if (vendorMatch) {
+        const parsedBlueprint = parseBlueprintDropName(vendorMatch[1]!.trim())
+        if (parsedBlueprint) {
+          const bpComponent =
+            componentByName.get(normalizeName(`${parsedBlueprint.base} Blueprint`)) ??
+            componentByName.get(normalizeName(parsedBlueprint.base))
+          if (bpComponent) {
+            entity = { module: 'components', kind: 'component', id: bpComponent.id }
+            blueprint = true
+            if (parsedBlueprint.quantity !== undefined) quantity = parsedBlueprint.quantity
+            localized = { nameZh: bpComponent.nameZh, nameCn: bpComponent.nameCn ?? bpComponent.nameZh }
+          } else {
+            const target = catalogItemOrResourceByName.get(normalizeName(parsedBlueprint.base))
+            const cosmetic = cosmeticByName.get(normalizeName(parsedBlueprint.base))
+            if (target) {
+              entity = target.ref
+              blueprint = true
+              if (parsedBlueprint.quantity !== undefined) quantity = parsedBlueprint.quantity
+              localized = { nameZh: target.nameZh, nameCn: target.nameCn }
+            } else if (cosmetic) {
+              entity = { module: 'cosmetics', kind: 'cosmetic', id: cosmetic.id }
+              blueprint = true
+              if (parsedBlueprint.quantity !== undefined) quantity = parsedBlueprint.quantity
+              localized = { nameZh: cosmetic.nameZh, nameCn: cosmetic.nameCn ?? cosmetic.nameZh }
+            }
+          }
+        }
+      }
     }
     if (!entity) {
       const currencyMatch = matchCurrency(raw)
@@ -594,11 +846,12 @@ export async function buildExtendedEntities(options: {
       dropName.entity = entity
       if (quantity !== undefined) dropName.quantity = quantity
       if (blueprint) dropName.blueprint = true
-      if (localized && entity.module !== 'catalog' && entity.module !== 'relics' && entity.module !== 'currencies') {
+      if (localized && entity.module !== 'relics' && entity.module !== 'currencies') {
         const zhSuffix = blueprint && !/蓝图$/.test(localized.nameZh) ? ' 蓝图' : ''
         const cnSuffix = blueprint && !/蓝图$/.test(localized.nameCn) ? ' 蓝图' : ''
-        dropName.zh = `${localized.nameZh}${zhSuffix}`
-        dropName.cn = `${localized.nameCn}${cnSuffix}`
+        const prefix = quantity !== undefined ? `${quantity} × ` : ''
+        dropName.zh = `${prefix}${localized.nameZh}${zhSuffix}`
+        dropName.cn = `${prefix}${localized.nameCn}${cnSuffix}`
       }
     }
   }
@@ -608,7 +861,17 @@ export async function buildExtendedEntities(options: {
     const nameEntry = options.catalog.dropNames[row[1]!]
     if (!nameEntry?.entity) continue
     const module = nameEntry.entity.module
-    if (module === 'catalog') continue
+    if (module === 'catalog') {
+      const entity = catalogEntityById.get(nameEntry.entity.id)
+      if (entity) {
+        const placeIdx = row[0]!
+        const rarityIdx = row[2]!
+        const value = row[3]!
+        const exists = entity.drops.some((drop) => drop[0] === placeIdx && drop[1] === rarityIdx && drop[2] === value)
+        if (!exists) entity.drops.push([placeIdx, rarityIdx, value])
+      }
+      continue
+    }
     const place = options.catalog.places[row[0]!]
     const rarity = options.catalog.rarities[row[2]!]
     const chance = row[3]!

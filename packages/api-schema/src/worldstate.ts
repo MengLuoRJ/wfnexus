@@ -42,6 +42,7 @@ export interface WorldClock {
 export interface Cycle {
   id: string
   state: string
+  stateKey: string
   activation: string
   expiry: string
   isDay?: boolean
@@ -135,7 +136,9 @@ export interface Arbitration {
   nodeKey: string
   node: string
   missionType: string
+  missionTypeKey: string
   faction: string
+  factionKey: string
   activation: string
   expiry: string
 }
@@ -174,6 +177,7 @@ export interface BountyGroup {
   kind: 'official' | 'generated'
   activation: string | null
   expiry: string
+  rotationKey: string
   jobs: BountyJob[]
 }
 
@@ -437,6 +441,8 @@ export interface Invasion {
   expiry: string | null
   node: string
   nodeKey: string
+  missionType: string
+  missionTypeKey: string
   description: string
   attacker: InvasionSide
   defender: InvasionSide
@@ -516,6 +522,7 @@ export interface CalendarSeason {
 export interface Calendar {
   seasons: CalendarSeason[]
 }
+
 
 export interface WorldStateDto {
   meta: WorldStateMeta

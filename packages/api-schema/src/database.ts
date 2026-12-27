@@ -33,6 +33,7 @@ export interface DropEntry {
 
 export interface ItemSummary {
   id: string
+  uniqueName: string
   name: string
   categoryKey: string
   categoryName: string

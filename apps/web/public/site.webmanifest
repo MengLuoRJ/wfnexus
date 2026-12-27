@@ -1,7 +1,9 @@
 {
   "name": "WFNexus 战甲枢纽",
   "short_name": "WFNexus",
+  "id": "/",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#0c1a26",
   "theme_color": "#114468",

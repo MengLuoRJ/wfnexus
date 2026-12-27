@@ -86,7 +86,7 @@ const DAILY_SYSTEM_SOURCES = new Set([
   'steelPathIncursions',
   'nightwaveDaily',
 ])
-const WEEKLY_SYSTEM_SOURCES = new Set(['archonHunt', 'nightwaveWeekly'])
+const WEEKLY_SYSTEM_SOURCES = new Set(['archonHunt', 'nightwaveWeekly', 'descendia'])
 
 export function inferSystemCategory(sourceKey: string): TodoCategory {
   if (DAILY_SYSTEM_SOURCES.has(sourceKey)) return 'daily'
@@ -545,6 +545,22 @@ export function buildSystemTasks(worldState: WorldStateDto, t: TranslateFn): Sys
       title: t(`todos.system.archimedea.${entry.typeId}`),
       subtitle: joinMissionTypes(entry.missions),
       dueAt: entry.expiry,
+    })
+  }
+
+  if (worldState.descendia) {
+    const descendia = worldState.descendia
+    const pairKey =
+      descendia.activation || descendia.expiry
+        ? `${descendia.activation ?? ''}|${descendia.expiry ?? ''}`
+        : `descendia:${descendia.id}`
+    tasks.push({
+      sourceKey: 'descendia',
+      cycleKey: pairKey,
+      category: 'weekly',
+      title: t('todos.system.descendia.title'),
+      subtitle: null,
+      dueAt: descendia.expiry,
     })
   }
 

@@ -10,6 +10,8 @@ import {
   CODEX_SECTION_ROUTES,
   isCodexRouteName,
 } from '@/lib/codex'
+import { revokeWebPushDeviceOnLogout } from '@/lib/webPush'
+import { useNotificationsStore } from '@/stores/notifications'
 import { usePreferencesStore } from '@/stores/preferences'
 
 const { t } = useI18n()
@@ -17,6 +19,7 @@ const route = useRoute()
 const router = useRouter()
 const queryClient = useQueryClient()
 const preferences = usePreferencesStore()
+const notifications = useNotificationsStore()
 const { data: session, isPending } = useQuery(sessionQueryOptions)
 const user = computed(() => session.value?.user ?? null)
 const signingOut = ref(false)
@@ -234,8 +237,19 @@ async function handleSignOut() {
   signingOut.value = true
   closeUserMenu()
   try {
+    await revokeWebPushDeviceOnLogout()
+  } catch {
+    // Ignore Web Push cleanup failures during sign-out.
+  }
+  try {
     await authClient.signOut()
   } finally {
+    notifications.reset()
+    queryClient.removeQueries({ queryKey: ['notifications'] })
+    queryClient.removeQueries({ queryKey: ['notifications-unread'] })
+    queryClient.removeQueries({ queryKey: ['subscriptions'] })
+    queryClient.removeQueries({ queryKey: ['notification-devices'] })
+    queryClient.removeQueries({ queryKey: ['notification-settings'] })
     queryClient.setQueryData(sessionQueryKey, null)
     queryClient.removeQueries({ queryKey: ['me'] })
     queryClient.removeQueries({ queryKey: ['todos'] })
@@ -456,6 +470,23 @@ async function handleSignOut() {
         />
 
         <template v-else-if="user">
+          <RouterLink
+            :to="{ name: 'notifications' }"
+            class="relative flex size-9 shrink-0 items-center justify-center rounded-full border border-default bg-elevated/70 text-toned transition-colors hover:border-primary/40 hover:bg-elevated hover:text-highlighted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            :aria-label="t('nav.notifications')"
+            data-testid="header-notifications"
+            @click="closeUserMenu"
+          >
+            <UIcon name="i-tabler-bell" class="size-5" />
+            <span
+              v-if="notifications.unreadCount > 0"
+              class="absolute -top-1 -right-1 flex min-w-4 items-center justify-center rounded-full bg-error px-1 text-[10px] leading-4 font-semibold text-white"
+              data-testid="header-notifications-badge"
+            >
+              {{ notifications.unreadCount > 99 ? '99+' : notifications.unreadCount }}
+            </span>
+          </RouterLink>
+
           <div
             ref="userMenuRef"
             class="relative"
@@ -502,6 +533,32 @@ async function handleSignOut() {
                   </p>
                 </div>
                 <div class="mx-1 mb-1 border-t border-default" />
+                <RouterLink
+                  :to="{ name: 'notifications' }"
+                  role="menuitem"
+                  class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-toned transition-colors hover:bg-elevated hover:text-highlighted focus-visible:bg-elevated focus-visible:outline-none"
+                  data-testid="header-menu-notifications"
+                  @click="closeUserMenu"
+                >
+                  <UIcon name="i-tabler-bell" class="size-4" />
+                  <span class="flex-1">{{ t('nav.notifications') }}</span>
+                  <span
+                    v-if="notifications.unreadCount > 0"
+                    class="rounded-full bg-error/10 px-1.5 text-[11px] font-semibold text-error"
+                  >
+                    {{ notifications.unreadCount }}
+                  </span>
+                </RouterLink>
+                <RouterLink
+                  :to="{ name: 'subscriptions' }"
+                  role="menuitem"
+                  class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-toned transition-colors hover:bg-elevated hover:text-highlighted focus-visible:bg-elevated focus-visible:outline-none"
+                  data-testid="header-menu-subscriptions"
+                  @click="closeUserMenu"
+                >
+                  <UIcon name="i-tabler-bell-ringing" class="size-4" />
+                  <span>{{ t('nav.subscriptions') }}</span>
+                </RouterLink>
                 <RouterLink
                   :to="{ name: 'account' }"
                   role="menuitem"
@@ -694,6 +751,30 @@ async function handleSignOut() {
               @click="mobileMenuOpen = false"
             >
               {{ t('nav.personalCenter') }}
+            </UButton>
+            <UButton
+              :to="{ name: 'notifications' }"
+              variant="outline"
+              color="neutral"
+              size="sm"
+              class="mb-2 w-full"
+              icon="i-tabler-bell"
+              data-testid="mobile-notifications"
+              @click="mobileMenuOpen = false"
+            >
+              {{ t('nav.notifications') }}<template v-if="notifications.unreadCount > 0"> ({{ notifications.unreadCount }})</template>
+            </UButton>
+            <UButton
+              :to="{ name: 'subscriptions' }"
+              variant="outline"
+              color="neutral"
+              size="sm"
+              class="mb-2 w-full"
+              icon="i-tabler-bell-ringing"
+              data-testid="mobile-subscriptions"
+              @click="mobileMenuOpen = false"
+            >
+              {{ t('nav.subscriptions') }}
             </UButton>
             <UButton
               :to="{ name: 'market-me' }"

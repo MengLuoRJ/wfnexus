@@ -46,7 +46,7 @@ function makeChallenge(overrides: Partial<NightwaveChallenge>): NightwaveChallen
 }
 
 function makeWorldState(overrides: Partial<WorldStateDto> = {}): WorldStateDto {
-  const cycle = { id: 'c', state: 'day', activation, expiry: daily }
+  const cycle = { id: 'c', state: 'day', stateKey: 'day', activation, expiry: daily }
   return {
     meta: {
       schemaVersion: 1,
@@ -138,7 +138,9 @@ function makeWorldState(overrides: Partial<WorldStateDto> = {}): WorldStateDto {
       nodeKey: 'N',
       node: 'Node N',
       missionType: 'Survival',
+      missionTypeKey: 'Survival',
       faction: 'Corpus',
+      factionKey: 'Corpus',
       activation,
       expiry: daily,
     },

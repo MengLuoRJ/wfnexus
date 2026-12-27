@@ -179,8 +179,10 @@ export function initOfflineCache(): Promise<void> {
         if (cacheState.enabled) void checkAndRefreshOffline()
       }, 30 * 60_000)
     }
-    registerOfflineServiceWorker()
-    if (cacheState.enabled) void checkAndRefreshOffline()
+    if (cacheState.enabled) {
+      void registerOfflineServiceWorker()
+      void checkAndRefreshOffline()
+    }
   })()
   return initPromise
 }
@@ -194,10 +196,17 @@ async function checkAndRefreshOffline(): Promise<void> {
   if (stale) await refreshOfflineCache()
 }
 
-export function registerOfflineServiceWorker(): void {
+export async function registerOfflineServiceWorker(): Promise<void> {
   if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return
   if (!/^https?:$/.test(window.location.protocol)) return
-  void navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => undefined)
+  try {
+    const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' })
+    await navigator.serviceWorker.ready
+    const worker = registration.active ?? navigator.serviceWorker.controller
+    worker?.postMessage({ type: 'enable-offline-shell' })
+  } catch {
+    // Service workers may be unavailable in private browsing.
+  }
 }
 
 interface ManifestEntry {
@@ -323,7 +332,7 @@ async function refreshLiveSnapshots(): Promise<void> {
 export function enableOfflineCache(): Promise<boolean> {
   cacheState.enabled = true
   void persistState()
-  registerOfflineServiceWorker()
+  void registerOfflineServiceWorker()
   return refreshOfflineCache()
 }
 

@@ -1,5 +1,39 @@
 /* WFNexus service worker: Web Push display, click routing and offline app-shell cache. */
 const SHELL_CACHE = 'wfnexus-shell-v1'
+const SHELL_FLAG = '/__wfnexus_shell_enabled'
+
+async function shellEnabled() {
+  try {
+    const cache = await caches.open(SHELL_CACHE)
+    return Boolean(await cache.match(SHELL_FLAG))
+  } catch {
+    return false
+  }
+}
+
+async function enableShellCache() {
+  const cache = await caches.open(SHELL_CACHE)
+  try {
+    const response = await fetch('/precache-manifest.json', { cache: 'no-store' })
+    if (response.ok) {
+      const files = await response.json()
+      const urls = Array.isArray(files) ? files.map((file) => '/' + String(file).replace(/^\/+/, '')) : []
+      for (let i = 0; i < urls.length; i += 20) {
+        await cache.addAll(urls.slice(i, i + 20)).catch(() => undefined)
+      }
+    }
+  } catch {
+    // Precache is best effort; runtime caching still fills visited assets.
+  }
+  await cache.put(SHELL_FLAG, new Response('1'))
+}
+
+self.addEventListener('message', (event) => {
+  const data = event.data || {}
+  if (data.type === 'enable-offline-shell') {
+    event.waitUntil(enableShellCache())
+  }
+})
 
 async function shellCacheFirst(request) {
   const cache = await caches.open(SHELL_CACHE)
@@ -38,15 +72,18 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const request = event.request
+  if (request.url.endsWith(SHELL_FLAG)) return
   if (request.method !== 'GET') return
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
   if (url.pathname.startsWith('/api/')) return
-  if (request.mode === 'navigate') {
-    event.respondWith(shellNavigation(request))
-    return
-  }
-  event.respondWith(shellCacheFirst(request))
+  event.respondWith(
+    (async () => {
+      if (!(await shellEnabled())) return fetch(request)
+      if (request.mode === 'navigate') return shellNavigation(request)
+      return shellCacheFirst(request)
+    })(),
+  )
 })
 
 self.addEventListener('push', (event) => {

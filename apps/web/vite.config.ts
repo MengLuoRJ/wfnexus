@@ -1,6 +1,8 @@
+import { readdirSync, statSync, writeFileSync } from 'node:fs'
+import { join, relative, sep } from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import ui from '@nuxt/ui/vite'
 
@@ -52,10 +54,40 @@ const tablerIcons = {
   warning: 'i-tabler-alert-triangle',
 }
 
+function walkFiles(dir: string, base = dir): string[] {
+  const out: string[] = []
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name)
+    if (statSync(full).isDirectory()) out.push(...walkFiles(full, base))
+    else out.push(relative(base, full).split(sep).join('/'))
+  }
+  return out
+}
+
+function offlinePrecachePlugin(): Plugin {
+  let outDir = 'dist'
+  return {
+    name: 'wfnexus-offline-precache',
+    apply: 'build',
+    configResolved(config) {
+      outDir = config.build.outDir
+    },
+    closeBundle() {
+      try {
+        const files = walkFiles(outDir).filter((file) => !['sw.js', 'precache-manifest.json'].includes(file))
+        writeFileSync(join(outDir, 'precache-manifest.json'), JSON.stringify(files))
+      } catch {
+        // Building without an output directory (e.g. type-check only) is fine.
+      }
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
     vue(),
+    offlinePrecachePlugin(),
     ui({
       ui: { icons: tablerIcons },
       icon: {

@@ -2,27 +2,44 @@ import type {
   RivenClass,
   RivenEligibility,
   RivenPolarity,
+  RivenShape,
   RivenShapeKey,
   RivenSign,
   RivenStat,
   RivenStatSection,
-  RivenTableRow,
   RivenWeapon,
 } from '@/api/riven'
+import {
+  DEFAULT_RIVEN_RANK,
+  DEFAULT_RIVEN_SHAPE,
+  RIVEN_SECTION_ORDER,
+  RIVEN_SHAPE_KEYS,
+  RIVEN_WEAPON_SEARCH_LIMIT,
+  canRoll as engineCanRoll,
+  isRivenShapeKey,
+  parseRivenRank,
+  parseRivenShape,
+  parseRivenStatList,
+  parseRivenText,
+  polarityFor,
+  weaponCanRoll,
+  withPositiveAt,
+  type RivenStatDef,
+} from '@wfnexus/riven-engine'
 
-export const RIVEN_SHAPE_KEYS = ['++', '++-', '+++', '+++-'] as const
-export const DEFAULT_RIVEN_SHAPE: RivenShapeKey = '++-'
-export const DEFAULT_RIVEN_RANK = 8
-export const RIVEN_WEAPON_SEARCH_LIMIT = 80
-
-export const RIVEN_SECTION_ORDER: RivenStatSection[] = [
-  'damage',
-  'faction',
-  'other',
-  'spliced',
-  'splicedElement',
-  'splicedFaction',
-]
+export {
+  DEFAULT_RIVEN_RANK,
+  DEFAULT_RIVEN_SHAPE,
+  RIVEN_SECTION_ORDER,
+  RIVEN_SHAPE_KEYS,
+  RIVEN_WEAPON_SEARCH_LIMIT,
+  isRivenShapeKey,
+  parseRivenRank,
+  parseRivenShape,
+  parseRivenStatList,
+  parseRivenText,
+  withPositiveAt,
+}
 
 export const RIVEN_SECTION_ICONS: Record<RivenStatSection, string> = {
   damage: 'i-tabler-flame',
@@ -50,83 +67,34 @@ export function rivenShapeLabelKey(key: RivenShapeKey): RivenShapeLabelKey {
   return SHAPE_LABEL_KEYS[key]
 }
 
-export function isRivenShapeKey(value: unknown): value is RivenShapeKey {
-  return typeof value === 'string' && (RIVEN_SHAPE_KEYS as readonly string[]).includes(value)
-}
-
-export function parseRivenShape(value: unknown): RivenShapeKey {
-  return isRivenShapeKey(value) ? value : DEFAULT_RIVEN_SHAPE
-}
-
-export function parseRivenRank(
-  value: unknown,
-  maxRank = DEFAULT_RIVEN_RANK,
-  fallback = DEFAULT_RIVEN_RANK,
-): number {
-  if (typeof value !== 'string' || !/^\d+$/.test(value.trim())) return fallback
-  const rank = Number(value.trim())
-  if (!Number.isSafeInteger(rank) || rank < 0 || rank > maxRank) return fallback
-  return rank
-}
-
-export function parseRivenText(value: unknown): string | null {
-  if (typeof value !== 'string') return null
-  const trimmed = value.trim()
-  return trimmed ? trimmed : null
-}
-
-export function parseRivenStatList(value: unknown, max = Number.POSITIVE_INFINITY): string[] {
-  if (typeof value !== 'string') return []
-  const seen = new Set<string>()
-  const ids: string[] = []
-  for (const token of value.split(',')) {
-    const id = token.trim()
-    if (!id || seen.has(id)) continue
-    seen.add(id)
-    ids.push(id)
-    if (ids.length >= max) break
-  }
-  return ids
+const PERMISSIVE_SHAPE: RivenShape = {
+  key: '++',
+  positives: 2,
+  negatives: 1,
+  bonus: 1,
+  malus: -1,
 }
 
 export function getRivenPolarity(stat: RivenStat, cls: RivenClass): RivenPolarity {
-  return cls === 'melee' && stat.meleePolarity ? stat.meleePolarity : stat.polarity
-}
-
-const IPS_INDEX: Record<string, number> = {
-  impact: 0,
-  puncture: 1,
-  slash: 2,
-  zoom: 3,
-  recoil: 4,
-  ammoMax: 5,
-  magazine: 6,
-  projectileSpeed: 7,
+  return polarityFor(stat as RivenStatDef, cls)
 }
 
 export function weaponCanRollStat(statId: string, ips: string): 'y' | 'n' | '?' | 'v' {
-  const index = IPS_INDEX[statId]
-  if (index === undefined) return 'y'
-  const letter = ips[index]
-  if (letter === 'n' || letter === '?' || letter === 'v') return letter
-  return 'y'
+  return weaponCanRoll(statId, ips)
 }
 
 export function isStatAvailableForWeapon(stat: RivenStat, weapon: RivenWeapon): boolean {
   return (
-    stat.classes.includes(weapon.rivenClass) &&
+    stat.coeff[weapon.rivenClass] !== undefined &&
     weaponCanRollStat(stat.id, weapon.ips) !== 'n'
   )
 }
 
-export function canStatRoll(
-  stat: RivenStat,
-  weapon: RivenWeapon,
-  sign: RivenSign,
-): boolean {
-  if (!isStatAvailableForWeapon(stat, weapon)) return false
-  const polarity = getRivenPolarity(stat, weapon.rivenClass)
-  return sign === '+' ? polarity !== 'negOnly' : polarity !== 'posOnly'
+export function canStatRoll(stat: RivenStat, weapon: RivenWeapon, sign: RivenSign): boolean {
+  return (
+    isStatAvailableForWeapon(stat, weapon) &&
+    engineCanRoll(stat as RivenStatDef, weapon.rivenClass, PERMISSIVE_SHAPE, sign)
+  )
 }
 
 export function availableStatsForSign(
@@ -137,7 +105,9 @@ export function availableStatsForSign(
   return stats.filter((stat) => canStatRoll(stat, weapon, sign))
 }
 
-export function groupRivenStats<T extends RivenStat>(stats: T[]): { sectionKey: RivenStatSection; stats: T[] }[] {
+export function groupRivenStats<T extends RivenStat>(
+  stats: T[],
+): { sectionKey: RivenStatSection; stats: T[] }[] {
   return RIVEN_SECTION_ORDER.map((sectionKey) => ({
     sectionKey,
     stats: stats.filter((stat) => stat.sectionKey === sectionKey),
@@ -227,38 +197,19 @@ export function filterRivenWeapons(
   return { items: matches.slice(0, limit), total: matches.length }
 }
 
-export function withPositiveAt(
-  current: string[],
-  index: number,
-  statId: string | null,
-  maxPositives: number,
-): string[] {
-  const slots: string[] = current.slice(0, maxPositives)
-  while (slots.length < maxPositives) slots.push('')
-  slots[index] = statId ?? ''
-  const seen = new Set<string>()
-  const next: string[] = []
-  for (const id of slots) {
-    if (!id || seen.has(id)) continue
-    seen.add(id)
-    next.push(id)
-  }
-  return next
-}
-
-export interface RivenTableGroup {
+export interface RivenTableGroup<T extends { statId: string } = { statId: string }> {
   sectionKey: RivenStatSection
-  rows: { stat: RivenStat; row: RivenTableRow }[]
+  rows: { stat: RivenStat; row: T }[]
 }
 
-export function groupRivenTable(
-  rows: RivenTableRow[],
+export function groupRivenTable<T extends { statId: string }>(
+  rows: T[],
   stats: RivenStat[],
-): RivenTableGroup[] {
+): RivenTableGroup<T>[] {
   const statsById = new Map(stats.map((stat) => [stat.id, stat]))
-  const groups: RivenTableGroup[] = []
+  const groups: RivenTableGroup<T>[] = []
   for (const sectionKey of RIVEN_SECTION_ORDER) {
-    const sectionRows: { stat: RivenStat; row: RivenTableRow }[] = []
+    const sectionRows: { stat: RivenStat; row: T }[] = []
     for (const row of rows) {
       const stat = statsById.get(row.statId)
       if (stat && stat.sectionKey === sectionKey) sectionRows.push({ stat, row })
@@ -273,3 +224,5 @@ export function eligibilityBadgeKey(eligibility: RivenEligibility): string | nul
   if (eligibility === 'vintage') return 'vintage'
   return null
 }
+
+export type { RivenEligibility }

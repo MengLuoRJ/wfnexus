@@ -1,4 +1,21 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import {
+  RivenEngineError,
+  analyzeRiven,
+  buildRivenTable,
+  eligibilityOf,
+  quirks,
+  rangeValue,
+  resolveRivenConfig,
+  type RivenAnalyzeRequest,
+  type RivenAnalyzeResult,
+  type RivenCurseScoring,
+  type RivenCustomBuffs,
+  type RivenData,
+  type RivenFactionKey,
+  type RivenLoadoutSelection,
+  type RivenShapeKey,
+} from '@wfnexus/riven-engine'
 import { getCachedPack, getLiveSnapshot } from './cache'
 
 export class OfflineUnavailableError extends Error {
@@ -43,143 +60,251 @@ function uniqueOptions(values: Array<[string, string]>): Array<{ key: string; na
   return [...map.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
 }
 
-function buildRivenRange(pack: any, params: Record<string, any>) {
-  const raw = pack.raw
-  const shape = raw.shapes.find((entry: any) => entry.key === String(params.shape ?? ''))
-  if (!shape) throw new OfflineUnavailableError('Invalid riven shape', 'INVALID_SHAPE')
-  const weapon = raw.weapons.find((entry: any) => entry.id === String(params.weapon ?? ''))
-  if (!weapon) throw new OfflineUnavailableError('Unknown riven weapon', 'WEAPON_NOT_FOUND')
+const RIVEN_FACTION_KEYS = new Set<RivenFactionKey>([
+  'grineer',
+  'corpus',
+  'infested',
+  'orokin',
+  'scaldra',
+  'techrot',
+])
+
+const RIVEN_CUSTOM_KEYS = new Set<keyof RivenCustomBuffs>([
+  'damagePct',
+  'multishotPct',
+  'critChancePct',
+  'critChanceFlat',
+  'critDamagePct',
+  'fireRatePct',
+  'reloadSpeedPct',
+  'magazinePct',
+  'statusChancePct',
+  'elementPct',
+])
+
+function mapRivenEngineError(error: unknown): never {
+  if (error instanceof RivenEngineError) {
+    throw new OfflineUnavailableError(error.message, error.code)
+  }
+  throw error
+}
+
+function buildRivenRequest(pack: any, params: Record<string, any>): RivenAnalyzeRequest {
+  if (pack.raw?.schemaVersion !== 2) {
+    throw new OfflineUnavailableError('Riven offline data is outdated.', 'OFFLINE_DATA_OUTDATED')
+  }
   const rankRaw = String(params.rank ?? '').trim()
   const rank = rankRaw === '' ? 8 : Number(rankRaw)
-  if (!Number.isInteger(rank) || rank < 0 || rank > raw.maxRank) {
+  if (!Number.isInteger(rank) || rank < 0 || rank > pack.raw.maxRank) {
     throw new OfflineUnavailableError('Invalid rank', 'INVALID_RANK')
   }
-  const cls = weapon.rivenClass
-  const statById = new Map<string, any>(raw.stats.map((stat: any) => [stat.id, stat]))
   const positiveIds = String(params.pos ?? '')
     .split(',')
     .map((id) => id.trim())
     .filter(Boolean)
-  const negativeId = String(params.neg ?? '').trim() || null
-  const IPS_INDEX: Record<string, number> = {
-    impact: 0,
-    puncture: 1,
-    slash: 2,
-    zoom: 3,
-    recoil: 4,
-    ammoMax: 5,
-    magazine: 6,
-    projectileSpeed: 7,
-  }
-  const weaponCanRoll = (statId: string): 'y' | 'n' | '?' | 'v' => {
-    const index = IPS_INDEX[statId]
-    const letter = index === undefined ? undefined : weapon.ips?.[index]
-    if (!letter) return 'y'
-    if (letter === 'n' || letter === '?' || letter === 'v') return letter
-    return 'y'
-  }
-  const eligibilityOf = (statId: string): 'ok' | 'uncertain' | 'vintage' => {
-    const can = weaponCanRoll(statId)
-    if (can === '?') return 'uncertain'
-    if (can === 'v') return 'vintage'
-    return 'ok'
-  }
-  const polarityFor = (stat: any) =>
-    cls === 'melee' && stat.meleePolarity ? stat.meleePolarity : stat.polarity
-  const canRoll = (stat: any, sign: '+' | '-') => {
-    if (stat.b[cls] === undefined) return false
-    if (sign === '+') return polarityFor(stat) !== 'negOnly'
-    return shape.malus !== null && polarityFor(stat) !== 'posOnly'
-  }
-  const f = Math.fround
-  const rawValue = (stat: any, sign: '+' | '-', u: number) => {
-    const b = stat.b[cls]
-    const l = sign === '+' ? shape.bonus : shape.malus
-    const quality = f(0.9 + 0.2 * u)
-    return f(f(f(f(f(b * 10) * (rank + 1)) * raw.disposition) * l) * quality)
-  }
-  const toDisplay = (stat: any, value: number) => {
-    switch (stat.unit) {
-      case 'pct':
-        return value * 100
-      case 'pctNeg':
-        return -value * 100
-      case 'mult':
-        return 1 + value
-      default:
-        return value
+  const negativeRaw = String(params.neg ?? '').trim()
+  const negativeId = negativeRaw ? negativeRaw : null
+
+  let values: Record<string, number> | undefined
+  const valsRaw = String(params.vals ?? '').trim()
+  if (valsRaw) {
+    values = {}
+    for (const token of valsRaw.split(',')) {
+      const entry = token.trim()
+      if (!entry) continue
+      const separator = entry.indexOf(':')
+      if (separator <= 0) {
+        throw new OfflineUnavailableError(`Invalid stat value "${entry}".`, 'INVALID_VALUE')
+      }
+      const statId = entry.slice(0, separator).trim()
+      const numeric = Number(entry.slice(separator + 1))
+      if (!statId || !Number.isFinite(numeric)) {
+        throw new OfflineUnavailableError(`Invalid stat value "${entry}".`, 'INVALID_VALUE')
+      }
+      values[statId] = numeric
     }
+    if (Object.keys(values).length === 0) values = undefined
   }
-  const format = (stat: any, display: number) => {
-    if (stat.unit === 'mult') return `×${display.toFixed(2)}`
-    const sign = display < 0 ? '-' : '+'
-    const unit =
-      stat.unit === 'pct' || stat.unit === 'pctNeg'
-        ? '%'
-        : stat.unit === 'sec'
-          ? 's'
-          : stat.unit === 'm'
-            ? 'm'
-            : ''
-    return `${sign}${Math.abs(display).toFixed(1)}${unit}`
-  }
-  const rangeValue = (stat: any, sign: '+' | '-') => {
-    const at0 = toDisplay(stat, rawValue(stat, sign, 0))
-    const at1 = toDisplay(stat, rawValue(stat, sign, 1))
-    return { from: at0, to: at1, fromText: format(stat, at0), toText: format(stat, at1) }
-  }
-  const quirksFor = (stat: any) => {
-    const out: string[] = []
-    if (stat.id === 'critChance' && cls === 'melee') out.push('heavyAttack')
-    if (stat.id === 'fireRate' && weapon.isBow) out.push('bow')
-    return out
-  }
-  const requireStat = (id: string) => {
-    const stat = statById.get(id)
-    if (!stat) throw new OfflineUnavailableError(`Unknown riven stat "${id}"`, 'INVALID_STAT')
-    return stat
-  }
-  const validate = (stat: any, sign: '+' | '-') => {
-    if (stat.b[cls] === undefined || weaponCanRoll(stat.id) === 'n' || !canRoll(stat, sign)) {
-      throw new OfflineUnavailableError('Stat cannot roll on this weapon', 'STAT_CANNOT_ROLL')
+
+  let loadout: RivenLoadoutSelection[] | undefined
+  const loadoutRaw = String(params.loadout ?? '').trim()
+  if (loadoutRaw) {
+    loadout = []
+    for (const token of loadoutRaw.split(',')) {
+      const entry = token.trim()
+      if (!entry) continue
+      const parts = entry.split(':').map((part) => part.trim())
+      const id = parts[0] ?? ''
+      if (!id) throw new OfflineUnavailableError(`Invalid loadout entry "${entry}".`, 'INVALID_LOADOUT')
+      const selection: RivenLoadoutSelection = { id }
+      if (parts[1] !== undefined && parts[1] !== '') {
+        const parsedRank = Number(parts[1])
+        if (!Number.isSafeInteger(parsedRank) || parsedRank < 0) {
+          throw new OfflineUnavailableError(`Invalid loadout rank in "${entry}".`, 'INVALID_LOADOUT')
+        }
+        selection.rank = parsedRank
+      }
+      if (parts[2] !== undefined && parts[2] !== '') {
+        const parsedStacks = Number(parts[2])
+        if (!Number.isSafeInteger(parsedStacks) || parsedStacks < 0) {
+          throw new OfflineUnavailableError(`Invalid loadout stacks in "${entry}".`, 'INVALID_LOADOUT')
+        }
+        selection.stacks = parsedStacks
+      }
+      loadout.push(selection)
     }
+    if (loadout.length === 0) loadout = undefined
   }
-  if (positiveIds.length > shape.positives) {
-    throw new OfflineUnavailableError('Too many positives', 'TOO_MANY_POSITIVES')
+
+  let customBuffs: RivenCustomBuffs | undefined
+  const buffsRaw = String(params.buffs ?? '').trim()
+  if (buffsRaw) {
+    customBuffs = {}
+    for (const token of buffsRaw.split(',')) {
+      const entry = token.trim()
+      if (!entry) continue
+      const separator = entry.indexOf(':')
+      if (separator <= 0) {
+        throw new OfflineUnavailableError(`Invalid custom buff "${entry}".`, 'INVALID_VALUE')
+      }
+      const key = entry.slice(0, separator).trim() as keyof RivenCustomBuffs
+      const numeric = Number(entry.slice(separator + 1))
+      if (!RIVEN_CUSTOM_KEYS.has(key) || !Number.isFinite(numeric)) {
+        throw new OfflineUnavailableError(`Invalid custom buff "${entry}".`, 'INVALID_VALUE')
+      }
+      customBuffs[key] = numeric
+    }
+    if (Object.keys(customBuffs).length === 0) customBuffs = undefined
   }
-  if (new Set([...positiveIds, ...(negativeId ? [negativeId] : [])]).size !== positiveIds.length + (negativeId ? 1 : 0)) {
-    throw new OfflineUnavailableError('Duplicate stat', 'DUPLICATE_STAT')
+
+  let faction: RivenFactionKey | null = null
+  const factionRaw = String(params.faction ?? '').trim()
+  if (factionRaw) {
+    if (!RIVEN_FACTION_KEYS.has(factionRaw as RivenFactionKey)) {
+      throw new OfflineUnavailableError(`Unsupported faction "${factionRaw}".`, 'INVALID_VALUE')
+    }
+    faction = factionRaw as RivenFactionKey
   }
-  const positiveStats = positiveIds.map(requireStat)
-  const negativeStat = negativeId ? requireStat(negativeId) : null
-  positiveStats.forEach((stat) => validate(stat, '+'))
-  if (negativeStat) validate(negativeStat, '-')
+
+  let curseScoring: RivenCurseScoring | undefined
+  const curseRaw = String(params.curse ?? '').trim()
+  if (curseRaw) {
+    if (curseRaw !== 'mild' && curseRaw !== 'size') {
+      throw new OfflineUnavailableError(`Unsupported curse scoring "${curseRaw}".`, 'INVALID_VALUE')
+    }
+    curseScoring = curseRaw
+  }
+
+  return {
+    weapon: String(params.weapon ?? '').trim(),
+    shape: String(params.shape ?? '').trim() as RivenShapeKey,
+    rank,
+    pos: positiveIds,
+    neg: negativeId,
+    values,
+    loadout,
+    customBuffs,
+    faction,
+    curseScoring,
+  }
+}
+
+function buildRivenRange(pack: any, params: Record<string, any>) {
+  const request = buildRivenRequest(pack, params)
+  const options = pack.options
+  let config
+  try {
+    config = resolveRivenConfig(pack.raw as RivenData, {
+      weapon: request.weapon,
+      shape: request.shape,
+      rank: request.rank,
+      pos: request.pos,
+      neg: request.neg,
+    })
+  } catch (error) {
+    mapRivenEngineError(error)
+  }
+  const weaponDto = options.weapons.find((entry: any) => entry.id === config.weapon.id)
+  if (!weaponDto) {
+    throw new OfflineUnavailableError('Unknown riven weapon', 'WEAPON_NOT_FOUND')
+  }
+  const cls = config.weapon.rivenClass
+  const toRange = (info: ReturnType<typeof rangeValue>) => ({
+    from: info.from,
+    to: info.to,
+    fromText: info.fromText,
+    toText: info.toText,
+  })
   const toStatRange = (stat: any, sign: '+' | '-') => ({
     statId: stat.id,
     sign,
-    range: rangeValue(stat, sign),
-    quirks: quirksFor(stat),
-    eligibility: eligibilityOf(stat.id),
+    range: toRange(
+      rangeValue(stat, cls, config.shape, sign, config.rank, pack.raw.disposition),
+    ),
+    quirks: quirks(stat, cls, config.weapon.isBow),
+    eligibility: eligibilityOf(stat.id, config.weapon.ips),
   })
+  let tableRows: ReturnType<typeof buildRivenTable>
+  try {
+    tableRows = buildRivenTable(pack.raw as RivenData, config.weapon.id, config.shape.key, config.rank)
+  } catch (error) {
+    mapRivenEngineError(error)
+  }
   const lang = String(params.lang ?? 'zh-CN')
-  const options = pack.options
-  const weaponDto = options.weapons.find((entry: any) => entry.id === weapon.id)
-  const table = raw.stats
-    .filter((stat: any) => stat.b[cls] !== undefined && weaponCanRoll(stat.id) !== 'n')
-    .map((stat: any) => ({
-      statId: stat.id,
-      positive: canRoll(stat, '+') ? rangeValue(stat, '+') : null,
-      negative: canRoll(stat, '-') ? rangeValue(stat, '-') : null,
-      eligibility: eligibilityOf(stat.id),
-    }))
   return {
     meta: withMeta(options.meta, { lang }),
     weapon: weaponDto,
-    shape,
-    rank,
-    positives: positiveStats.map((stat) => toStatRange(stat, '+')),
-    negative: negativeStat ? toStatRange(negativeStat, '-') : null,
-    table,
+    shape: config.shape,
+    rank: config.rank,
+    positives: config.positives.map((stat: any) => toStatRange(stat, '+')),
+    negative: config.negative ? toStatRange(config.negative, '-') : null,
+    table: tableRows.map((row) => ({
+      statId: row.statId,
+      positive: row.positive ? toRange(row.positive) : null,
+      negative: row.negative ? toRange(row.negative) : null,
+      eligibility: row.eligibility,
+    })),
+  }
+}
+
+function buildRivenAnalyze(pack: any, params: Record<string, any>) {
+  const request = buildRivenRequest(pack, params)
+  let result: RivenAnalyzeResult
+  try {
+    result = analyzeRiven(pack.raw as RivenData, request)
+  } catch (error) {
+    mapRivenEngineError(error)
+  }
+  const options = pack.options
+  const weaponDto = options.weapons.find((entry: any) => entry.id === result.weaponId)
+  if (!weaponDto) {
+    throw new OfflineUnavailableError('Unknown riven weapon', 'WEAPON_NOT_FOUND')
+  }
+  const statsById = new Map<string, any>(options.stats.map((stat: any) => [stat.id, stat]))
+  const nameFor = (statId: string) => {
+    const stat = statsById.get(statId)
+    if (!stat) return statId
+    if (result.rivenClass === 'melee' && stat.meleeName) return stat.meleeName
+    return stat.name
+  }
+  const localize = (stat: RivenAnalyzeResult['positives'][number]) => ({
+    ...stat,
+    name: nameFor(stat.statId),
+  })
+  const lang = String(params.lang ?? 'zh-CN')
+  return {
+    meta: withMeta(options.meta, { lang }),
+    weapon: weaponDto,
+    shape: result.shape,
+    rank: result.rank,
+    positives: result.positives.map(localize),
+    negative: result.negative ? localize(result.negative) : null,
+    quality: result.quality,
+    metrics: result.metrics,
+    effective: result.effective,
+    loadoutApplied: result.loadoutApplied,
+    notModeledStats: result.notModeledStats,
+    warnings: result.warnings,
   }
 }
 
@@ -723,6 +848,10 @@ export async function handlePublicLocalRequest(request: LocalRequest): Promise<u
   if (path === '/api/v1/riven/range') {
     const pack = await requirePack('riven', lang)
     return buildRivenRange(pack, params)
+  }
+  if (path === '/api/v1/riven/analyze') {
+    const pack = await requirePack('riven', lang)
+    return buildRivenAnalyze(pack, params)
   }
 
   return null

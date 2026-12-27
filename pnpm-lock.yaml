@@ -28,6 +28,9 @@ importers:
       '@wfnexus/api-schema':
         specifier: workspace:*
         version: link:../../packages/api-schema
+      '@wfnexus/riven-engine':
+        specifier: workspace:*
+        version: link:../../packages/riven-engine
       axios:
         specifier: 1.22.0
         version: 1.22.0(debug@4.4.3)
@@ -159,6 +162,15 @@ importers:
       tsx:
         specifier: 4.23.16
         version: 4.23.16
+      typescript:
+        specifier: ~6.0.0
+        version: 6.0.3
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
+
+  packages/riven-engine:
+    devDependencies:
       typescript:
         specifier: ~6.0.0
         version: 6.0.3

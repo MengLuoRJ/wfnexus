@@ -11,8 +11,8 @@
     "build": "pnpm --filter wfnexus-web build",
     "build-only": "pnpm --filter wfnexus-web build-only",
     "preview": "pnpm --filter wfnexus-web preview",
-    "type-check": "pnpm --filter wfnexus-web type-check && pnpm --filter @wfnexus/api-schema type-check",
-    "test": "pnpm --filter wfnexus-web exec vitest run",
+    "type-check": "pnpm --filter @wfnexus/riven-engine type-check && pnpm --filter wfnexus-web type-check && pnpm --filter @wfnexus/api-schema type-check",
+    "test": "pnpm --filter @wfnexus/riven-engine test && pnpm --filter wfnexus-web exec vitest run",
     "test:watch": "pnpm --filter wfnexus-web test:unit",
     "lint": "pnpm --filter wfnexus-web lint",
     "format": "pnpm --filter wfnexus-web format"

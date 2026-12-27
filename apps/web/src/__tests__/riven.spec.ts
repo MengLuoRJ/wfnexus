@@ -23,6 +23,8 @@ import {
 function makeStat(
   input: Partial<RivenStat> & Pick<RivenStat, 'id' | 'name' | 'classes' | 'sectionKey'>,
 ): RivenStat {
+  const coeff: Partial<Record<RivenStat['classes'][number], number>> = {}
+  for (const cls of input.classes) coeff[cls] = 1
   return {
     meleeName: null,
     prefix: null,
@@ -32,6 +34,7 @@ function makeStat(
     meleePolarity: null,
     spliced: false,
     from: [],
+    coeff,
     ...input,
   }
 }
@@ -45,6 +48,9 @@ function makeWeapon(
     category: 'primary',
     isBow: false,
     imageUrl: null,
+    baseStats: null,
+    scoreSupported: true,
+    scoreUnsupportedReason: null,
     ...input,
   }
 }

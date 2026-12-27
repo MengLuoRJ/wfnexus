@@ -208,6 +208,7 @@ function makeWorldState(overrides: Partial<WorldStateDto> = {}): WorldStateDto {
       },
     ],
     descendia: null,
+    clanWeekly: { weeks: [], updatedAt: weekly, expiresAt: weekly },
     alerts: [],
     invasions: [],
     news: [],
@@ -319,6 +320,33 @@ describe('system task generation', () => {
       subtitle: 'Node E',
     })
     expect(bySource.has('event.event-2')).toBe(false)
+  })
+
+  it('adds a weekly clan initiative task when weekly rewards are present', () => {
+    const state = makeWorldState({
+      clanWeekly: {
+        weeks: [
+          {
+            week: 671,
+            bonusRegion: '水星',
+            regionUniqueName: '/Lotus/Language/Locations/Mercury',
+            rewards: [],
+          },
+        ],
+        updatedAt: activation,
+        expiresAt: weekly,
+      },
+    })
+    const tasks = buildSystemTasks(state, fakeTranslate)
+    const task = tasks.find((entry) => entry.sourceKey === 'clanWeekly')
+    expect(task).toMatchObject({
+      category: 'weekly',
+      cycleKey: weekly,
+      dueAt: weekly,
+      subtitle:
+        'todos.system.clanWeekly.subtitle:' + JSON.stringify({ region: '水星' }),
+    })
+    expect(inferSystemCategory('clanWeekly')).toBe('weekly')
   })
 
   it('changes cycle keys when daily or weekly resets roll over', () => {

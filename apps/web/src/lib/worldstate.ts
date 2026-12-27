@@ -36,6 +36,22 @@ export function clampPercent(value: number): number {
   return Math.min(100, Math.max(0, Math.round(value)))
 }
 
+export function clanWeeklyRewardPercents(
+  rewards: ReadonlyArray<{ pointsRequired: number | null }> | null | undefined,
+): Array<number | null> {
+  const thresholds = (Array.isArray(rewards) ? rewards : []).map((reward) => {
+    const value = reward?.pointsRequired
+    return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null
+  })
+  const maximum = Math.max(
+    0,
+    ...thresholds.filter((value): value is number => value !== null),
+  )
+  return thresholds.map((value) =>
+    value === null || maximum <= 0 ? null : Math.round((value / maximum) * 100),
+  )
+}
+
 export const FACTION_COLORS: Record<string, string> = {
   grineer: '#d9534f',
   corpus: '#4a90e2',

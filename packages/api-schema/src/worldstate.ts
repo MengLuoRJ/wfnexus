@@ -523,6 +523,27 @@ export interface Calendar {
   seasons: CalendarSeason[]
 }
 
+export interface ClanWeeklyReward {
+  pointsRequired: number | null
+  name: string
+  uniqueName: string
+  count: number | null
+  isClaimed: boolean
+  iconUrl: string | null
+}
+
+export interface ClanWeeklyWeek {
+  week: number | null
+  bonusRegion: string
+  regionUniqueName: string
+  rewards: ClanWeeklyReward[]
+}
+
+export interface ClanWeekly {
+  weeks: ClanWeeklyWeek[]
+  updatedAt: string | null
+  expiresAt: string | null
+}
 
 export interface WorldStateDto {
   meta: WorldStateMeta
@@ -544,6 +565,7 @@ export interface WorldStateDto {
   steelPath: SteelPath | null
   archimedea: Archimedea[]
   descendia: Descendia | null
+  clanWeekly: ClanWeekly
   alerts: Alert[]
   invasions: Invasion[]
   events: WorldEvent[]

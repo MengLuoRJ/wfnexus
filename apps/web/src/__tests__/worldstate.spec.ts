@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   clampPercent,
+  clanWeeklyRewardPercents,
   computeClockOffset,
   factionColor,
   formatDuration,
@@ -45,6 +46,23 @@ describe('worldstate helpers', () => {
     expect(clampPercent(42.6)).toBe(43)
     expect(clampPercent(150)).toBe(100)
     expect(clampPercent(Number.NaN)).toBe(0)
+  })
+
+  it('computes clan weekly reward percentages from contribution thresholds', () => {
+    expect(
+      clanWeeklyRewardPercents([
+        { pointsRequired: 500 },
+        { pointsRequired: 1000 },
+        { pointsRequired: 1500 },
+        { pointsRequired: 2000 },
+      ]),
+    ).toEqual([25, 50, 75, 100])
+    expect(clanWeeklyRewardPercents([{ pointsRequired: null }, { pointsRequired: 0 }])).toEqual([
+      null,
+      null,
+    ])
+    expect(clanWeeklyRewardPercents([])).toEqual([])
+    expect(clanWeeklyRewardPercents(null)).toEqual([])
   })
 
   it('splits invasion progress between attacker and defender', () => {

@@ -31,7 +31,7 @@ import WorldStateTraderInventory from '@/components/WorldStateTraderInventory.vu
 import { buildSystemTasks, type SystemTask } from '@/lib/todos'
 import { readRealmScopedItem, realmStorageKey } from '@/lib/realm-storage'
 import type { AppRealm } from '@/lib/locale'
-import { clampPercent, computeClockOffset, factionColor, formatDuration, remainingMs, resolveCalendarDate, splitInvasionProgress } from '@/lib/worldstate'
+import { clampPercent, clanWeeklyRewardPercents, computeClockOffset, factionColor, formatDuration, remainingMs, resolveCalendarDate, splitInvasionProgress } from '@/lib/worldstate'
 import { usePreferencesStore } from '@/stores/preferences'
 
 const SHOW_STALE_NOTICE = false
@@ -66,6 +66,7 @@ const PANEL_KEYS = [
   'archimedea',
   'syndicates',
   'descendia',
+  'clanWeekly',
   'sentient',
   'alerts',
   'invasions',
@@ -80,6 +81,7 @@ const DEFAULT_PANELS: PanelKey[] = [
   'bounties',
   'voidTrader',
   'nightwave',
+  'clanWeekly',
 ]
 
 type ViewKey =
@@ -91,6 +93,7 @@ type ViewKey =
   | 'archimedea:deep'
   | 'archimedea:temporal'
   | 'descendia'
+  | 'clanWeekly'
   | 'steelPath'
   | 'nightwave'
   | 'voidTrader'
@@ -233,6 +236,26 @@ function formatFullDateTime(iso: string | null | undefined): string {
 function cycleStateLabel(state: string): string {
   const key = `worldstate.cycles.states.${state}`
   return te(key) ? t(key) : state
+}
+
+function formatClanWeeklyCount(value: number | null): string {
+  if (value === null || !Number.isFinite(value)) return '—'
+  return new Intl.NumberFormat(locale.value).format(value)
+}
+
+function clanWeekHeading(week: number | null, index: number): string {
+  if (index === 0) return t('worldstate.clanWeekly.currentWeek')
+  if (index === 1) return t('worldstate.clanWeekly.nextWeek')
+  return week === null
+    ? t('worldstate.notAvailable')
+    : t('worldstate.clanWeekly.weekNumber', { week })
+}
+
+function clanWeeklyPercent(
+  rewards: ReadonlyArray<{ pointsRequired: number | null }>,
+  index: number,
+): number | null {
+  return clanWeeklyRewardPercents(rewards)[index] ?? null
 }
 
 function cycleImage(key: CycleKey): string {
@@ -729,6 +752,7 @@ const navGroups = computed<NavGroup[]>(() => [
       { key: 'archimedea:deep', label: t('worldstate.archimedea.deep') },
       { key: 'archimedea:temporal', label: t('worldstate.archimedea.temporal') },
       { key: 'descendia', label: t('worldstate.nav.descendia') },
+      { key: 'clanWeekly', label: t('worldstate.nav.clanWeekly') },
       { key: 'steelPath', label: t('worldstate.nav.steelPath') },
     ],
   },
@@ -817,6 +841,8 @@ const activeDescription = computed(() => {
       return t('worldstate.desc.archonHunt')
     case 'descendia':
       return t('worldstate.desc.descendia')
+    case 'clanWeekly':
+      return t('worldstate.desc.clanWeekly')
     case 'steelPath':
       return t('worldstate.desc.steelPath')
     case 'nightwave':
@@ -1442,7 +1468,6 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
         </UButton>
       </div>
     </UCard>
-
 
     <UCard v-if="isPending">
       <div class="space-y-4" data-testid="worldstate-loading">
@@ -2461,6 +2486,73 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                     </p>
                   </div>
                   <p v-else class="text-sm text-muted">{{ t('worldstate.descendia.empty') }}</p>
+                </UCard>
+
+                <UCard
+                  v-else-if="panel === 'clanWeekly'"
+                  class="rounded-2xl border-default/70 bg-elevated/15 shadow-sm"
+                  :data-testid="`worldstate-panel-card-${panel}`"
+                >
+                  <template #header>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <h3 class="font-semibold text-highlighted">
+                        {{ t('worldstate.panels.items.clanWeekly') }}
+                      </h3>
+                      <div class="flex items-center gap-1.5">
+                        <UBadge color="neutral" variant="soft" size="sm">
+                          {{ remainingLabel(data.clanWeekly.expiresAt ?? data.world.weeklyReset) }}
+                        </UBadge>
+                        <TodoQuickAddButton :task="systemTaskBySource('clanWeekly')" />
+                        <UButton
+                          variant="link"
+                          color="primary"
+                          size="sm"
+                          class="px-0"
+                          @click="selectView('clanWeekly')"
+                        >
+                          {{ t('worldstate.panels.viewDetail') }}
+                        </UButton>
+                      </div>
+                    </div>
+                  </template>
+                  <div v-if="data.clanWeekly.weeks.length" class="space-y-2">
+                    <div
+                      v-for="(week, weekIndex) in data.clanWeekly.weeks"
+                      :key="`${week.week ?? 'week'}-${weekIndex}`"
+                      class="rounded-lg border border-default p-3 text-sm"
+                    >
+                      <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span class="font-medium text-highlighted">
+                          {{ clanWeekHeading(week.week, weekIndex) }}
+                        </span>
+                        <UBadge v-if="week.week !== null" color="neutral" variant="soft" size="sm">
+                          {{ t('worldstate.clanWeekly.weekNumber', { week: week.week }) }}
+                        </UBadge>
+                        <span class="text-xs text-muted">
+                          {{ t('worldstate.clanWeekly.bonusRegion') }}{{ colon }}
+                        </span>
+                        <span class="text-xs font-medium text-highlighted">
+                          {{ week.bonusRegion }}
+                        </span>
+                      </div>
+                      <ul v-if="week.rewards.length" class="mt-2 space-y-1.5">
+                        <li
+                          v-for="(reward, rewardIndex) in week.rewards"
+                          :key="`${reward.uniqueName}-${rewardIndex}`"
+                          class="flex items-center justify-between gap-2 text-xs"
+                        >
+                          <span class="flex min-w-0 items-center gap-2">
+                            <WorldStateItemIcon :src="reward.iconUrl" :alt="reward.name" size="sm" />
+                            <span class="truncate text-toned">{{ reward.name }}</span>
+                          </span>
+                          <span class="shrink-0 text-muted">
+                            ×{{ formatClanWeeklyCount(reward.count) }}
+                          </span>
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
+                  <p v-else class="text-sm text-muted">{{ t('worldstate.clanWeekly.empty') }}</p>
                 </UCard>
 
                 <UCard
@@ -3517,6 +3609,90 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                 </div>
               </div>
               <p v-else class="text-sm text-muted">{{ t('worldstate.descendia.empty') }}</p>
+            </UCard>
+
+            <UCard v-else-if="activeView === 'clanWeekly'" data-testid="clan-weekly-view">
+              <template #header>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="font-semibold text-highlighted">
+                    {{ t('worldstate.sections.clanWeekly') }}
+                  </h3>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <UBadge
+                      v-if="data.clanWeekly.expiresAt"
+                      color="neutral"
+                      variant="soft"
+                      size="sm"
+                    >
+                      {{ remainingLabel(data.clanWeekly.expiresAt) }}
+                    </UBadge>
+                    <TodoQuickAddButton :task="systemTaskBySource('clanWeekly')" />
+                  </div>
+                </div>
+              </template>
+              <div v-if="data.clanWeekly.weeks.length" class="space-y-4">
+                <p class="text-xs text-muted">
+                  {{ t('worldstate.clanWeekly.note') }}
+                  <template v-if="data.clanWeekly.updatedAt">
+                    · {{ t('worldstate.clanWeekly.updatedAt', { time: formatDateTime(data.clanWeekly.updatedAt) }) }}
+                  </template>
+                </p>
+                <article
+                  v-for="(week, weekIndex) in data.clanWeekly.weeks"
+                  :key="`${week.week ?? 'week'}-${weekIndex}`"
+                  class="rounded-xl border border-default p-3 sm:p-4"
+                  :data-testid="`clan-weekly-week-${weekIndex}`"
+                >
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <h4 class="text-sm font-semibold text-highlighted">
+                        {{ clanWeekHeading(week.week, weekIndex) }}
+                      </h4>
+                      <UBadge v-if="week.week !== null" color="neutral" variant="soft" size="sm">
+                        {{ t('worldstate.clanWeekly.weekNumber', { week: week.week }) }}
+                      </UBadge>
+                    </div>
+                    <span class="text-xs text-muted">
+                      {{ t('worldstate.clanWeekly.bonusRegion') }}
+                    </span>
+                  </div>
+                  <p class="mt-1 text-base font-semibold text-highlighted">{{ week.bonusRegion }}</p>
+                  <ul v-if="week.rewards.length" class="mt-3 space-y-2">
+                    <li
+                      v-for="(reward, rewardIndex) in week.rewards"
+                      :key="`${reward.uniqueName}-${rewardIndex}`"
+                      class="flex items-center gap-2.5 rounded-lg border border-default/70 bg-elevated/30 px-3 py-2"
+                      :data-testid="`clan-weekly-reward-${weekIndex}-${rewardIndex}`"
+                    >
+                      <WorldStateItemIcon :src="reward.iconUrl" :alt="reward.name" size="md" />
+                      <div class="min-w-0 flex-1">
+                        <p class="text-sm font-medium text-highlighted">
+                          {{
+                            t('worldstate.clanWeekly.reward', {
+                              count: formatClanWeeklyCount(reward.count),
+                              item: reward.name,
+                            })
+                          }}
+                        </p>
+                        <p class="text-xs text-muted">
+                          {{
+                            t('worldstate.clanWeekly.threshold', {
+                              points: formatClanWeeklyCount(reward.pointsRequired),
+                            })
+                          }}
+                        </p>
+                      </div>
+                      <UBadge color="primary" variant="soft" size="sm" class="shrink-0 tabular-nums">
+                        {{ clanWeeklyPercent(week.rewards, rewardIndex) != null ? `${clanWeeklyPercent(week.rewards, rewardIndex)}%` : '—' }}
+                      </UBadge>
+                    </li>
+                  </ul>
+                  <p v-else class="mt-3 text-sm text-muted">
+                    {{ t('worldstate.clanWeekly.empty') }}
+                  </p>
+                </article>
+              </div>
+              <p v-else class="text-sm text-muted">{{ t('worldstate.clanWeekly.empty') }}</p>
             </UCard>
 
             <UCard v-else-if="activeView === 'steelPath'">

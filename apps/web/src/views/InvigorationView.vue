@@ -19,12 +19,9 @@ import { toWorldStateLang } from '@/api/worldstate'
 import CatalogImage from '@/components/CatalogImage.vue'
 import { usePreferencesStore } from '@/stores/preferences'
 import {
-  LastDataParseError,
-  isDesktopWeb,
   isInvigorationNameValid,
   loadGuestInvigorationRecords,
   normalizeInvigorationPlayerName,
-  parseLastDataInvigoration,
   removeGuestInvigorationRecord,
   saveGuestInvigorationRecords,
   upsertGuestInvigorationRecord,
@@ -374,70 +371,6 @@ async function removeRecord(record: InvigorationRecord) {
   }
 }
 
-const canImport = computed(() => Boolean(user.value) && supported.value && isDesktopWeb())
-const fileInputRef = ref<HTMLInputElement | null>(null)
-const importBusy = ref(false)
-const importMessage = ref('')
-const importError = ref('')
-
-function triggerImport() {
-  importError.value = ''
-  importMessage.value = ''
-  fileInputRef.value?.click()
-}
-
-async function handleLastDataFile(event: Event) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ''
-  if (!file) return
-  importError.value = ''
-  importMessage.value = ''
-  const name = normalizeInvigorationPlayerName(appliedName.value || nameInput.value)
-  if (!isInvigorationNameValid(name)) {
-    importError.value = t('invigoration.import.errors.nameRequired')
-    return
-  }
-  if (pool.value.length === 0) {
-    importError.value = t('invigoration.import.errors.generic')
-    return
-  }
-  importBusy.value = true
-  try {
-    const parsed = await parseLastDataInvigoration(
-      await file.arrayBuffer(),
-      pool.value.map((entry) => entry.uniqueName),
-    )
-    if (currentWeekIndex.value !== null && parsed.weekIndex > currentWeekIndex.value) {
-      throw new LastDataParseError('invalid_week', 'InvigorationIndex is in the future.')
-    }
-    await putInvigorationRecord({
-      realm: preferences.realm,
-      playerName: name,
-      weekIndex: parsed.weekIndex,
-      suits: parsed.suits,
-      source: 'import',
-    })
-    await queryClient.invalidateQueries({ queryKey: ['invigoration', 'records'] })
-    importMessage.value = t('invigoration.import.success')
-  } catch (error) {
-    let key = 'generic'
-    if (error instanceof LastDataParseError) {
-      key = ['decrypt_failed', 'invalid_json', 'missing_data', 'invalid_suits', 'invalid_week'].includes(
-        error.code,
-      )
-        ? error.code
-        : 'generic'
-    } else {
-      const apiCode = getApiErrorCode(error)
-      if (apiCode === 'INVALID_WEEK' || apiCode === 'INVALID_SUITS') key = 'invalid_suits'
-    }
-    importError.value = t(`invigoration.import.errors.${key}`)
-  } finally {
-    importBusy.value = false
-  }
-}
-
 function formatTime(value: string | null | undefined): string {
   if (!value) return ''
   const date = new Date(value)
@@ -713,40 +646,6 @@ const basisColor = computed(() => {
                 {{ recordMessage }}
               </p>
               <p v-if="recordError" class="text-sm text-error">{{ recordError }}</p>
-            </div>
-
-            <div v-if="canImport" class="space-y-2 rounded-xl border border-default p-3" data-testid="invigoration-import">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <p class="text-sm font-medium text-highlighted">{{ t('invigoration.import.title') }}</p>
-                  <p class="text-xs text-muted">{{ t('invigoration.import.hint') }}</p>
-                </div>
-                <UButton
-                  variant="outline"
-                  color="neutral"
-                  size="sm"
-                  icon="i-tabler-upload"
-                  :loading="importBusy"
-                  data-testid="invigoration-import-button"
-                  @click="triggerImport()"
-                >
-                  {{ importBusy ? t('invigoration.import.importing') : t('invigoration.import.button') }}
-                </UButton>
-              </div>
-              <input
-                ref="fileInputRef"
-                type="file"
-                accept=".dat,application/octet-stream"
-                class="hidden"
-                data-testid="invigoration-import-input"
-                @change="handleLastDataFile"
-              />
-              <p v-if="importMessage" class="text-sm text-success" data-testid="invigoration-import-message">
-                {{ importMessage }}
-              </p>
-              <p v-if="importError" class="text-sm text-error" data-testid="invigoration-import-error">
-                {{ importError }}
-              </p>
             </div>
 
             <div class="space-y-2">

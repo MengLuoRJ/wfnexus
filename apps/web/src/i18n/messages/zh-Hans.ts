@@ -3550,22 +3550,6 @@ export default {
     recordUpdatedAt: '更新于 {time}',
     recordRemove: '删除',
     recordsFromGuestHint: '游客记录保存在本机；登录后会自动合并到账号。',
-    import: {
-      title: '从游戏数据导入（PC）',
-      hint: '选择 lastData.dat（AlecaFrame 或 warframe-api-helper 生成）。文件只在浏览器本地解析，只上传「周序号 + 3 个战甲」两个字段。',
-      button: '选择 lastData.dat',
-      importing: '解析中…',
-      success: '已从本地数据导入并保存记录。',
-      errors: {
-        decrypt_failed: '无法解密该文件，请确认是 lastData.dat。',
-        invalid_json: '文件内容无法解析。',
-        missing_data: '文件里没有活化记录数据。',
-        invalid_suits: '文件里的战甲不在当前数据池中，或数据无效。',
-        invalid_week: '文件里的周序号无效。',
-        nameRequired: '请先在上方输入游戏名，再导入。',
-        generic: '导入失败，请稍后再试。',
-      },
-    },
   },
   offlineCache: {
     button: '离线缓存',

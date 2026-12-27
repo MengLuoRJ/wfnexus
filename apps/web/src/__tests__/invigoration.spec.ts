@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
-  LastDataParseError,
   guestInvigorationStorageKey,
   isInvigorationNameValid,
   loadGuestInvigorationRecords,
   normalizeInvigorationPlayerName,
-  parseLastDataInvigoration,
   removeGuestInvigorationRecord,
   saveGuestInvigorationRecords,
   upsertGuestInvigorationRecord,
@@ -30,23 +28,6 @@ class MemoryStorage {
 const SUIT_A = '/Lotus/Powersuits/Loki/LokiBaseSuit'
 const SUIT_B = '/Lotus/Powersuits/Volt/VoltBaseSuit'
 const SUIT_C = '/Lotus/Powersuits/Ember/EmberBaseSuit'
-const POOL = [SUIT_A, SUIT_B, SUIT_C]
-
-async function encryptLastData(payload: unknown): Promise<ArrayBuffer> {
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode('LEO-ALEC\tEO-ALEC'),
-    { name: 'AES-CBC' },
-    false,
-    ['encrypt'],
-  )
-  const iv = new Uint8Array([49, 50, 56, 57, 66, 51, 54, 45, 62, 105, 51, 45, 113, 61, 57, 0])
-  return crypto.subtle.encrypt(
-    { name: 'AES-CBC', iv },
-    key,
-    new TextEncoder().encode(JSON.stringify(payload)),
-  )
-}
 
 describe('invigoration helpers', () => {
   it('normalizes and validates player names', () => {
@@ -96,56 +77,4 @@ describe('invigoration helpers', () => {
     expect(storage.getItem(guestInvigorationStorageKey('global'))).toBeNull()
   })
 
-  it('parses decrypted lastData.dat invigoration fields', async () => {
-    const payload = {
-      InfestedFoundry: {
-        InvigorationIndex: 671,
-        InvigorationSuitOfferings: [SUIT_A, SUIT_B, SUIT_C],
-      },
-    }
-    await expect(parseLastDataInvigoration(await encryptLastData(payload), POOL)).resolves.toEqual({
-      weekIndex: 671,
-      suits: [SUIT_A, SUIT_B, SUIT_C],
-    })
-
-    const nested = { InventoryJson: JSON.stringify(payload) }
-    await expect(parseLastDataInvigoration(await encryptLastData(nested), POOL)).resolves.toEqual({
-      weekIndex: 671,
-      suits: [SUIT_A, SUIT_B, SUIT_C],
-    })
-  })
-
-  it('reports typed parse errors', async () => {
-    const pool = POOL
-    await expect(parseLastDataInvigoration(new ArrayBuffer(8), pool)).rejects.toMatchObject({
-      name: 'LastDataParseError',
-      code: 'decrypt_failed',
-    })
-
-    const missing = await encryptLastData({ Inventory: {} })
-    await expect(parseLastDataInvigoration(missing, pool)).rejects.toMatchObject({
-      code: 'missing_data',
-    })
-
-    const unknownSuit = await encryptLastData({
-      InfestedFoundry: {
-        InvigorationIndex: 671,
-        InvigorationSuitOfferings: [SUIT_A, SUIT_B, '/Lotus/Powersuits/Unknown/UnknownBaseSuit'],
-      },
-    })
-    await expect(parseLastDataInvigoration(unknownSuit, pool)).rejects.toBeInstanceOf(LastDataParseError)
-    await expect(parseLastDataInvigoration(unknownSuit, pool)).rejects.toMatchObject({
-      code: 'invalid_suits',
-    })
-
-    const badWeek = await encryptLastData({
-      InfestedFoundry: {
-        InvigorationIndex: 0,
-        InvigorationSuitOfferings: [SUIT_A, SUIT_B, SUIT_C],
-      },
-    })
-    await expect(parseLastDataInvigoration(badWeek, pool)).rejects.toMatchObject({
-      code: 'missing_data',
-    })
-  })
 })

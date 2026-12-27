@@ -3620,22 +3620,6 @@ export default {
     recordUpdatedAt: 'Updated {time}',
     recordRemove: 'Delete',
     recordsFromGuestHint: 'Guest records are stored locally and merge into your account after sign-in.',
-    import: {
-      title: 'Import from game data (PC)',
-      hint: 'Choose lastData.dat (from AlecaFrame or warframe-api-helper). The file is parsed locally in the browser; only the week index and the 3 Warframes are sent.',
-      button: 'Choose lastData.dat',
-      importing: 'Parsing…',
-      success: 'Imported from local data and saved the record.',
-      errors: {
-        decrypt_failed: 'Could not decrypt this file. Make sure it is lastData.dat.',
-        invalid_json: 'The file contents could not be parsed.',
-        missing_data: 'No invigoration data found in the file.',
-        invalid_suits: 'The Warframes in the file are not in the current pool, or the data is invalid.',
-        invalid_week: 'The week index in the file is invalid.',
-        nameRequired: 'Enter your in-game name above before importing.',
-        generic: 'Import failed; please try again later.',
-      },
-    },
   },
   offlineCache: {
     button: 'Offline cache',

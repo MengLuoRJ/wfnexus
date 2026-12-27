@@ -91,6 +91,7 @@ interface SelectedItem {
 const saving = ref(false)
 const error = ref('')
 const darvoSearching = ref(false)
+const invasionRewardSearching = ref(false)
 const enablingDevice = ref(false)
 const deviceList = ref<NotificationDeviceDto[]>([...props.devices])
 
@@ -132,6 +133,9 @@ const form = reactive({
   invasionMissionTypes: [] as string[],
   invasionAttackers: [] as string[],
   invasionDefenders: [] as string[],
+  invasionRewardItems: [] as SelectedItem[],
+  invasionRewardQuery: '',
+  invasionRewardResults: [] as SelectedItem[],
   eventMode: 'any' as 'any' | 'specific',
   eventIds: [] as string[],
   deviceIds: [] as string[],
@@ -182,6 +186,9 @@ function applyDefaults() {
     invasionMissionTypes: [],
     invasionAttackers: [],
     invasionDefenders: [],
+    invasionRewardItems: [],
+    invasionRewardQuery: '',
+    invasionRewardResults: [],
     eventMode: 'any',
     eventIds: [],
     deviceIds:
@@ -302,6 +309,10 @@ function applySubscription(subscription: SubscriptionDto) {
       form.invasionMissionTypes = strList(params.missionTypes)
       form.invasionAttackers = strList(params.attackerFactions)
       form.invasionDefenders = strList(params.defenderFactions)
+      form.invasionRewardItems = strList(params.rewardKeys).map((uniqueName) => ({
+        uniqueName,
+        name: uniqueName.split('/').filter(Boolean).at(-1) ?? uniqueName,
+      }))
       break
     }
     case 'event': {
@@ -436,8 +447,10 @@ const currentDeviceRegistered = computed(
   () => Boolean(props.currentDeviceId) && deviceList.value.some((device) => device.id === props.currentDeviceId),
 )
 
-const otherDevices = computed(() =>
-  orderedDevices.value.filter((device) => device.id !== props.currentDeviceId),
+const allDevicesSelected = computed(
+  () =>
+    orderedDevices.value.length > 0 &&
+    orderedDevices.value.every((device) => form.deviceIds.includes(device.id)),
 )
 
 watch(
@@ -459,6 +472,10 @@ function toggleDevice(deviceId: string) {
   form.deviceIds = form.deviceIds.includes(deviceId)
     ? form.deviceIds.filter((item) => item !== deviceId)
     : [...form.deviceIds, deviceId]
+}
+
+function toggleAllDevices() {
+  form.deviceIds = allDevicesSelected.value ? [] : orderedDevices.value.map((device) => device.id)
 }
 
 function deviceTitle(device: NotificationDeviceDto): string {
@@ -608,6 +625,7 @@ function buildParams(): Record<string, unknown> | null {
         missionTypes: form.invasionMissionTypes,
         attackerFactions: form.invasionAttackers,
         defenderFactions: form.invasionDefenders,
+        rewardKeys: form.invasionRewardItems.map((item) => item.uniqueName),
       }
     case 'event': {
       if (form.eventMode === 'any') return { mode: 'any', eventIds: [] }
@@ -655,11 +673,46 @@ async function searchDarvoItems() {
   }
 }
 
+const selectedInvasionRewardKeys = computed(
+  () => new Set(form.invasionRewardItems.map((item) => item.uniqueName)),
+)
+
+function toggleInvasionReward(item: SelectedItem) {
+  if (selectedInvasionRewardKeys.value.has(item.uniqueName)) {
+    form.invasionRewardItems = form.invasionRewardItems.filter(
+      (entry) => entry.uniqueName !== item.uniqueName,
+    )
+  } else {
+    form.invasionRewardItems = [...form.invasionRewardItems, item]
+  }
+}
+
+async function searchInvasionRewards() {
+  const query = form.invasionRewardQuery.trim()
+  if (!query) {
+    form.invasionRewardResults = []
+    return
+  }
+  invasionRewardSearching.value = true
+  try {
+    const result = await fetchItems(toWorldStateLang(preferences.locale), { q: query, page: 1 })
+    form.invasionRewardResults = result.items.slice(0, 20).map((item) => ({
+      uniqueName: item.uniqueName,
+      name: item.name,
+    }))
+  } catch {
+    form.invasionRewardResults = []
+    error.value = t('subscriptions.errors.itemSearchFailed')
+  } finally {
+    invasionRewardSearching.value = false
+  }
+}
+
 async function handleSave() {
   if (saving.value) return
   error.value = ''
-  if (form.deviceIds.length === 0) {
-    error.value = t('subscriptions.errors.devicesRequired')
+  if (form.enabled && form.deviceIds.length === 0) {
+    error.value = t('subscriptions.errors.devicesRequiredWhenEnabled')
     return
   }
   const params = buildParams()
@@ -708,7 +761,7 @@ const editing = computed(() => Boolean(props.subscription))
     :ui="{ content: 'sm:max-w-3xl' }"
   >
     <template #body>
-      <div class="max-h-[72vh] space-y-5 overflow-y-auto pr-1" data-testid="subscription-editor">
+      <div class="max-h-[72vh] space-y-5 overflow-y-auto px-1" data-testid="subscription-editor">
         <section v-if="!editing" class="space-y-2">
           <p class="text-xs font-semibold tracking-wide text-muted uppercase">
             {{ t('subscriptions.editor.type') }}
@@ -953,7 +1006,7 @@ const editing = computed(() => Boolean(props.subscription))
               <UInput
                 v-model="form.darvoQuery"
                 icon="i-tabler-search"
-                class="flex-1"
+                class="min-w-0 flex-1"
                 :placeholder="t('subscriptions.editor.itemSearchPlaceholder')"
                 data-testid="darvo-item-search"
                 @keydown.enter.prevent="searchDarvoItems"
@@ -1004,9 +1057,7 @@ const editing = computed(() => Boolean(props.subscription))
         <section v-if="form.type === 'arbitration'" class="space-y-3">
           <div class="space-y-1.5">
             <p class="text-xs font-medium text-muted">{{ t('subscriptions.editor.missionTypes') }}</p>
-            <div class="max-h-40 overflow-y-auto rounded-xl border border-default p-2">
-              <OptionChipGroup v-model="form.arbiMissionTypes" :options="missionOptions" test-id-prefix="arbi-mission" />
-            </div>
+            <OptionChipGroup v-model="form.arbiMissionTypes" :options="missionOptions" test-id-prefix="arbi-mission" />
           </div>
           <div class="space-y-1.5">
             <p class="text-xs font-medium text-muted">{{ t('subscriptions.editor.factions') }}</p>
@@ -1065,9 +1116,7 @@ const editing = computed(() => Boolean(props.subscription))
           </div>
           <div class="space-y-1.5">
             <p class="text-xs font-medium text-muted">{{ t('subscriptions.editor.missionTypes') }}</p>
-            <div class="max-h-36 overflow-y-auto rounded-xl border border-default p-2">
-              <OptionChipGroup v-model="form.fissureMissionTypes" :options="missionOptions" test-id-prefix="fissure-mission" />
-            </div>
+            <OptionChipGroup v-model="form.fissureMissionTypes" :options="missionOptions" test-id-prefix="fissure-mission" />
           </div>
           <div class="space-y-1.5">
             <p class="text-xs font-medium text-muted">{{ t('subscriptions.editor.factions') }}</p>
@@ -1086,9 +1135,7 @@ const editing = computed(() => Boolean(props.subscription))
         <section v-if="form.type === 'alert'" class="space-y-3">
           <div class="space-y-1.5">
             <p class="text-xs font-medium text-muted">{{ t('subscriptions.editor.missionTypes') }}</p>
-            <div class="max-h-36 overflow-y-auto rounded-xl border border-default p-2">
-              <OptionChipGroup v-model="form.alertMissionTypes" :options="missionOptions" test-id-prefix="alert-mission" />
-            </div>
+            <OptionChipGroup v-model="form.alertMissionTypes" :options="missionOptions" test-id-prefix="alert-mission" />
           </div>
           <div class="space-y-1.5">
             <p class="text-xs font-medium text-muted">{{ t('subscriptions.editor.factions') }}</p>
@@ -1101,17 +1148,62 @@ const editing = computed(() => Boolean(props.subscription))
         <section v-if="form.type === 'invasion'" class="space-y-3">
           <div class="space-y-1.5">
             <p class="text-xs font-medium text-muted">{{ t('subscriptions.editor.missionTypes') }}</p>
-            <div class="max-h-36 overflow-y-auto rounded-xl border border-default p-2">
-              <OptionChipGroup v-model="form.invasionMissionTypes" :options="missionOptions" test-id-prefix="invasion-mission" />
-            </div>
+            <OptionChipGroup v-model="form.invasionMissionTypes" :options="missionOptions" test-id-prefix="invasion-mission" />
           </div>
           <div class="space-y-1.5">
             <p class="text-xs font-medium text-muted">{{ t('subscriptions.editor.attackerFactions') }}</p>
             <OptionChipGroup v-model="form.invasionAttackers" :options="factionOptions" test-id-prefix="invasion-attacker" />
           </div>
           <div class="space-y-1.5">
-            <p class="text-xs font-medium text-muted">{{ t('subscriptions.editor.defenderFactions') }}</p>
-            <OptionChipGroup v-model="form.invasionDefenders" :options="factionOptions" test-id-prefix="invasion-defender" />
+            <p class="text-xs font-medium text-muted">{{ t('subscriptions.editor.invasionRewards') }}</p>
+            <div class="flex gap-2">
+              <UInput
+                v-model="form.invasionRewardQuery"
+                icon="i-tabler-search"
+                class="min-w-0 flex-1"
+                :placeholder="t('subscriptions.editor.invasionRewardSearchPlaceholder')"
+                data-testid="invasion-reward-search"
+                @keydown.enter.prevent="searchInvasionRewards"
+              />
+              <UButton
+                type="button"
+                variant="outline"
+                color="neutral"
+                :loading="invasionRewardSearching"
+                data-testid="invasion-reward-search-button"
+                @click="searchInvasionRewards"
+              >
+                {{ t('subscriptions.editor.search') }}
+              </UButton>
+            </div>
+            <div v-if="form.invasionRewardResults.length > 0" class="max-h-44 space-y-1 overflow-y-auto rounded-xl border border-default p-2">
+              <button
+                v-for="item in form.invasionRewardResults"
+                :key="item.uniqueName"
+                type="button"
+                class="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-elevated"
+                @click="toggleInvasionReward(item)"
+              >
+                <span class="truncate">{{ item.name }}</span>
+                <UIcon
+                  :name="selectedInvasionRewardKeys.has(item.uniqueName) ? 'i-tabler-check' : 'i-tabler-plus'"
+                  class="size-4 shrink-0"
+                  :class="selectedInvasionRewardKeys.has(item.uniqueName) ? 'text-primary' : 'text-muted'"
+                />
+              </button>
+            </div>
+            <div v-if="form.invasionRewardItems.length > 0" class="flex flex-wrap gap-1.5">
+              <button
+                v-for="item in form.invasionRewardItems"
+                :key="item.uniqueName"
+                type="button"
+                class="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs text-primary"
+                @click="toggleInvasionReward(item)"
+              >
+                <span>{{ item.name }}</span>
+                <UIcon name="i-tabler-x" class="size-3.5" />
+              </button>
+            </div>
           </div>
           <p class="text-xs text-muted">{{ t('subscriptions.editor.anyHint') }}</p>
         </section>
@@ -1209,37 +1301,41 @@ const editing = computed(() => Boolean(props.subscription))
 
             <div
               v-if="orderedDevices.length > 0"
-              class="space-y-1.5"
+              class="flex flex-wrap items-center gap-1.5"
               data-testid="subscription-device-list"
             >
-              <label
+              <button
+                type="button"
+                class="rounded-full border px-2.5 py-1 text-xs font-medium transition-colors"
+                :class="
+                  allDevicesSelected
+                    ? 'border-primary bg-primary text-inverted shadow-sm'
+                    : 'border-default bg-elevated/50 text-toned hover:border-primary/40 hover:text-highlighted'
+                "
+                :aria-pressed="allDevicesSelected"
+                data-testid="subscription-device-all"
+                @click="toggleAllDevices"
+              >
+                {{ t('subscriptions.editor.allDevices') }}
+              </button>
+              <button
                 v-for="device in orderedDevices"
                 :key="device.id"
-                class="flex cursor-pointer items-start gap-2.5 rounded-xl border p-2.5 transition-colors"
+                type="button"
+                class="rounded-full border px-2.5 py-1 text-xs font-medium transition-colors"
                 :class="
                   form.deviceIds.includes(device.id)
-                    ? 'border-primary bg-primary/5'
-                    : 'border-default bg-elevated/20 hover:border-primary/30'
+                    ? 'border-primary bg-primary text-inverted shadow-sm'
+                    : 'border-default bg-elevated/50 text-toned hover:border-primary/40 hover:text-highlighted'
                 "
+                :aria-pressed="form.deviceIds.includes(device.id)"
                 :data-testid="`subscription-device-${device.id}`"
+                @click="toggleDevice(device.id)"
               >
-                <input
-                  type="checkbox"
-                  class="mt-0.5 size-4 accent-primary"
-                  :checked="form.deviceIds.includes(device.id)"
-                  @change="toggleDevice(device.id)"
-                />
-                <span class="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-                  <span class="text-sm font-medium text-highlighted">{{ deviceTitle(device) }}</span>
-                  <UBadge v-if="device.id === currentDeviceId" color="primary" variant="soft" size="sm">
-                    {{ t('subscriptions.devices.current') }}
-                  </UBadge>
-                </span>
-              </label>
+                {{ deviceTitle(device) }}
+                <span v-if="device.id === currentDeviceId">（{{ t('subscriptions.devices.current') }}）</span>
+              </button>
             </div>
-            <p v-if="otherDevices.length > 0" class="text-xs text-muted">
-              {{ t('subscriptions.editor.otherDevicesHint') }}
-            </p>
           </div>
           <label class="block max-w-md space-y-1">
             <span class="text-xs font-medium text-muted">{{ t('subscriptions.editor.timezone') }}</span>
@@ -1248,10 +1344,27 @@ const editing = computed(() => Boolean(props.subscription))
             </select>
             <span class="block text-xs text-muted">{{ t('subscriptions.editor.timezoneHint') }}</span>
           </label>
-          <label class="flex items-center gap-2 text-sm">
-            <input v-model="form.enabled" type="checkbox" class="size-4 accent-primary" />
-            <span>{{ t('subscriptions.editor.enabled') }}</span>
-          </label>
+          <div class="flex items-center justify-between gap-3 rounded-xl border border-default bg-elevated/20 px-3 py-2.5">
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-highlighted">{{ t('subscriptions.editor.enabled') }}</p>
+              <p class="mt-0.5 text-xs text-muted">{{ t('subscriptions.editor.enabledHint') }}</p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              :aria-checked="form.enabled"
+              :aria-label="t('subscriptions.editor.enabled')"
+              class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors"
+              :class="form.enabled ? 'bg-primary' : 'bg-elevated border border-default'"
+              data-testid="subscription-enabled-switch"
+              @click="form.enabled = !form.enabled"
+            >
+              <span
+                class="inline-block size-4 rounded-full bg-white shadow-sm transition-transform"
+                :class="form.enabled ? 'translate-x-5' : 'translate-x-1'"
+              />
+            </button>
+          </div>
         </section>
 
         <UAlert v-if="error" color="error" icon="i-tabler-alert-circle" :title="error" data-testid="subscription-editor-error" />

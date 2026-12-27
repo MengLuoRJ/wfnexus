@@ -526,10 +526,14 @@ function describeSubscription(subscription: SubscriptionDto): string {
       const attackers = strList(params.attackerFactions)
       const defenders = strList(params.defenderFactions)
       if (missions.length === 0 && attackers.length === 0 && defenders.length === 0) return any
+      const rewardKeys = strList(params.rewardKeys)
       return join([
         missions.length > 0 ? selectedLabels(catalog.value?.missionTypes, missions) : any,
         attackers.length > 0 ? selectedLabels(catalog.value?.factions, attackers) : any,
         defenders.length > 0 ? selectedLabels(catalog.value?.factions, defenders) : any,
+        rewardKeys.length > 0
+          ? rewardKeys.map((key) => key.split('/').filter(Boolean).at(-1) ?? key).join(locale.value === 'en-US' ? ', ' : '、')
+          : '',
       ])
     }
     case 'event':
@@ -766,11 +770,11 @@ function formatDate(value: string): string {
           {{ t('subscriptions.create') }}
         </UButton>
       </div>
-      <ul v-else class="space-y-2">
+      <ul v-else class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         <li
           v-for="subscription in subscriptions"
           :key="subscription.id"
-          class="rounded-xl border border-default p-3 transition-colors sm:p-4"
+          class="h-full rounded-xl border border-default p-3 transition-colors sm:p-4"
           :class="subscription.enabled && subscription.status === 'active' ? '' : 'bg-elevated/20'"
           :data-testid="`subscription-item-${subscription.id}`"
         >

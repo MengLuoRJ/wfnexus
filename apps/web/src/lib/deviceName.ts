@@ -28,7 +28,7 @@ export function conciseDeviceName(device: NotificationDeviceDto, lang: 'zh' | 'e
     else if (device.channel === 'local') suffix = lang === 'en' ? 'Local' : '本地'
   } else if (device.platform === 'web') {
     if (device.channel === 'webpush') suffix = 'Web Push'
-    else if (device.channel === 'web') suffix = lang === 'en' ? 'Page' : '页面'
+    else if (device.channel === 'web') suffix = lang === 'en' ? 'Web' : '网页'
   }
   return suffix ? `${base} (${suffix})` : base
 }

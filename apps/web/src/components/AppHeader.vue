@@ -542,6 +542,16 @@ async function handleSignOut() {
                 </div>
                 <div class="mx-1 mb-1 border-t border-default" />
                 <RouterLink
+                  :to="{ name: 'account' }"
+                  role="menuitem"
+                  class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-highlighted transition-colors hover:bg-elevated focus-visible:bg-elevated focus-visible:outline-none"
+                  data-testid="header-menu-profile"
+                  @click="closeUserMenu"
+                >
+                  <UIcon name="i-tabler-user-circle" class="size-4 text-primary" />
+                  <span>{{ t('nav.personalCenter') }}</span>
+                </RouterLink>
+                <RouterLink
                   :to="{ name: 'subscriptions' }"
                   role="menuitem"
                   class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-toned transition-colors hover:bg-elevated hover:text-highlighted focus-visible:bg-elevated focus-visible:outline-none"
@@ -556,16 +566,6 @@ async function handleSignOut() {
                   >
                     {{ notifications.unreadCount }}
                   </span>
-                </RouterLink>
-                <RouterLink
-                  :to="{ name: 'account' }"
-                  role="menuitem"
-                  class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-highlighted transition-colors hover:bg-elevated focus-visible:bg-elevated focus-visible:outline-none"
-                  data-testid="header-menu-profile"
-                  @click="closeUserMenu"
-                >
-                  <UIcon name="i-tabler-user-circle" class="size-4 text-primary" />
-                  <span>{{ t('nav.personalCenter') }}</span>
                 </RouterLink>
                 <RouterLink
                   :to="{ name: 'market-me' }"

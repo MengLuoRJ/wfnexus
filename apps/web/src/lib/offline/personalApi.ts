@@ -49,7 +49,7 @@ function emptyMirror(): PersonalMirror {
 }
 
 function userId(): string | null {
-  return offlineSessionState.snapshot?.id ?? getOfflineIdentity()?.id ?? null
+  return getOfflineIdentity()?.id ?? null
 }
 
 function mirrorKey(uid: string, realm: string): string {

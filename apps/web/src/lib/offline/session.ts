@@ -77,7 +77,7 @@ export function initOfflineSession(): void {
   if (typeof window !== 'undefined') {
     window.addEventListener('online', () => {
       setNetworkOffline(false)
-      if (!offlineSessionState.expired) void revalidateOfflineSession()
+      if (!offlineSessionState.expired) void revalidateOfflineSession(true)
     })
     window.addEventListener('offline', () => setNetworkOffline(true))
     document.addEventListener('visibilitychange', () => {
@@ -92,7 +92,7 @@ export function initOfflineSession(): void {
 export function startOfflineReconnectLoop(): void {
   if (started || typeof window === 'undefined') return
   started = true
-  void revalidateOfflineSession()
+  void revalidateOfflineSession(true)
   timer = window.setInterval(() => {
     offlineSessionState.now = Date.now()
     refreshDerivedState()
@@ -101,7 +101,7 @@ export function startOfflineReconnectLoop(): void {
       void completePendingLogout()
       return
     }
-    if (offlineSessionState.snapshot) void revalidateOfflineSession()
+    if (offlineSessionState.snapshot) void revalidateOfflineSession(isOfflineNow() || offlineSessionState.usingOfflineSession)
   }, 60_000)
 }
 
@@ -122,6 +122,13 @@ function setPendingLogout(value: boolean): void {
   }
 }
 
+function clearExpiredAccountData(previous: OfflineIdentitySnapshot | null, nextUserId: string, nowMs: number): void {
+  if (!previous) return
+  if (previous.id !== nextUserId) return
+  if (Date.parse(previous.expiresAt) > nowMs) return
+  void clearAccountOfflineData(previous.id)
+}
+
 export function recordOnlineIdentity(user: {
   id: string
   name?: string | null
@@ -135,6 +142,7 @@ export function recordOnlineIdentity(user: {
 }): void {
   const previous = offlineSessionState.snapshot
   const nowMs = Date.now()
+  clearExpiredAccountData(previous, user.id, nowMs)
   const snapshot: OfflineIdentitySnapshot = {
     id: user.id,
     name: user.name ?? previous?.name ?? '',
@@ -256,7 +264,7 @@ export function onOfflineRevalidated(listener: () => void | Promise<void>): () =
   return () => revalidationListeners.delete(listener)
 }
 
-export async function revalidateOfflineSession(): Promise<boolean> {
+export async function revalidateOfflineSession(forceSync = false): Promise<boolean> {
   if (offlineSessionState.revalidating) return false
   const snapshot = offlineSessionState.snapshot
   if (!snapshot || snapshot.invalidated) return false
@@ -278,13 +286,16 @@ export async function revalidateOfflineSession(): Promise<boolean> {
         user?: Parameters<typeof recordOnlineIdentity>[0]
       }
       if (payload.user) {
+        const needSync = forceSync || cacheState.networkOffline || offlineSessionState.usingOfflineSession
         recordOnlineIdentity(payload.user)
         setNetworkOffline(false)
-        for (const listener of revalidationListeners) {
-          try {
-            await listener()
-          } catch {
-            // Sync listeners handle their own errors and keep local outbox data.
+        if (needSync) {
+          for (const listener of revalidationListeners) {
+            try {
+              await listener()
+            } catch {
+              // Sync listeners handle their own errors and keep local outbox data.
+            }
           }
         }
         return true

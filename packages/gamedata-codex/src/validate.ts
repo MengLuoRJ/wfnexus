@@ -180,6 +180,155 @@ export function validateLibrarySnapshots(library: LibrarySnapshots): string[] {
   return errors
 }
 
+export function validateCraftingSnapshot(snapshot: import('./types.js').CraftingSnapshot): string[] {
+  const errors: string[] = []
+  if (!Array.isArray(snapshot.targets) || snapshot.targets.length === 0) {
+    errors.push('crafting.targets is empty')
+  }
+  if (!snapshot.recipes || Object.keys(snapshot.recipes).length === 0) {
+    errors.push('crafting.recipes is empty')
+  }
+  if (!snapshot.nodes || Object.keys(snapshot.nodes).length === 0) {
+    errors.push('crafting.nodes is empty')
+  }
+  const seenIds = new Set<string>()
+  const seenUniques = new Set<string>()
+  for (const target of snapshot.targets ?? []) {
+    if (seenIds.has(target.id)) errors.push(`duplicate crafting target id: ${target.id}`)
+    seenIds.add(target.id)
+    if (seenUniques.has(target.uniqueName)) {
+      errors.push(`duplicate crafting target uniqueName: ${target.uniqueName}`)
+    }
+    seenUniques.add(target.uniqueName)
+    pushIfBlank(errors, `crafting target ${target.id} nameEn`, target.nameEn)
+    if (!snapshot.recipes[target.uniqueName]) {
+      errors.push(`crafting target ${target.uniqueName} has no recipe`)
+    }
+    if (!snapshot.nodes[target.uniqueName]) {
+      errors.push(`crafting target ${target.uniqueName} has no node`)
+    }
+  }
+  for (const [resultType, recipe] of Object.entries(snapshot.recipes ?? {})) {
+    if (!recipe.blueprint) errors.push(`crafting recipe ${resultType} has no blueprint`)
+    for (const ingredient of recipe.ingredients ?? []) {
+      if (!snapshot.nodes[ingredient.uniqueName]) {
+        errors.push(`crafting recipe ${resultType} references missing node: ${ingredient.uniqueName}`)
+      }
+      if (!Number.isFinite(ingredient.count) || ingredient.count <= 0) {
+        errors.push(`crafting recipe ${resultType} has invalid ingredient count`)
+      }
+    }
+  }
+  for (const key of Object.keys(snapshot.nodes ?? {})) {
+    const node = snapshot.nodes[key]!
+    pushIfBlank(errors, `crafting node ${key} nameEn`, node.nameEn)
+    pushIfBlank(errors, `crafting node ${key} nameZh`, node.nameZh)
+    for (const drop of node.drops ?? []) {
+      if (!drop.place || !Number.isFinite(drop.chance)) {
+        errors.push(`crafting node ${key} has invalid drop entry`)
+      }
+    }
+  }
+  return errors
+}
+
+export function validateRivenSnapshot(snapshot: import('./types.js').RivenSnapshot): string[] {
+  const errors: string[] = []
+  if (!Array.isArray(snapshot.weapons) || snapshot.weapons.length === 0) {
+    errors.push('riven.weapons is empty')
+  }
+  if (!Array.isArray(snapshot.stats) || snapshot.stats.length === 0) {
+    errors.push('riven.stats is empty')
+  }
+  if (!Array.isArray(snapshot.shapes) || snapshot.shapes.length === 0) {
+    errors.push('riven.shapes is empty')
+  }
+  if (!Array.isArray(snapshot.classes) || snapshot.classes.length === 0) {
+    errors.push('riven.classes is empty')
+  }
+  if (!Number.isFinite(snapshot.disposition)) errors.push('riven.disposition is invalid')
+  if (!Number.isInteger(snapshot.maxRank) || snapshot.maxRank <= 0) {
+    errors.push('riven.maxRank is invalid')
+  }
+  const seenWeaponIds = new Set<string>()
+  const seenWeaponNames = new Set<string>()
+  for (const weapon of snapshot.weapons ?? []) {
+    if (seenWeaponIds.has(weapon.id)) errors.push(`duplicate riven weapon id: ${weapon.id}`)
+    seenWeaponIds.add(weapon.id)
+    const nameKey = weapon.nameEn.toLowerCase()
+    if (seenWeaponNames.has(nameKey)) errors.push(`duplicate riven weapon name: ${weapon.nameEn}`)
+    seenWeaponNames.add(nameKey)
+    pushIfBlank(errors, `riven weapon ${weapon.id} nameEn`, weapon.nameEn)
+    if (!snapshot.classes.includes(weapon.rivenClass)) {
+      errors.push(`riven weapon ${weapon.id} has unknown class: ${weapon.rivenClass}`)
+    }
+  }
+  const seenStatIds = new Set<string>()
+  for (const stat of snapshot.stats ?? []) {
+    if (seenStatIds.has(stat.id)) errors.push(`duplicate riven stat id: ${stat.id}`)
+    seenStatIds.add(stat.id)
+    pushIfBlank(errors, `riven stat ${stat.id} nameEn`, stat.nameEn)
+  }
+  return errors
+}
+
+export function validateMarketSnapshot(snapshot: import('./types.js').MarketSnapshot): string[] {
+  const errors: string[] = []
+  if (!Array.isArray(snapshot.items) || snapshot.items.length === 0) {
+    errors.push('market.items is empty')
+  }
+  const seenIds = new Set<string>()
+  const seenSlugs = new Set<string>()
+  for (const item of snapshot.items ?? []) {
+    if (seenIds.has(item.id)) errors.push(`duplicate market item id: ${item.id}`)
+    seenIds.add(item.id)
+    if (seenSlugs.has(item.slug)) errors.push(`duplicate market item slug: ${item.slug}`)
+    seenSlugs.add(item.slug)
+    pushIfBlank(errors, `market item ${item.id} slug`, item.slug)
+    pushIfBlank(errors, `market item ${item.id} nameEn`, item.nameEn)
+    if (!Array.isArray(item.tags)) errors.push(`market item ${item.id} tags is not an array`)
+    if (item.libraryRef && (!item.libraryRef.kind || !item.libraryRef.id)) {
+      errors.push(`market item ${item.id} has invalid libraryRef`)
+    }
+  }
+  return errors
+}
+
+export function validateWorldstateHelpers(snapshot: import('./types.js').WorldstateHelpersSnapshot): string[] {
+  const errors: string[] = []
+  if (!snapshot.nodeLevels || typeof snapshot.nodeLevels !== 'object' || Object.keys(snapshot.nodeLevels).length === 0) {
+    errors.push('worldstate.nodeLevels is empty')
+  }
+  for (const [node, pair] of Object.entries(snapshot.nodeLevels ?? {})) {
+    if (!Array.isArray(pair) || pair.length !== 2 || !pair.every((value) => Number.isFinite(value))) {
+      errors.push(`worldstate nodeLevels invalid for ${node}`)
+    }
+  }
+  if (!snapshot.nodeNames || typeof snapshot.nodeNames !== 'object') errors.push('worldstate.nodeNames missing')
+  if (!snapshot.hubs || typeof snapshot.hubs !== 'object') errors.push('worldstate.hubs missing')
+  if (!snapshot.marketZh || typeof snapshot.marketZh !== 'object') errors.push('worldstate.marketZh missing')
+  if (!snapshot.rewards || !Array.isArray(snapshot.rewards.sortie)) errors.push('worldstate.rewards missing')
+  if (!snapshot.schedules?.arbitration?.entries || !Array.isArray(snapshot.schedules.arbitration.entries)) {
+    errors.push('worldstate.schedules.arbitration missing')
+  }
+  if (!snapshot.schedules?.incursions?.entries || !Array.isArray(snapshot.schedules.incursions.entries)) {
+    errors.push('worldstate.schedules.incursions missing')
+  }
+  for (const entry of snapshot.schedules?.arbitration?.entries ?? []) {
+    if (!Number.isFinite(entry.startSeconds) || !entry.nodeKey) {
+      errors.push('worldstate arbitration schedule entry is invalid')
+      break
+    }
+  }
+  for (const entry of snapshot.schedules?.incursions?.entries ?? []) {
+    if (!Number.isFinite(entry.startSeconds) || !Array.isArray(entry.nodes)) {
+      errors.push('worldstate incursion schedule entry is invalid')
+      break
+    }
+  }
+  return errors
+}
+
 export function validateInvigorationSnapshot(
   snapshot: import('./types.js').InvigorationSnapshot,
 ): string[] {

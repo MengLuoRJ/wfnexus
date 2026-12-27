@@ -20,6 +20,7 @@ import type {
   SourceRef,
 } from '../types.js'
 import { buildIdMap } from '../merge/ids.js'
+import { cnNameForEn } from '../localization/cn.js'
 import { hashId } from '../util/hash.js'
 import {
   cleanOfficialZhName,
@@ -300,6 +301,7 @@ export async function buildRelicsSnapshot(options: {
     const item: RelicRewardItem = {
       en: englishName,
       zh: zhName ?? englishName,
+      cn: cnNameForEn(englishName, zhName ?? englishName) ?? zhName ?? englishName,
       ducats: ducatsFor(uniqueName),
       uniqueName,
     }
@@ -319,6 +321,7 @@ export async function buildRelicsSnapshot(options: {
     const item: RelicRewardItem = {
       en: name,
       zh: name,
+      cn: cnNameForEn(name, name) ?? name,
       ducats: null,
       uniqueName: null,
     }
@@ -484,6 +487,7 @@ export async function buildRelicsSnapshot(options: {
       code,
       nameEn: baseName,
       nameZh,
+      nameCn: cnNameForEn(baseName, nameZh) ?? nameZh,
       vaulted: Boolean(intact.vaulted),
       rewards: rewardRows,
       locations,

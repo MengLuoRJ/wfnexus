@@ -21,10 +21,15 @@ WFNexus 游戏数据（资料库 / 图鉴 / 遗物）构建管线与数据快照
 | 遗物出土地点 | 官方掉落表 `droptables` 的 Missions / relicByAvatar 等分节 | WFCD 地点（如有） |
 | 官方掉落表全量解析 | `parseDroptables()`：解析全部 21 个分节（55,282 条） | 输出到 `data/droptables/`，并参与 catalog 掉落合并 |
 | 遗物 Ducats | — | WFCD `Components.json`（沿用现状） |
-| 浮印 glyphs | WFCD `Glyphs.json` + `i18n/zh.json` + 官方 raw `dict.*` | browse.wf `supplemental-data/glyphs.json`（兑换码/创作者信息/掉落）；CN 名称来自 `overrides/cn-terms.json` |
-| 调色板 palettes | 社区固定版本 `warframe-color-picker@4333548` 色块 + 官方 raw `dict.*` 名称/描述 | 获取方式来自 `overrides/library-palette-acquisition.json`；CN 名称映射自维护 |
-| 称号 titles | WFCD `Honoria.json` + 官方 raw `dict.*` Titles 词条 + 本包 catalog 兑换材料 | `overrides/cn-terms.json` 及脚本内置人工中文修正 |
-| invigoration（Helminth 每周活化） | 官方 raw `ExportWarframes.json`（Suits 基础战甲）+ `dict.en/zh.json` + 本包 catalog 名称/图标 | 池顺序参与抽取：`overrides/invigoration-pool-order.json` 为经 oracle 对拍验证的当前游戏池顺序（集合须与上游一致）；20 条增益静态表（9 进攻 + 11 功能，含 Hildryn/Lavos 剔除的能量类） |
+| 浮印 glyphs | WFCD `Glyphs.json` + `i18n/zh.json` + 官方 raw `dict.*` | browse.wf `supplemental-data/glyphs.json`（兑换码/创作者信息/掉落）；CN 名称来自 `overrides/cn/cn-terms.json` |
+| 调色板 palettes | 社区固定版本 `warframe-color-picker@4333548` 色块 + 官方 raw `dict.*` 名称/描述 | 获取方式来自 `overrides/library/library-palette-acquisition.json`；CN 名称映射自维护 |
+| 称号 titles | WFCD `Honoria.json` + 官方 raw `dict.*` Titles 词条 + 本包 catalog 兑换材料 | `overrides/cn/cn-terms.json` 及脚本内置人工中文修正 |
+| 国服中文名称表 | `overrides/cn/cn-terms.json`（1,285 条显式对照 + 192 战甲 + 50 任务，含全部 178 个 Prime 与 45 个 Incarnon 显式条目） | `overrides/worldstate/node-names.json`（281/281 节点 CN 名）；匹配顺序：显式表 → Prime/Incarnon 后缀 → 前缀 → 术语替换 → `nameZh` 回退 |
+| worldstate 静态辅助 | 官方网页 `ExportRegions`（节点等级 281）+ WFCD drop-data（`rewards.json` 可用本包合并掉落替代）+ browse.wf `arbys.txt` / `sp-incursions.txt` 日程快照 | `overrides/worldstate/{node-names,hubs,market-zh}.json` 为自维护静态表；**不含动态世界状态 feed/解析** |
+| market（市场物品目录） | Warframe Market v2 公共 API：`/versions`、`/items`（`Language: zh-hans`，带 UA） | 本包 catalog 提供图标/实体/libraryRef/modMeta；排除 riven 标签；第三方数据独立刷新 |
+| crafting（锻造/配方树） | 官方 raw `ExportRecipes.json` + `ExportResources.json` + `dict.en/zh.json` | WFCD `i18n/zh.json`、本包 catalog（名称/图标/实体/掉落） |
+| riven（裂罅规则/武器） | 自维护规则 `riven@u45-2026-12-22` + `overrides/riven/riven-weapons.json` | 本包 catalog 提供武器身份/图标；官方已固定裂罅倾向，不随武器变化 |
+| invigoration（Helminth 每周活化） | 官方 raw `ExportWarframes.json`（Suits 基础战甲）+ `dict.en/zh.json` + 本包 catalog 名称/图标 | 池顺序参与抽取：`overrides/invigoration/invigoration-pool-order.json` 为经 oracle 对拍验证的当前游戏池顺序（集合须与上游一致）；20 条增益静态表（9 进攻 + 11 功能，含 Hildryn/Lavos 剔除的能量类） |
 | 图标 | 官方 `ExportManifest` → `content.warframe.com/PublicExport/...` | WFCD jsDelivr CDN + `WFCD_IMAGE_REMAP` |
 | 掉落表（catalog） | 官方 `droptables` 优先 + WFCD `warframe-drop-data` 独有来源 | 合并去重：归一化地点/稀有度后，官方 23,869 行 + WFCD 独有 34,705 行 = 58,574 行；掉落名称/实体链接沿用 WFCD 别名与官方新名称补全 |
 | 国服中文 | **不在本包内**，由 WFNexus 自行维护 | 官方 zh 仅作为国际服简中基础 |
@@ -42,6 +47,8 @@ WFNexus 游戏数据（资料库 / 图鉴 / 遗物）构建管线与数据快照
 pnpm data:fetch   # 拉取/缓存上游数据到 .cache/upstream
 pnpm data:build   # 生成切分快照到 data/
 pnpm data:verify  # 校验 manifest、文件哈希、快照结构与引用
+pnpm data:verify-cache # 校验上游缓存文件、JSON 结构、fetch-lock 哈希
+pnpm data:diff <dirA> <dirB> # 对比两个数据集目录的模块差异（新增/移除/计数）
 pnpm type-check
 pnpm test
 pnpm compile      # 输出 dist/ 供其他包通过 import "@wfnexus/gamedata-codex" 使用
@@ -52,6 +59,14 @@ pnpm compile      # 输出 dist/ 供其他包通过 import "@wfnexus/gamedata-co
 - `WFNEXUS_CODEX_CACHE_DIR`：上游缓存目录（默认 `.cache/upstream`）
 - `WFNEXUS_CODEX_DATA_DIR`：快照输出目录（默认 `data/`）
 - `WFNEXUS_CODEX_GENERATED_AT`：覆盖构建时间戳（用于可重复构建/测试）
+
+## 刷新 SOP
+
+- **随游戏更新/热修**：`pnpm data:fetch`（官方 PublicExport index hash 变化会自动重拉对应文件），随后 `pnpm data:build && pnpm data:verify`。
+- **pinned 上游**（WFCD warframe-items / warframe-drop-data、raw export mirror、color-picker）：升级版本时修改 `src/config.ts` 的 ref 并重新 fetch/build/verify。
+- **官方 droptables / browse.wf schedules / Warframe Market**：独立于游戏版本刷新；`data:fetch --force` 会重拉全部上游，也可手动替换对应缓存文件后重新 build；market 的 WM 版本写入 `market/meta.json` 与 `dataVersion`。
+- **自维护 overrides**（`overrides/cn/cn-terms.json`、palette acquisition、riven seed、worldstate node-names/hubs/market-zh、invigoration 池顺序）：直接修改文件后重新 build；变更需在提交中说明来源。`invigoration-pool-order.json` 仅调整顺序，若上游战甲集合变化会构建报错，需要重新与 golden vectors / oracle 对拍后再更新。
+- 提交前建议：`pnpm data:verify-cache && pnpm data:build && pnpm data:verify && pnpm test && pnpm type-check`；升级/刷新时可用 `pnpm data:diff <旧数据目录> <新数据目录>` 查看各模块新增/移除与计数变化。
 
 ## 输出结构
 
@@ -82,6 +97,26 @@ data/
     glyphs.json              # 浮印 1,741 条（含来源/掉落/creator 信息）
     palettes.json            # 调色板 67 个 × 90 色
     titles.json              # 称号 236 条
+  crafting/
+    meta.json                # categories / 版本与来源
+    targets.json             # 可制造目标
+    recipes.json             # 结果 uniqueName → 配方
+    nodes.json               # 材料树节点（名称/实体/图标/掉落）
+  riven/
+    meta.json                # rulesVersion / disposition / maxRank / classes / shapes
+    stats.json               # 50 个裂罅词条属性表
+    weapons.json             # 636 把裂罅武器
+  market/
+    meta.json                # WM 目录版本（dataVersion）/ 排除标签 / 来源
+    items.json               # 3997 个可交易物品（WM v2 目录 + catalog 映射）
+  worldstate/
+    meta.json                # 静态辅助表来源/版本
+    node-levels.json         # 281 个节点等级
+    node-names.json          # 官方 zh + CN 节点译名（437/227）
+    hubs.json                # 赏金 hub 结构（6 个 generated）
+    market-zh.json           # 商店/商品中文名（242）
+    rewards.json             # Sortie/Archon/Bounty 奖励中文与图标（7 个赏金 hub）
+    schedules.json           # 仲裁 44,056 条 / 钢路入侵 1,337 条（browse.wf 基线）
   invigoration/
     meta.json                # sourceVersion / poolHash / 版本与来源
     pool.json                # 有序基础战甲池（含英文代号、名称、图标、禁能量标记）
@@ -133,10 +168,17 @@ import {
 - 遗物：839/839 官方奖励表 + 精炼概率、839/839 官方元数据（`ExportRelicArcane` + 原始 `ExportRelics`）、官方出土地点（57 个遗物、6,687 行地点）。
 - 官方 droptables 通用解析器 `parseDroptables()`：21 个分节 / 55,282 条记录，构建报告包含按分节计数与现有 WFCD 掉落名称/地点的对账统计。
 - 资料库 library 模块：浮印 1,741（492 条含来源）、调色板 67 × 90 色、称号 236（全部含中文标题）。
-- 官方 raw `ExportArcanes` 富化：官方名称/中文名/等级效果渲染（172 条奥术匹配，catalog itemsMatched 从 1,066 提升到 1,270，剩余 18 条未官方匹配：13 条新奥术、Helminth 等）；Kitgun 部件与 Forma 的 `/Lotus/StoreItems/` 路径别名也补上官方覆盖。
+- crafting 模块：994 targets / 1,955 recipes / 2,660 nodes（官方 raw `ExportRecipes` + catalog，新增 32 条 kitgun 部件配方相对于旧快照）。
+- market 模块：3,997 个可交易物品（排除 8 条 riven/veiled），WM 版本 `2026-12-18T08:56:57`；1,941 条映射到 catalog libraryRef/官方图标，1,406 条含 MOD 元数据；来源为第三方 Warframe Market v2，独立刷新。
+- worldstate 静态辅助模块：节点等级 281（官方 ExportRegions）、节点译名 CN 437 / Global 227、hubs 6、market-zh 242、sortie 奖励 17、赏金 hub 7、仲裁 44,056 条 / 钢路入侵 1,337 条（browse.wf 基线）；仅静态辅助，不含动态 worldstate feed。
+- riven 模块：636 把武器 / 50 个词条 / 5 个 class / 4 种形状；规则版本 `riven@u45-2026-12-22`，倾向固定 1.2。
+- 官方 raw `ExportArcanes` 富化：官方名称/中文名/等级效果渲染（172 条奥术匹配，catalog itemsMatched 从 1,066 提升到 1,274，剩余 14 条未官方匹配：13 条新奥术 + Helminth）；Kitgun 部件、Specter Regiment 与 Forma 的 `/Lotus/StoreItems/` 路径别名也补上官方覆盖。
 - catalog 掉落源合并：官方 droptables 为主，WFCD 补齐官方页面未列来源（集团/武形/航道/历史事件等）；catalog 输出 58,574 行（官方 23,869 + WFCD 独有 34,705），掉落名称 4,425（实体链接含 Follie/Brysko/Chips 等官方新名称），并为物品重建官方+WFCD 合并后的 `drops` 列表（含配方子项 recipeIndex）。
 
 待办：
 - 官方 UI 图标覆盖不足时的完整清单与兜底策略；Codex 敌人图标目前仍使用本地化路径（`/codex/enemies/*.webp`）由后续静态资源构建处理。
-- 掉落表中未链接实体的名称（1499/4425）可继续补充人工别名映射（多为礼包/货币/未加入 catalog 的新内容）。
+- 掉落名称规则化补全：未链接实体名称已按规则补充常见中文（Credits/Endo/Relic/Kuva/Forma/Booster/Adapter 等），并在 report 输出 `localizedNames`；其余未链接名称保留英文回退与报告。
+- 新增 `data:verify-cache` 缓存完整性校验（当前 64 个文件通过）。
+- 新增 `data:diff <dirA> <dirB>` 数据集差异对比（各模块新增/移除/计数），以及基于已生成 `data/` 的加载器+校验器集成测试。
+- 国服中文名称表补全：战甲 192（补齐 Bonewidow/Voidrig/Brysko/Helminth 等）、任务 50（按 codex 精确键匹配）、Prime 178 项全部有显式对照（新增 32 项/21 个基础武器）、Incarnon Genesis 45 项全部显式（含 Okina）、节点 281/281 均有 CN 名（新增 31 个 2026 节点）。catalog/codex/relics/crafting/riven/market 快照新增 `nameCn` 字段（遗物奖励物品为 `cn`），不再依赖运行时转换。
 - 与 WFNexus server/web/mobile 的迁移另行安排。

@@ -29,6 +29,8 @@
     "data:fetch": "tsx src/cli.ts fetch",
     "data:build": "tsx src/cli.ts build",
     "data:verify": "tsx src/cli.ts verify",
+    "data:verify-cache": "tsx src/cli.ts verify-cache",
+    "data:diff": "tsx src/cli.ts diff",
     "data:all": "tsx src/cli.ts fetch && tsx src/cli.ts build && tsx src/cli.ts verify"
   },
   "dependencies": {

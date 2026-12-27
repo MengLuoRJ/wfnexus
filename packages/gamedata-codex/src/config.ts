@@ -44,7 +44,12 @@ export const PALETTE_REF = '433354852482ade0c31525b76f82cfbeffac3eb2'
 export const PALETTE_VERSION = 'warframe-color-picker@4333548'
 export const PALETTE_URL = `https://cdn.jsdelivr.net/gh/AvroraPolnareff/warframe-color-picker@${PALETTE_REF}/v2/src/lib/assets/palettes.json`
 export const GLYPH_SUPPLEMENTAL_URL = 'https://browse.wf/supplemental-data/glyphs.json'
-export const LIBRARY_OVERRIDES_DIR = resolve(PACKAGE_ROOT, 'overrides')
+export const WM_API_BASE = 'https://api.warframe.market/v2'
+export const WM_USER_AGENT = 'WFNexus-GamedataCodex/0.1 (+https://wfnexus.net)'
+export const WM_ITEMS_LANGUAGE = 'zh-hans'
+export const ARBITRATION_SCHEDULE_URL = 'https://browse.wf/arbys.txt'
+export const INCURSIONS_SCHEDULE_URL = 'https://browse.wf/sp-incursions.txt'
+export const OVERRIDES_DIR = resolve(PACKAGE_ROOT, 'overrides')
 
 export type PublicLocale = 'en' | 'zh'
 
@@ -63,6 +68,7 @@ export const PUBLIC_EXPORT_TARGETS: PublicExportTarget[] = [
   { name: 'ExportSentinels', locales: ['en', 'zh'] },
   { name: 'ExportGear', locales: ['en', 'zh'] },
   { name: 'ExportKeys', locales: ['en', 'zh'] },
+  { name: 'ExportRegions', locales: ['en'] },
   { name: 'ExportRelicArcane', locales: ['en'] },
   { name: 'ExportManifest.json', locales: ['en'] },
 ]
@@ -72,6 +78,7 @@ export const RAW_EXPORT_FILES = [
   'ExportWeapons.json',
   'ExportUpgrades.json',
   'ExportResources.json',
+  'ExportRecipes.json',
   'ExportArcanes.json',
   'ExportRelics.json',
   'ExportRewards.json',

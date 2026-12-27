@@ -17,6 +17,7 @@ export {
   fetchAllSources,
   missingCachedFiles,
   parseIndexEntries,
+  verifyCache,
   publicExportCachePath,
   publicExportFileName,
   publicIndexPath,
@@ -35,6 +36,7 @@ export {
   wfcdImageUrl,
 } from './merge/images.js'
 export { buildIdMap, mergeIdMaps } from './merge/ids.js'
+export { localizeUnlinkedDropNameZh } from './merge/drop-names.js'
 export {
   DUPLICATE_DROP_SECTIONS,
   NON_DROP_SECTIONS,
@@ -51,8 +53,13 @@ export { arcaneDisplayName, renderArcaneLevelStats, renderArcaneNode } from './s
 export { buildCodexSnapshot } from './build/codex.js'
 export { buildRelicsSnapshot } from './build/relics.js'
 export { buildLibrarySnapshots } from './build/library.js'
+export { buildCraftingSnapshot } from './build/crafting.js'
+export { buildRivenSnapshot, RIVEN_RULES_VERSION, RIVEN_DISPOSITION, RIVEN_MAX_RANK } from './build/riven.js'
+export { buildMarketSnapshot } from './build/market.js'
+export { buildWorldstateHelpers } from './build/worldstate.js'
 export { buildInvigorationSnapshot, INVIGORATION_BUFFS } from './build/invigoration.js'
 export { runBuild, resolveDataVersion } from './build/run.js'
+export { compareDatasets, type DatasetDiff, type ModuleDiff } from './diff.js'
 export {
   emitDataset,
   loadBuildReport,
@@ -64,11 +71,15 @@ export {
   loadDroptablesSections,
   loadIdMap,
   loadImageMap,
-  loadInvigorationSnapshot,
+  loadCraftingSnapshot,
   loadLibraryGlyphs,
   loadLibraryPalettes,
   loadLibrarySnapshots,
   loadLibraryTitles,
+  loadMarketSnapshot,
+  loadRivenSnapshot,
+  loadWorldstateHelpers,
+  loadInvigorationSnapshot,
   loadRelicsSnapshot,
   verifyManifestFiles,
 } from './dataset.js'
@@ -94,12 +105,22 @@ export {
 export {
   validateCatalogSnapshot,
   validateCodexSnapshot,
+  validateCraftingSnapshot,
   validateLibrarySnapshots,
+  validateMarketSnapshot,
   validateRelicsSnapshot,
+  validateRivenSnapshot,
+  validateWorldstateHelpers,
   validateInvigorationSnapshot,
 } from './validate.js'
 
 export { hashId, sha1Hex, sha256Hex } from './util/hash.js'
+export {
+  applyCnTermReplacements,
+  cnCoverageStats,
+  cnNameForEn,
+  explicitCnName,
+} from './localization/cn.js'
 export {
   cleanOfficialName,
   cleanOfficialZhName,

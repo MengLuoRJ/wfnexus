@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "dataVersion": "public-export@10a7f363/bec153cb+raw-export@8ca032d0+wfcd-items@a4ee6215+wfcd-drops@6e95fef8+droptables@2573a069+library@7543d899.eed7e4ae",
-  "generatedAt": "2026-12-27T12:16:25.404Z",
+  "dataVersion": "public-export@10a7f363/bec153cb+raw-export@8ca032d0+wfcd-items@a4ee6215+wfcd-drops@6e95fef8+droptables@2573a069+library@7543d899.eed7e4ae+riven@u45-2026-12-22+market@202612180856+worldstate@007b46e6.4b8bc7e0",
+  "generatedAt": "2026-12-27T12:54:20.949Z",
   "sources": [
     {
       "id": "public-export",
@@ -41,6 +41,11 @@
     {
       "id": "overrides",
       "version": "wfnexus self-maintained CN overrides"
+    },
+    {
+      "id": "warframe-market",
+      "version": "warframe.market/v2/items",
+      "url": "https://api.warframe.market/v2/items"
     }
   ],
   "modules": {
@@ -48,28 +53,28 @@
       "files": {
         "catalog/meta.json": {
           "file": "catalog/meta.json",
-          "bytes": 170175,
-          "sha256": "796ff1c3207416469d313743c707427801deef6dcc74f2181467970df32fd7e0"
+          "bytes": 170352,
+          "sha256": "6e9954ab50304c6502ecc5919bf538d04f195bbcf6eb7ef33a91f8c3535ce58c"
         },
         "catalog/items.json": {
           "file": "catalog/items.json",
-          "bytes": 2583171,
-          "sha256": "45ef3600165ceadd24ec42ffcac1f39e07b00ec6a0242189d615a379a1ce0444"
+          "bytes": 2616533,
+          "sha256": "447bc565c4b48871225a7319383fafae7f9ff117ebc64c36856b65e6a5a1bcf2"
         },
         "catalog/mods.json": {
           "file": "catalog/mods.json",
-          "bytes": 2724020,
-          "sha256": "46d64004eaf647facf8173b07ea56d1dbf48bebdc6d8c025cdf08cd143f938a2"
+          "bytes": 2769181,
+          "sha256": "765099c3286ad8483b182616fc7588e78ac9f69f95ffb7e9aa61b20cde4f794e"
         },
         "catalog/resources.json": {
           "file": "catalog/resources.json",
-          "bytes": 445682,
-          "sha256": "52bbc1ecc65b0077a235d104f0bfc433c20bb6feb916acd2f7c66520675417f6"
+          "bytes": 460439,
+          "sha256": "58b8b672385f63f6ed09f84a3e209fd93b4b255bfb3e9caea08c957581b4f1db"
         },
         "catalog/drop-names.json": {
           "file": "catalog/drop-names.json",
-          "bytes": 708258,
-          "sha256": "2412a858810c3461e4375a9f94cbf990c3c9dad83090f29052c9586443774591"
+          "bytes": 708885,
+          "sha256": "fa27e888aa6ba36d88b2a37f20963bc4c80461a4eac54cb104b93294e85f960e"
         },
         "catalog/drop-rows.json": {
           "file": "catalog/drop-rows.json",
@@ -90,13 +95,13 @@
       "files": {
         "codex/meta.json": {
           "file": "codex/meta.json",
-          "bytes": 3094,
-          "sha256": "14dc6c2e33cc353cf8b583effba7c9f24e7bfd6250ad67ea0461797cddd007d0"
+          "bytes": 3271,
+          "sha256": "b7bc431e91311fdc1a2a93b31da0eecd3cbe18f961ea3eb70763dce786176a62"
         },
         "codex/entries.json": {
           "file": "codex/entries.json",
-          "bytes": 2774485,
-          "sha256": "0aee1faba8637a91ab07e02016e8b54dc4af891c322e767a3747f65f116345be"
+          "bytes": 2849088,
+          "sha256": "40f8d9434e9d47624604cef97ab76a563485b34e07e491c34d0fe4b44f143278"
         }
       },
       "counts": {
@@ -107,18 +112,18 @@
       "files": {
         "relics/meta.json": {
           "file": "relics/meta.json",
-          "bytes": 1902,
-          "sha256": "f00d143097062a2ea9a86f8f2a67606f101e4f34a82b32dc4cf96d7a539f67d5"
+          "bytes": 2079,
+          "sha256": "a26dc175d590048a9e039d8cdc5bc23abe313bc4f7ffe699d4b9e62f2f1b090a"
         },
         "relics/items.json": {
           "file": "relics/items.json",
-          "bytes": 117101,
-          "sha256": "5f56ad8d99a2583111f23f0556ded30cf914280262fd7a2ec9e19eac9567a2a2"
+          "bytes": 136645,
+          "sha256": "b4b8af878c95c27132a8f80d1e265e54697d6067da0b2dc5fd8c73b8d517c417"
         },
         "relics/relics.json": {
           "file": "relics/relics.json",
-          "bytes": 1552845,
-          "sha256": "2867c603b111e83863fc3183c8343475957479268c9f2c71daaa00de81088390"
+          "bytes": 1576561,
+          "sha256": "236997e65b0f0b73a92883d03cd5e87305c1edf54033a6b43c8b265c17b6997c"
         }
       },
       "counts": {
@@ -130,18 +135,18 @@
       "files": {
         "library/glyphs.json": {
           "file": "library/glyphs.json",
-          "bytes": 1030302,
-          "sha256": "1623913a727dc3721488dce6ef0d91dbb5af03a5c2125daa834a94f4c3d323c2"
+          "bytes": 1030507,
+          "sha256": "86ddd817352cf9501fa45b4317d0c1c2a44e51d656bfb187ab2eeaa5b414f1d1"
         },
         "library/palettes.json": {
           "file": "library/palettes.json",
-          "bytes": 226498,
-          "sha256": "b837b5660d5955a429a06191128825ee371813fb0d80903561aad4e60420ca1e"
+          "bytes": 226675,
+          "sha256": "15ab3ef398556a512cd6b55514c6cca78e571051b7f656feac1e957e843fba01"
         },
         "library/titles.json": {
           "file": "library/titles.json",
-          "bytes": 170390,
-          "sha256": "5857e1860b474fad39d573260e5020a59ab20302833208b5433c46987953d07d"
+          "bytes": 170567,
+          "sha256": "b774a1efb68c02570a3a2a4fcc27a7e80c11e5b409f22fcd959061134618a9fc"
         }
       },
       "counts": {
@@ -151,17 +156,135 @@
         "paletteColors": 6030
       }
     },
+    "crafting": {
+      "files": {
+        "crafting/meta.json": {
+          "file": "crafting/meta.json",
+          "bytes": 1188,
+          "sha256": "f3fbd478644dcb45d3b6c1b55048bf6105c9a295397636dbc2d7c86cdaa494cc"
+        },
+        "crafting/targets.json": {
+          "file": "crafting/targets.json",
+          "bytes": 605733,
+          "sha256": "42a57433a8ad7a591e8b0d48941e069d46dfc713db4d3601281e50144c840d66"
+        },
+        "crafting/recipes.json": {
+          "file": "crafting/recipes.json",
+          "bytes": 906876,
+          "sha256": "14471f038d95a95170c9eb9598029d696b4397dc4c0a9f299cac0758fac7db46"
+        },
+        "crafting/nodes.json": {
+          "file": "crafting/nodes.json",
+          "bytes": 1028027,
+          "sha256": "91d549ecfea7ea4e5dc6ba2fcc8bf58f13b622d099b507022b7094de27fa445b"
+        }
+      },
+      "counts": {
+        "targets": 994,
+        "recipes": 1955,
+        "nodes": 2660
+      }
+    },
+    "riven": {
+      "files": {
+        "riven/meta.json": {
+          "file": "riven/meta.json",
+          "bytes": 1233,
+          "sha256": "d48c5be6fe5bd38208044073a4c18a8c9f0c81644433bcb748d04217f09df503"
+        },
+        "riven/stats.json": {
+          "file": "riven/stats.json",
+          "bytes": 12696,
+          "sha256": "7ec6e727ab949fda8d45ce477a34356892df073fdfdc0c4c7352088aea7239ad"
+        },
+        "riven/weapons.json": {
+          "file": "riven/weapons.json",
+          "bytes": 281599,
+          "sha256": "e81696cf0e319951b4e5699be70016a8842c8e0e332ca390e16aca96dbe8d394"
+        }
+      },
+      "counts": {
+        "weapons": 636,
+        "stats": 50
+      }
+    },
+    "market": {
+      "files": {
+        "market/meta.json": {
+          "file": "market/meta.json",
+          "bytes": 539,
+          "sha256": "9d6de90ff973c37e2b53b9353cee24667da6b104e28c715caf4b108a92e44f20"
+        },
+        "market/items.json": {
+          "file": "market/items.json",
+          "bytes": 2459530,
+          "sha256": "74c0cb361cb025d2f444e35d87ad311e4b2146d61c932d83269d75536ef70237"
+        }
+      },
+      "counts": {
+        "items": 3997
+      }
+    },
+    "worldstate": {
+      "files": {
+        "worldstate/meta.json": {
+          "file": "worldstate/meta.json",
+          "bytes": 633,
+          "sha256": "207c4d0ec8eae65c892c02790a0c4aa61a46da446fb00877de10289e7b2564c7"
+        },
+        "worldstate/node-levels.json": {
+          "file": "worldstate/node-levels.json",
+          "bytes": 5789,
+          "sha256": "531ad4634b2eb08a137a250d3ab297495875e52972e3c2351657e35b94464689"
+        },
+        "worldstate/node-names.json": {
+          "file": "worldstate/node-names.json",
+          "bytes": 57841,
+          "sha256": "01335750daa156da28fd65c1955496fb4ff544a909a1b661bec200bcc4ee6f8f"
+        },
+        "worldstate/hubs.json": {
+          "file": "worldstate/hubs.json",
+          "bytes": 135235,
+          "sha256": "8ef2b1c45b31201a504210137ac3c64a692aab0141dc95bf6862a8a381b687a1"
+        },
+        "worldstate/market-zh.json": {
+          "file": "worldstate/market-zh.json",
+          "bytes": 21837,
+          "sha256": "8ac0d0ecc1a59f91d46dbd20de7d1671d53f47ce34ca011398485dba506c6d8f"
+        },
+        "worldstate/rewards.json": {
+          "file": "worldstate/rewards.json",
+          "bytes": 68663,
+          "sha256": "ecbd73f208842260d9311175f0641d1b37f5593b40a911451afa3da70a32f275"
+        },
+        "worldstate/schedules.json": {
+          "file": "worldstate/schedules.json",
+          "bytes": 2394076,
+          "sha256": "a3098ed2bc5f4179f6e2121f132a7c6b3d87b4f8bb3cea17da654adcee28732b"
+        }
+      },
+      "counts": {
+        "nodeLevels": 281,
+        "nodeNames": 468,
+        "hubs": 6,
+        "marketZh": 242,
+        "sortieRewards": 17,
+        "bounties": 7,
+        "arbitrationEntries": 44056,
+        "incursionEntries": 1337
+      }
+    },
     "invigoration": {
       "files": {
         "invigoration/meta.json": {
           "file": "invigoration/meta.json",
-          "bytes": 687,
-          "sha256": "416d769a3c9fae76f5e95374b778e2ddc6ae391875d73f7723baba268fe1742e"
+          "bytes": 827,
+          "sha256": "f940cb35bb769dd8666510edec97d97aa3daccec5101e15ec73315d191066193"
         },
         "invigoration/pool.json": {
           "file": "invigoration/pool.json",
-          "bytes": 18224,
-          "sha256": "1d63fc5d2cd090dffb59142808c32db7019ec40ff124b8be892021da8d25d799"
+          "bytes": 19767,
+          "sha256": "e5b19a6ba2204983cb5b4c55ca8217f0d381f030ed7800544cf4349011cc2f96"
         },
         "invigoration/buffs.json": {
           "file": "invigoration/buffs.json",
@@ -178,8 +301,8 @@
       "files": {
         "droptables/meta.json": {
           "file": "droptables/meta.json",
-          "bytes": 1772,
-          "sha256": "76cc5492cab8c10ab159b11d45a3858108157959678e296d0ad03203ffd08b86"
+          "bytes": 1842,
+          "sha256": "2b60eddda006b2d16a3edf7c0b68ca13f1c65654cc081000f316f08e865d8c73"
         },
         "droptables/sections/missionRewards.json": {
           "file": "droptables/sections/missionRewards.json",
@@ -318,17 +441,17 @@
     "ids.json": {
       "file": "ids.json",
       "bytes": 904964,
-      "sha256": "90d0db2bc01aa298f5c6b128d8078d4f244cac443ce9b7c71e11ba0bbc23743a"
+      "sha256": "0b0a3a8d9000f12041f972ad5de34380f3bc179db82303cc910fbc76aefb6f6f"
     },
     "images.json": {
       "file": "images.json",
       "bytes": 833575,
-      "sha256": "7e4f3b80df6c424f8ee2adc86d67d00248fa59fa5620134ddfcc4e951c402eff"
+      "sha256": "2d5a50cb93538d3fbdd5f8fd1f069cc092d3fc04f2071d2d407d837c007ff60b"
     },
     "report.json": {
       "file": "report.json",
-      "bytes": 1965,
-      "sha256": "708b3c56e5621fdb6c37d0c1b9a4ab5c3762ee5a0bacd45deeb9a9a014fc0cfe"
+      "bytes": 2646,
+      "sha256": "479d8e264df360688ea9723fc4b1885078939a525f07b335b327608603b763f5"
     }
   }
 }

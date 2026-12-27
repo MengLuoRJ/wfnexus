@@ -14,6 +14,10 @@ import { buildCatalogSnapshot } from './catalog.js'
 import { buildCodexSnapshot } from './codex.js'
 import { buildRelicsSnapshot } from './relics.js'
 import { buildLibrarySnapshots } from './library.js'
+import { buildCraftingSnapshot } from './crafting.js'
+import { buildRivenSnapshot, RIVEN_RULES_VERSION } from './riven.js'
+import { buildMarketSnapshot } from './market.js'
+import { buildWorldstateHelpers } from './worldstate.js'
 import { buildInvigorationSnapshot } from './invigoration.js'
 import { emitDataset, type EmitInputs } from '../dataset.js'
 import { fetchLockPath, missingCachedFiles } from '../fetch.js'
@@ -29,8 +33,12 @@ import type { FetchLock } from '../fetch.js'
 import {
   validateCatalogSnapshot,
   validateCodexSnapshot,
+  validateCraftingSnapshot,
   validateLibrarySnapshots,
+  validateMarketSnapshot,
   validateRelicsSnapshot,
+  validateRivenSnapshot,
+  validateWorldstateHelpers,
   validateInvigorationSnapshot,
 } from '../validate.js'
 
@@ -41,6 +49,11 @@ export async function resolveDataVersion(): Promise<string> {
   const droptables = lock?.droptables?.sha256?.slice(0, 8) ?? 'nodroptables'
   const palettesSource = lock?.library?.palettes?.sha256?.slice(0, 8) ?? 'unfetched'
   const glyphSupplemental = lock?.library?.glyphSupplemental?.sha256?.slice(0, 8) ?? 'unfetched'
+  const marketVersion = (lock?.market?.itemsVersion ?? 'unfetched')
+    .replace(/[-:TZ.]/g, '')
+    .slice(0, 12)
+  const wsArb = lock?.worldstate?.arbitration?.sha256?.slice(0, 8) ?? 'unfetched'
+  const wsInc = lock?.worldstate?.incursions?.sha256?.slice(0, 8) ?? 'unfetched'
   return [
     `public-export@${enIndex}/${zhIndex}`,
     `raw-export@${RAW_EXPORT_REF.slice(0, 8)}`,
@@ -48,6 +61,9 @@ export async function resolveDataVersion(): Promise<string> {
     `wfcd-drops@${WFCD_DROPS_REF.slice(0, 8)}`,
     `droptables@${droptables}`,
     `library@${palettesSource}.${glyphSupplemental}`,
+    RIVEN_RULES_VERSION,
+    `market@${marketVersion}`,
+    `worldstate@${wsArb}.${wsInc}`,
   ].join('+')
 }
 
@@ -89,6 +105,11 @@ export function baseSources(): SourceRef[] {
       url: 'https://browse.wf/supplemental-data/glyphs.json',
     },
     { id: 'overrides', version: 'wfnexus self-maintained CN overrides' },
+    {
+      id: 'warframe-market',
+      version: 'warframe.market/v2/items',
+      url: 'https://api.warframe.market/v2/items',
+    },
   ]
 }
 
@@ -141,6 +162,28 @@ export async function runBuild(options: RunBuildOptions = {}): Promise<RunBuildR
   libraryResult.palettes.sources = sources
   libraryResult.titles.sources = sources
 
+  const craftingResult = await buildCraftingSnapshot({
+    catalog: catalogResult.snapshot,
+    dataVersion,
+    generatedAt,
+  })
+  const rivenResult = await buildRivenSnapshot({
+    catalog: catalogResult.snapshot,
+    dataVersion,
+    generatedAt,
+  })
+
+  const marketResult = await buildMarketSnapshot({
+    catalog: catalogResult.snapshot,
+    generatedAt,
+  })
+
+  const worldstateResult = await buildWorldstateHelpers({
+    catalog: catalogResult.snapshot,
+    dataVersion,
+    generatedAt,
+  })
+
   const invigorationResult = await buildInvigorationSnapshot({
     catalog: catalogResult.snapshot,
     dataVersion,
@@ -155,12 +198,20 @@ export async function runBuild(options: RunBuildOptions = {}): Promise<RunBuildR
     palettes: libraryResult.palettes,
     titles: libraryResult.titles,
   })
+  const craftingErrors = validateCraftingSnapshot(craftingResult.snapshot)
+  const rivenErrors = validateRivenSnapshot(rivenResult.snapshot)
+  const marketErrors = validateMarketSnapshot(marketResult.snapshot)
+  const worldstateErrors = validateWorldstateHelpers(worldstateResult.snapshot)
   const invigorationErrors = validateInvigorationSnapshot(invigorationResult)
   const validationErrors = [
     ...catalogErrors,
     ...codexErrors,
     ...relicErrors,
     ...libraryErrors,
+    ...craftingErrors,
+    ...rivenErrors,
+    ...marketErrors,
+    ...worldstateErrors,
     ...invigorationErrors,
   ]
   if (validationErrors.length > 0) {
@@ -269,6 +320,10 @@ export async function runBuild(options: RunBuildOptions = {}): Promise<RunBuildR
     codex: codexResult.stats,
     relics: relicsResult.stats,
     library: libraryResult.stats,
+    crafting: craftingResult.stats,
+    riven: rivenResult.stats,
+    market: marketResult.stats,
+    worldstate: worldstateResult.stats,
     droptables: {
       sections: droptableSections.length,
       totalEntries: droptableEntries,
@@ -292,6 +347,10 @@ export async function runBuild(options: RunBuildOptions = {}): Promise<RunBuildR
       ...codexResult.warnings,
       ...relicsResult.warnings,
       ...libraryResult.warnings,
+      ...craftingResult.warnings,
+      ...rivenResult.warnings,
+      ...marketResult.warnings,
+      ...worldstateResult.warnings,
     ],
   }
 
@@ -304,6 +363,10 @@ export async function runBuild(options: RunBuildOptions = {}): Promise<RunBuildR
       palettes: libraryResult.palettes,
       titles: libraryResult.titles,
     },
+    crafting: craftingResult.snapshot,
+    riven: rivenResult.snapshot,
+    market: marketResult.snapshot,
+    worldstate: worldstateResult.snapshot,
     invigoration: invigorationResult,
     droptables: {
       sections: droptableSections,

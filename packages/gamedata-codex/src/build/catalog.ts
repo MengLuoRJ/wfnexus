@@ -2,6 +2,8 @@ import { CATEGORIES, loadDroptablesHtml, loadOfficialManifest } from '../sources
 import { parseDroptables } from '../sources/droptables.js'
 import { arcaneDisplayName, renderArcaneLevelStats } from '../sources/arcane-text.js'
 import { mergeDropSources } from '../merge/drops.js'
+import { localizeUnlinkedDropNameZh } from '../merge/drop-names.js'
+import { cnNameForEn } from '../localization/cn.js'
 import {
   loadPublicExportOrNull,
   loadRawExport,
@@ -299,7 +301,7 @@ export interface CatalogBuildResult {
       iconsMatched: number
       arcanesMatched: number
     }
-    drops: { mergedRows: number; officialRows: number; wfcdRows: number }
+    drops: { mergedRows: number; officialRows: number; wfcdRows: number; localizedNames: number }
     fallbacks: {
       itemsWithoutOfficial: number
       modsWithoutOfficial: number
@@ -438,7 +440,10 @@ function officialOverlayForItem(
     }
   }
   if (category === 'gear') {
-    return { en: maps.gear.get(uniqueName), zh: maps.gearZh.get(uniqueName) }
+    return {
+      en: maps.gear.get(uniqueName) ?? maps.resources.get(uniqueName),
+      zh: maps.gearZh.get(uniqueName) ?? maps.resourcesZh.get(uniqueName),
+    }
   }
   return { en: maps.weapons.get(uniqueName), zh: maps.weaponsZh.get(uniqueName) }
 }
@@ -1009,6 +1014,8 @@ export async function buildCatalogSnapshot(options: {
         kind = entity.kind
         entityId = entity.id
         uniqueName = entity.uniqueName
+      } else {
+        zh = localizeUnlinkedDropNameZh(en) ?? en
       }
     }
     const entry: DropName & { uniqueName?: string | null } = { en, zh, kind, entityId, uniqueName }
@@ -1109,16 +1116,19 @@ export async function buildCatalogSnapshot(options: {
     const img = imageResolver.resolve(item.uniqueName, item.imageName)
     item.imageUrl = img.url
     item.imageSource = img.source
+    item.nameCn = cnNameForEn(item.nameEn, item.nameZh) ?? item.nameZh
   }
   for (const mod of modsOut) {
     const img = imageResolver.resolve(mod.uniqueName, mod.imageName)
     mod.imageUrl = img.url
     mod.imageSource = img.source
+    mod.nameCn = cnNameForEn(mod.nameEn, mod.nameZh) ?? mod.nameZh
   }
   for (const resource of resourcesOut) {
     const img = imageResolver.resolve(resource.uniqueName, resource.imageName)
     resource.imageUrl = img.url
     resource.imageSource = img.source
+    resource.nameCn = cnNameForEn(resource.nameEn, resource.nameZh) ?? resource.nameZh
   }
 
   const snapshot: CatalogSnapshot = {
@@ -1148,6 +1158,7 @@ export async function buildCatalogSnapshot(options: {
   void ids
   void itemNameZhByUnique
 
+  const localizedDropNames = dropNameList.filter((entry) => !entry.entityId && entry.zh !== entry.en).length
   const zhFallbacks = {
     items: items.filter((x) => x.nameZh === x.nameEn).length,
     mods: modsOut.filter((x) => x.nameZh === x.nameEn).length,
@@ -1172,7 +1183,12 @@ export async function buildCatalogSnapshot(options: {
       iconsMatched: 0,
       arcanesMatched: officialArcanesMatched.size,
     },
-    drops: { mergedRows: dropRows.length, officialRows: officialDropRows, wfcdRows: wfcdDropRows },
+    drops: {
+      mergedRows: dropRows.length,
+      officialRows: officialDropRows,
+      wfcdRows: wfcdDropRows,
+      localizedNames: localizedDropNames,
+    },
     fallbacks: {
       itemsWithoutOfficial: items.length - officialItemsMatched.size,
       modsWithoutOfficial: modsOut.length - officialModsMatched,

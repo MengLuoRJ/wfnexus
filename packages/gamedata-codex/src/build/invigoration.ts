@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { LIBRARY_OVERRIDES_DIR, RAW_EXPORT_VERSION, SCHEMA_VERSION } from '../config.js'
+import { OVERRIDES_DIR, RAW_EXPORT_VERSION, SCHEMA_VERSION } from '../config.js'
 import { loadRawExport } from '../sources/load.js'
 import type {
   CatalogItem,
@@ -83,7 +83,7 @@ function pickDisplaySuit(raw: Record<string, RawSuit>, baseSuit: string): string
 // wins as long as its suit set still matches the upstream export.
 async function resolvePoolOrder(rawPool: string[]): Promise<string[]> {
   const override = await readJsonFile<string[]>(
-    join(LIBRARY_OVERRIDES_DIR, 'invigoration-pool-order.json'),
+    join(OVERRIDES_DIR, 'invigoration', 'invigoration-pool-order.json'),
   ).catch(() => null)
   if (!Array.isArray(override) || override.length === 0) return rawPool
   const rawSet = new Set(rawPool)
@@ -92,7 +92,7 @@ async function resolvePoolOrder(rawPool: string[]): Promise<string[]> {
     override.length === rawPool.length && rawPool.every((suit) => overrideSet.has(suit))
   if (!sameSet) {
     throw new Error(
-      'invigoration-pool-order override does not match the upstream ExportWarframes suit set; re-verify the game pool order and update overrides/invigoration-pool-order.json',
+      'invigoration-pool-order override does not match the upstream ExportWarframes suit set; re-verify the game pool order and update overrides/invigoration/invigoration-pool-order.json',
     )
   }
   return override

@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
   GLYPH_SUPPLEMENTAL_URL,
-  LIBRARY_OVERRIDES_DIR,
+  OVERRIDES_DIR,
   PALETTE_URL,
   PALETTE_VERSION,
   RAW_EXPORT_BASE,
@@ -704,9 +704,9 @@ export async function buildLibrarySnapshots(options: {
       loadRawExport<AnyRecord>('dict.zh.json'),
       readJsonFile<{ warframes?: AnyRecord[] }>(paletteSourceCachePath()),
       loadWfcdItem<AnyRecord[]>('Misc.json'),
-      readJsonFile<CnTerms>(join(LIBRARY_OVERRIDES_DIR, 'cn-terms.json')),
+      readJsonFile<CnTerms>(join(OVERRIDES_DIR, 'cn', 'cn-terms.json')),
       readJsonFile<Record<string, { en?: string; zh?: string }>>(
-        join(LIBRARY_OVERRIDES_DIR, 'library-palette-acquisition.json'),
+        join(OVERRIDES_DIR, 'library', 'library-palette-acquisition.json'),
       ),
       readJsonFile<AnyRecord>(glyphSupplementalCachePath()),
     ])

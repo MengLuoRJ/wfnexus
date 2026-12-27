@@ -1,22 +1,31 @@
 #!/usr/bin/env node
 import process from 'node:process'
 import { DATA_DIR, CACHE_DIR, SCHEMA_VERSION } from './config.js'
-import { fetchAllSources, missingCachedFiles } from './fetch.js'
+import { fetchAllSources, missingCachedFiles, verifyCache } from './fetch.js'
 import { runBuild } from './build/run.js'
+import { compareDatasets } from './diff.js'
 import {
   loadCatalogSnapshot,
   loadCodexSnapshot,
+  loadCraftingSnapshot,
   loadDatasetManifest,
   loadLibrarySnapshots,
-  loadInvigorationSnapshot,
+  loadMarketSnapshot,
+  loadRivenSnapshot,
+  loadWorldstateHelpers,
   loadRelicsSnapshot,
+  loadInvigorationSnapshot,
   verifyManifestFiles,
 } from './dataset.js'
 import {
   validateCatalogSnapshot,
   validateCodexSnapshot,
+  validateCraftingSnapshot,
   validateLibrarySnapshots,
+  validateMarketSnapshot,
   validateRelicsSnapshot,
+  validateRivenSnapshot,
+  validateWorldstateHelpers,
   validateInvigorationSnapshot,
 } from './validate.js'
 
@@ -29,6 +38,8 @@ function usage(): void {
       '  fetch [--force]   Fetch official PublicExport, droptables, raw exports and WFCD sources into cache',
       '  build             Build split snapshots (catalog, codex, relics, ids, images, report) from cache',
       '  verify            Verify generated dataset integrity and schema',
+      '  verify-cache      Verify upstream cache files, shapes and fetch-lock hashes',
+      '  diff <dirA> <dirB> Compare two generated dataset directories',
       '  status            Show cache and dataset status',
       '',
       `Cache: ${CACHE_DIR}`,
@@ -78,11 +89,15 @@ async function main(): Promise<void> {
   if (command === 'verify') {
     const manifestErrors = await verifyManifestFiles()
     const manifest = await loadDatasetManifest()
-    const [catalog, codex, relics, library, invigoration] = await Promise.all([
+    const [catalog, codex, relics, library, crafting, riven, market, worldstate, invigoration] = await Promise.all([
       loadCatalogSnapshot(),
       loadCodexSnapshot(),
       loadRelicsSnapshot(),
       manifest.modules.library ? loadLibrarySnapshots() : Promise.resolve(null),
+      manifest.modules.crafting ? loadCraftingSnapshot() : Promise.resolve(null),
+      manifest.modules.riven ? loadRivenSnapshot() : Promise.resolve(null),
+      manifest.modules.market ? loadMarketSnapshot() : Promise.resolve(null),
+      manifest.modules.worldstate ? loadWorldstateHelpers() : Promise.resolve(null),
       manifest.modules.invigoration ? loadInvigorationSnapshot() : Promise.resolve(null),
     ])
     const errors = [
@@ -91,6 +106,10 @@ async function main(): Promise<void> {
       ...validateCodexSnapshot(codex),
       ...validateRelicsSnapshot(relics),
       ...(library ? validateLibrarySnapshots(library) : []),
+      ...(crafting ? validateCraftingSnapshot(crafting) : []),
+      ...(riven ? validateRivenSnapshot(riven) : []),
+      ...(market ? validateMarketSnapshot(market) : []),
+      ...(worldstate ? validateWorldstateHelpers(worldstate) : []),
       ...(invigoration ? validateInvigorationSnapshot(invigoration) : []),
     ]
     if (errors.length > 0) {
@@ -100,8 +119,32 @@ async function main(): Promise<void> {
       return
     }
     console.log(
-      `Verified ${manifest.dataVersion}: items=${catalog.items.length} mods=${catalog.mods.length} resources=${catalog.resources.length} dropRows=${catalog.dropRows.length} codex=${codex.entries.length} relics=${relics.relics.length} glyphs=${library?.glyphs.entries.length ?? 0} palettes=${library?.palettes.palettes.length ?? 0} titles=${library?.titles.entries.length ?? 0} invigorationPool=${invigoration?.pool.length ?? 0} invigorationBuffs=${invigoration?.buffs.length ?? 0}`,
+      `Verified ${manifest.dataVersion}: items=${catalog.items.length} mods=${catalog.mods.length} resources=${catalog.resources.length} dropRows=${catalog.dropRows.length} codex=${codex.entries.length} relics=${relics.relics.length} glyphs=${library?.glyphs.entries.length ?? 0} palettes=${library?.palettes.palettes.length ?? 0} titles=${library?.titles.entries.length ?? 0} craftingTargets=${crafting?.targets.length ?? 0} rivenWeapons=${riven?.weapons.length ?? 0} marketItems=${market?.items.length ?? 0} worldstateNodes=${worldstate ? Object.keys(worldstate.nodeLevels).length : 0} invigorationPool=${invigoration?.pool.length ?? 0} invigorationBuffs=${invigoration?.buffs.length ?? 0}`,
     )
+    return
+  }
+
+  if (command === 'verify-cache') {
+    const result = await verifyCache()
+    if (!result.ok) {
+      console.error(`Cache verification failed (${result.errors.length} errors):`)
+      for (const error of result.errors.slice(0, 50)) console.error(`  - ${error}`)
+      process.exitCode = 1
+      return
+    }
+    console.log(`Cache verified: ${result.checkedFiles} files`)
+    return
+  }
+
+  if (command === 'diff') {
+    const [dirA, dirB] = rest
+    if (!dirA || !dirB) {
+      console.error('Usage: diff <dirA> <dirB>')
+      process.exitCode = 1
+      return
+    }
+    const diff = await compareDatasets(dirA, dirB)
+    console.log(JSON.stringify(diff, null, 2))
     return
   }
 

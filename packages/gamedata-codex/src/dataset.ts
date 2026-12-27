@@ -12,10 +12,14 @@ import type {
   IdMap,
   ImageMap,
   InvigorationSnapshot,
+  CraftingSnapshot,
   LibraryGlyphsSnapshot,
   LibraryPalettesSnapshot,
   LibrarySnapshots,
   LibraryTitlesSnapshot,
+  MarketSnapshot,
+  RivenSnapshot,
+  WorldstateHelpersSnapshot,
   ModuleFileEntry,
   RelicsMeta,
   RelicsSnapshot,
@@ -51,6 +55,10 @@ export interface EmitInputs {
   codex: CodexSnapshot
   relics: RelicsSnapshot
   library?: LibrarySnapshots
+  crafting?: CraftingSnapshot
+  riven?: RivenSnapshot
+  market?: MarketSnapshot
+  worldstate?: WorldstateHelpersSnapshot
   invigoration?: InvigorationSnapshot
   droptables?: DroptablesEmitInput
   ids: IdMap
@@ -67,6 +75,10 @@ export async function emitDataset(inputs: EmitInputs, dataDir = DATA_DIR): Promi
     codex,
     relics,
     library,
+    crafting,
+    riven,
+    market,
+    worldstate,
     invigoration,
     droptables,
     ids,
@@ -111,6 +123,10 @@ export async function emitDataset(inputs: EmitInputs, dataDir = DATA_DIR): Promi
   const relicFiles: Record<string, ModuleFileEntry> = {}
   const droptableFiles: Record<string, ModuleFileEntry> = {}
   const libraryFiles: Record<string, ModuleFileEntry> = {}
+  const craftingFiles: Record<string, ModuleFileEntry> = {}
+  const rivenFiles: Record<string, ModuleFileEntry> = {}
+  const marketFiles: Record<string, ModuleFileEntry> = {}
+  const worldstateFiles: Record<string, ModuleFileEntry> = {}
   const invigorationFiles: Record<string, ModuleFileEntry> = {}
 
   const entries: [Record<string, ModuleFileEntry>, string, unknown][] = [
@@ -138,6 +154,67 @@ export async function emitDataset(inputs: EmitInputs, dataDir = DATA_DIR): Promi
     libraryFiles['library/titles.json'] = await writeJsonArtifact(dataDir, 'library/titles.json', library.titles)
   }
 
+  if (crafting) {
+    const meta = {
+      schemaVersion: crafting.schemaVersion,
+      dataVersion,
+      dataGeneratedAt: generatedAt,
+      sources: crafting.sources,
+      imageBaseUrl: crafting.imageBaseUrl,
+      categories: crafting.categories,
+    }
+    craftingFiles['crafting/meta.json'] = await writeJsonArtifact(dataDir, 'crafting/meta.json', meta)
+    craftingFiles['crafting/targets.json'] = await writeJsonArtifact(dataDir, 'crafting/targets.json', crafting.targets)
+    craftingFiles['crafting/recipes.json'] = await writeJsonArtifact(dataDir, 'crafting/recipes.json', crafting.recipes)
+    craftingFiles['crafting/nodes.json'] = await writeJsonArtifact(dataDir, 'crafting/nodes.json', crafting.nodes)
+  }
+
+  if (worldstate) {
+    const meta = {
+      schemaVersion: worldstate.schemaVersion,
+      dataVersion,
+      dataGeneratedAt: generatedAt,
+      sources: worldstate.sources,
+    }
+    worldstateFiles['worldstate/meta.json'] = await writeJsonArtifact(dataDir, 'worldstate/meta.json', meta)
+    worldstateFiles['worldstate/node-levels.json'] = await writeJsonArtifact(dataDir, 'worldstate/node-levels.json', worldstate.nodeLevels)
+    worldstateFiles['worldstate/node-names.json'] = await writeJsonArtifact(dataDir, 'worldstate/node-names.json', worldstate.nodeNames)
+    worldstateFiles['worldstate/hubs.json'] = await writeJsonArtifact(dataDir, 'worldstate/hubs.json', worldstate.hubs)
+    worldstateFiles['worldstate/market-zh.json'] = await writeJsonArtifact(dataDir, 'worldstate/market-zh.json', worldstate.marketZh)
+    worldstateFiles['worldstate/rewards.json'] = await writeJsonArtifact(dataDir, 'worldstate/rewards.json', worldstate.rewards)
+    worldstateFiles['worldstate/schedules.json'] = await writeJsonArtifact(dataDir, 'worldstate/schedules.json', worldstate.schedules)
+  }
+
+  if (market) {
+    const meta = {
+      schemaVersion: market.schemaVersion,
+      source: market.source,
+      dataVersion: market.dataVersion,
+      dataGeneratedAt: generatedAt,
+      sources: market.sources,
+      excludedTags: market.excludedTags,
+    }
+    marketFiles['market/meta.json'] = await writeJsonArtifact(dataDir, 'market/meta.json', meta)
+    marketFiles['market/items.json'] = await writeJsonArtifact(dataDir, 'market/items.json', market.items)
+  }
+
+  if (riven) {
+    const meta = {
+      schemaVersion: riven.schemaVersion,
+      dataVersion,
+      dataGeneratedAt: generatedAt,
+      sources: riven.sources,
+      imageBaseUrl: riven.imageBaseUrl,
+      rulesVersion: riven.rulesVersion,
+      disposition: riven.disposition,
+      maxRank: riven.maxRank,
+      classes: riven.classes,
+      shapes: riven.shapes,
+    }
+    rivenFiles['riven/meta.json'] = await writeJsonArtifact(dataDir, 'riven/meta.json', meta)
+    rivenFiles['riven/stats.json'] = await writeJsonArtifact(dataDir, 'riven/stats.json', riven.stats)
+    rivenFiles['riven/weapons.json'] = await writeJsonArtifact(dataDir, 'riven/weapons.json', riven.weapons)
+  }
 
   if (invigoration) {
     const meta = {
@@ -230,6 +307,54 @@ export async function emitDataset(inputs: EmitInputs, dataDir = DATA_DIR): Promi
             },
           }
         : {}),
+      ...(crafting
+        ? {
+            crafting: {
+              files: craftingFiles,
+              counts: {
+                targets: crafting.targets.length,
+                recipes: Object.keys(crafting.recipes).length,
+                nodes: Object.keys(crafting.nodes).length,
+              },
+            },
+          }
+        : {}),
+      ...(riven
+        ? {
+            riven: {
+              files: rivenFiles,
+              counts: {
+                weapons: riven.weapons.length,
+                stats: riven.stats.length,
+              },
+            },
+          }
+        : {}),
+      ...(market
+        ? {
+            market: {
+              files: marketFiles,
+              counts: { items: market.items.length },
+            },
+          }
+        : {}),
+      ...(worldstate
+        ? {
+            worldstate: {
+              files: worldstateFiles,
+              counts: {
+                nodeLevels: Object.keys(worldstate.nodeLevels).length,
+                nodeNames: Object.keys(worldstate.nodeNames?.cnByKey ?? {}).length,
+                hubs: Object.keys(worldstate.hubs?.generated ?? {}).length,
+                marketZh: Object.keys(worldstate.marketZh).length,
+                sortieRewards: worldstate.rewards.sortie.length,
+                bounties: Object.keys(worldstate.rewards.bounties).length,
+                arbitrationEntries: worldstate.schedules.arbitration.entries.length,
+                incursionEntries: worldstate.schedules.incursions.entries.length,
+              },
+            },
+          }
+        : {}),
       ...(invigoration
         ? {
             invigoration: {
@@ -288,6 +413,62 @@ export async function loadRelicsSnapshot(dataDir = DATA_DIR): Promise<RelicsSnap
   return { ...meta, items, relics }
 }
 
+export async function loadCraftingSnapshot(dataDir = DATA_DIR): Promise<CraftingSnapshot> {
+  const [meta, targets, recipes, nodes] = await Promise.all([
+    readArtifact<Omit<CraftingSnapshot, 'targets' | 'recipes' | 'nodes'>>(dataDir, 'crafting/meta.json'),
+    readArtifact<CraftingSnapshot['targets']>(dataDir, 'crafting/targets.json'),
+    readArtifact<CraftingSnapshot['recipes']>(dataDir, 'crafting/recipes.json'),
+    readArtifact<CraftingSnapshot['nodes']>(dataDir, 'crafting/nodes.json'),
+  ])
+  return { ...meta, targets, recipes, nodes }
+}
+
+export async function loadRivenSnapshot(dataDir = DATA_DIR): Promise<RivenSnapshot> {
+  const [meta, stats, weapons] = await Promise.all([
+    readArtifact<Omit<RivenSnapshot, 'stats' | 'weapons'>>(dataDir, 'riven/meta.json'),
+    readArtifact<RivenSnapshot['stats']>(dataDir, 'riven/stats.json'),
+    readArtifact<RivenSnapshot['weapons']>(dataDir, 'riven/weapons.json'),
+  ])
+  return { ...meta, stats, weapons }
+}
+
+export async function loadWorldstateHelpers(
+  dataDir = DATA_DIR,
+): Promise<WorldstateHelpersSnapshot> {
+  const [meta, nodeLevels, nodeNames, hubs, marketZh, rewards, schedules] = await Promise.all([
+    readArtifact<Omit<WorldstateHelpersSnapshot, 'nodeLevels' | 'nodeNames' | 'hubs' | 'marketZh' | 'rewards' | 'schedules'>>(
+      dataDir,
+      'worldstate/meta.json',
+    ),
+    readArtifact<WorldstateHelpersSnapshot['nodeLevels']>(dataDir, 'worldstate/node-levels.json'),
+    readArtifact<WorldstateHelpersSnapshot['nodeNames']>(dataDir, 'worldstate/node-names.json'),
+    readArtifact<WorldstateHelpersSnapshot['hubs']>(dataDir, 'worldstate/hubs.json'),
+    readArtifact<WorldstateHelpersSnapshot['marketZh']>(dataDir, 'worldstate/market-zh.json'),
+    readArtifact<WorldstateHelpersSnapshot['rewards']>(dataDir, 'worldstate/rewards.json'),
+    readArtifact<WorldstateHelpersSnapshot['schedules']>(dataDir, 'worldstate/schedules.json'),
+  ])
+  return { ...meta, nodeLevels, nodeNames, hubs, marketZh, rewards, schedules }
+}
+
+export async function loadInvigorationSnapshot(
+  dataDir = DATA_DIR,
+): Promise<InvigorationSnapshot> {
+  const [meta, pool, buffs] = await Promise.all([
+    readArtifact<Omit<InvigorationSnapshot, 'pool' | 'buffs'>>(dataDir, 'invigoration/meta.json'),
+    readArtifact<InvigorationSnapshot['pool']>(dataDir, 'invigoration/pool.json'),
+    readArtifact<InvigorationSnapshot['buffs']>(dataDir, 'invigoration/buffs.json'),
+  ])
+  return { ...meta, pool, buffs }
+}
+
+export async function loadMarketSnapshot(dataDir = DATA_DIR): Promise<MarketSnapshot> {
+  const [meta, items] = await Promise.all([
+    readArtifact<Omit<MarketSnapshot, 'items'>>(dataDir, 'market/meta.json'),
+    readArtifact<MarketSnapshot['items']>(dataDir, 'market/items.json'),
+  ])
+  return { ...meta, items }
+}
+
 export async function loadLibraryGlyphs(dataDir = DATA_DIR): Promise<LibraryGlyphsSnapshot> {
   return readArtifact<LibraryGlyphsSnapshot>(dataDir, 'library/glyphs.json')
 }
@@ -315,17 +496,6 @@ export interface DroptablesMetaFile {
   dataGeneratedAt: string
   source: { url: string; version: string }
   sections: { id: string; title: string; count: number }[]
-}
-
-export async function loadInvigorationSnapshot(
-  dataDir = DATA_DIR,
-): Promise<InvigorationSnapshot> {
-  const [meta, pool, buffs] = await Promise.all([
-    readArtifact<Omit<InvigorationSnapshot, 'pool' | 'buffs'>>(dataDir, 'invigoration/meta.json'),
-    readArtifact<InvigorationSnapshot['pool']>(dataDir, 'invigoration/pool.json'),
-    readArtifact<InvigorationSnapshot['buffs']>(dataDir, 'invigoration/buffs.json'),
-  ])
-  return { ...meta, pool, buffs }
 }
 
 export async function loadDroptablesMeta(dataDir = DATA_DIR): Promise<DroptablesMetaFile> {
@@ -377,8 +547,12 @@ export async function verifyManifestFiles(dataDir = DATA_DIR): Promise<string[]>
     ...Object.values(manifest.modules.codex?.files ?? {}),
     ...Object.values(manifest.modules.relics?.files ?? {}),
     ...Object.values(manifest.modules.library?.files ?? {}),
-    ...Object.values(manifest.modules.invigoration?.files ?? {}),
     ...Object.values(manifest.modules.droptables?.files ?? {}),
+    ...Object.values(manifest.modules.crafting?.files ?? {}),
+    ...Object.values(manifest.modules.riven?.files ?? {}),
+    ...Object.values(manifest.modules.market?.files ?? {}),
+    ...Object.values(manifest.modules.worldstate?.files ?? {}),
+    ...Object.values(manifest.modules.invigoration?.files ?? {}),
     ...Object.values(manifest.shared ?? {}),
   ]
   for (const entry of allEntries) {

@@ -58,6 +58,7 @@ export interface CatalogItem {
   uniqueName: string
   nameEn: string
   nameZh: string
+  nameCn?: string
   descriptionEn: string
   descriptionZh: string
   category: string
@@ -89,6 +90,7 @@ export interface CatalogMod {
   uniqueName: string
   nameEn: string
   nameZh: string
+  nameCn?: string
   polarity: string | null
   rarity: string | null
   baseDrain: number | null
@@ -113,6 +115,7 @@ export interface CatalogResource {
   uniqueName: string
   nameEn: string
   nameZh: string
+  nameCn?: string
   descriptionEn: string
   descriptionZh: string
   type: string
@@ -173,6 +176,7 @@ export interface CodexEntry {
   uniqueName: string
   nameEn: string
   nameZh: string
+  nameCn?: string
   descriptionEn?: string
   descriptionZh?: string
   variant: string
@@ -224,6 +228,7 @@ export interface RelicEra {
 export interface RelicRewardItem {
   en: string
   zh: string
+  cn?: string
   ducats: number | null
   uniqueName?: string | null
 }
@@ -248,6 +253,7 @@ export interface RelicEntry {
   code: string
   nameEn: string
   nameZh: string
+  nameCn?: string
   vaulted: boolean
   rewards: RelicReward[]
   locations: RelicLocation[]
@@ -301,6 +307,10 @@ export interface DatasetManifest {
     relics?: { files: Record<string, ModuleFileEntry>; counts: Record<string, number> }
     library?: { files: Record<string, ModuleFileEntry>; counts: Record<string, number> }
     droptables?: { files: Record<string, ModuleFileEntry>; counts: Record<string, number> }
+    crafting?: { files: Record<string, ModuleFileEntry>; counts: Record<string, number> }
+    riven?: { files: Record<string, ModuleFileEntry>; counts: Record<string, number> }
+    market?: { files: Record<string, ModuleFileEntry>; counts: Record<string, number> }
+    worldstate?: { files: Record<string, ModuleFileEntry>; counts: Record<string, number> }
     invigoration?: { files: Record<string, ModuleFileEntry>; counts: Record<string, number> }
   }
   shared: Record<string, ModuleFileEntry>
@@ -324,7 +334,7 @@ export interface BuildReport {
       iconsMatched: number
       arcanesMatched?: number
     }
-    drops?: { mergedRows: number; officialRows: number; wfcdRows: number }
+    drops?: { mergedRows: number; officialRows: number; wfcdRows: number; localizedNames?: number }
     fallbacks: {
       itemsWithoutOfficial: number
       modsWithoutOfficial: number
@@ -370,6 +380,38 @@ export interface BuildReport {
     paletteColors: number
     titles: number
     titlesWithZh: number
+  }
+  crafting?: {
+    targets: number
+    recipes: number
+    nodes: number
+    resolvedFromCatalog: number
+    resolvedFromExport: number
+    resolvedFromWfcd: number
+    unresolvedNames: number
+  }
+  riven?: {
+    weapons: number
+    stats: number
+    classes: number
+    shapes: number
+    rulesVersion: string
+  }
+  market?: {
+    items: number
+    excluded: number
+    wmVersion: string
+  }
+  worldstate?: {
+    nodeLevels: number
+    nodeNamesCn: number
+    nodeNamesGlobal: number
+    hubs: number
+    marketZh: number
+    sortieRewards: number
+    bountyHubs: number
+    arbitrationEntries: number
+    incursionEntries: number
   }
   images: {
     official: number
@@ -507,6 +549,207 @@ export interface LibrarySnapshots {
   palettes: LibraryPalettesSnapshot
   titles: LibraryTitlesSnapshot
 }
+
+export interface CraftingTarget {
+  id: string
+  uniqueName: string
+  nameEn: string
+  nameZh: string
+  nameCn?: string
+  kind: 'item' | 'resource'
+  categoryKey: string
+  categoryNameEn: string
+  categoryNameZh: string
+  type: string
+  typeNameEn: string
+  typeNameZh: string
+  imageName: string | null
+  imageUrl?: string | null
+  isPrime: boolean
+  tradable: boolean
+  credits: number
+  buildTime: number
+}
+
+export interface CraftingIngredient {
+  uniqueName: string
+  count: number
+}
+
+export interface CraftingRecipe {
+  blueprint: string
+  credits: number
+  buildTime: number
+  ingredients: CraftingIngredient[]
+}
+
+export interface CraftingNodeDrop {
+  place: string
+  chance: number
+}
+
+export interface CraftingNode {
+  nameEn: string
+  nameZh: string
+  nameCn?: string
+  kind: string
+  isPrime: boolean
+  entity: { kind: string; id: string } | null
+  imageName: string | null
+  imageUrl?: string | null
+  drops: CraftingNodeDrop[]
+}
+
+export interface CraftingSnapshot {
+  schemaVersion: number
+  dataVersion: string
+  dataGeneratedAt: string
+  sources: SourceRef[]
+  imageBaseUrl: string
+  categories: { key: string; en: string; zh: string }[]
+  targets: CraftingTarget[]
+  recipes: Record<string, CraftingRecipe>
+  nodes: Record<string, CraftingNode>
+}
+
+export interface RivenWeapon {
+  id: string
+  uniqueName: string | null
+  nameEn: string
+  nameZh: string
+  nameCn?: string
+  category: string
+  rivenClass: string
+  isBow: boolean
+  ips: string
+  imageName: string | null
+  imageUrl?: string | null
+}
+
+export interface RivenStat {
+  id: string
+  nameEn: string
+  nameZh: string
+  prefix: string | null
+  suffix: string | null
+  b: Record<string, number>
+  unit: string
+  polarity: string
+  spliced: boolean
+  section: string
+  [key: string]: unknown
+}
+
+export interface RivenShape {
+  key: string
+  positives: number
+  negatives: number
+  bonus: number
+  malus: number | null
+}
+
+export interface RivenSnapshot {
+  schemaVersion: number
+  dataVersion: string
+  dataGeneratedAt: string
+  sources: SourceRef[]
+  imageBaseUrl: string
+  rulesVersion: string
+  disposition: number
+  maxRank: number
+  classes: string[]
+  shapes: RivenShape[]
+  stats: RivenStat[]
+  weapons: RivenWeapon[]
+}
+
+export interface MarketLibraryRef {
+  kind: string
+  id: string
+}
+
+export interface MarketModMeta {
+  rarityKey: string | null
+  typeName: string
+  baseDrain: number | null
+  fusionLimit: number | null
+  compatName: string | null
+  polarity: string | null
+  effectZh: string | null
+  effectEn: string | null
+}
+
+export interface MarketItem {
+  id: string
+  slug: string
+  gameRef: string
+  tags: string[]
+  nameEn: string
+  nameZh: string
+  nameCn?: string
+  iconUrl: string | null
+  maxRank: number | null
+  bulkTradable: boolean
+  subtypes: string[]
+  maxAmberStars: number | null
+  maxCyanStars: number | null
+  vaulted: boolean
+  ducats: number | null
+  libraryRef: MarketLibraryRef | null
+  modMeta: MarketModMeta | null
+}
+
+export interface MarketSnapshot {
+  schemaVersion: number
+  source: string
+  dataVersion: string
+  dataGeneratedAt: string
+  sources: SourceRef[]
+  excludedTags: string[]
+  items: MarketItem[]
+}
+
+
+export interface WorldstateDropRow {
+  item: string
+  zh: string
+  rarity: string
+  chance: number
+}
+
+export interface WorldstateRewards {
+  sortie: WorldstateDropRow[]
+  archonShards: Record<string, { en: string; zh: string }>
+  bounties: Record<string, Record<string, { rotations: Record<string, WorldstateDropRow[]> }>>
+}
+
+export interface WorldstateSchedules {
+  arbitration: {
+    sourceUrl: string
+    sha256: string
+    entries: { startSeconds: number; nodeKey: string }[]
+  }
+  incursions: {
+    sourceUrl: string
+    sha256: string
+    entries: { startSeconds: number; nodes: string[] }[]
+  }
+}
+
+export interface WorldstateHelpersSnapshot {
+  schemaVersion: number
+  dataVersion: string
+  dataGeneratedAt: string
+  sources: SourceRef[]
+  nodeLevels: Record<string, [number, number]>
+  nodeNames: AnyJsonObject
+  hubs: AnyJsonObject
+  marketZh: Record<string, string>
+  rewards: WorldstateRewards
+  schedules: WorldstateSchedules
+}
+
+export type AnyJsonObject = Record<string, any>
 
 export interface InvigorationPoolEntry {
   uniqueName: string

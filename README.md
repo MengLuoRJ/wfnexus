@@ -1,6 +1,6 @@
 <div align="center">
   <a href="https://wfnexus.net" target="_blank">
-    <img src="./web-app/public/wfnexus-mark.svg" width="128" alt="WFNexus">
+    <img src="./app-web/public/wfnexus-mark.svg" width="128" alt="WFNexus">
   </a>
   <h1>战甲枢纽</h1>
   <p>面向 Warframe 玩家的资料与工具枢纽</p>
@@ -23,7 +23,7 @@
 
 ## 战甲枢纽
 
-WFNexus（战甲枢纽）是一个面向 Warframe 玩家的资料与工具项目，包含 Web 端（`web-app`）与桌面端（`desktop-app`）。
+WFNexus（战甲枢纽）是一个面向 Warframe 玩家的资料与工具项目，包含 Web 端（`app-web`）与桌面端（`app-desktop`）。
 
 🌐 [官方网站](https://wfnexus.net)
 
@@ -37,7 +37,7 @@ WFNexus（战甲枢纽）是一个面向 Warframe 玩家的资料与工具项目
 - **账号与安全**：邮箱验证、双因素认证、设备管理、登录历史、个人中心与管理员后台。
 - **多语言与服务器资料空间**：支持国际服中文、国际服英文、国服中文，并按 `global` / `cn` 隔离本地与账号数据。
 - **响应式与离线能力**：适配桌面与移动浏览器的响应式界面，内置 PWA 图标与站点清单。
-- **桌面客户端（desktop-app）**：基于 Electron + 纯 Vite Monorepo 的独立桌面界面，支持系统通知/托盘、全局 F5 识图（本地 OCR、裂隙奖励查价、裂罅解析）、自定义面板、离线存储与便携模式；游戏图标与图片直接复用 `web-app/public` 资源。
+- **桌面客户端（app-desktop）**：基于 Electron + 纯 Vite Monorepo 的独立桌面界面，支持系统通知/托盘、全局 F5 识图（本地 OCR、裂隙奖励查价、裂罅解析）、自定义面板、离线存储与便携模式；游戏图标与图片直接复用 `app-web/public` 资源。
 
 ## 问题反馈与交流
 
@@ -54,7 +54,7 @@ WFNexus（战甲枢纽）是一个面向 Warframe 玩家的资料与工具项目
 
 ```bash
 pnpm install
-cp web-app/.env.example web-app/.env.local # Web 端环境变量，按需修改
+cp app-web/.env.example app-web/.env.local # Web 端环境变量，按需修改
 pnpm dev                                   # 启动 Web 端开发服务器
 ```
 
@@ -63,13 +63,13 @@ Web 开发服务器默认运行在 `http://localhost:5173`，并将 `/api` 代�
 桌面端需要 Node.js ≥ 26 与 PowerShell/Electron 构建环境（Windows），在仓库根目录运行：
 
 ```bash
-cp desktop-app/.env.example desktop-app/.env.local # 可选：本地联调配置
+cp app-desktop/.env.example app-desktop/.env.local # 可选：本地联调配置
 pnpm desktop:dev       # Vite dev server + 主进程/预加载监听 + Electron
 pnpm desktop:build     # 桌面端类型检查与三包构建
 pnpm desktop:release   # 当前平台安装包（Windows NSIS + 便携版）
 ```
 
-桌面端详细说明见 [desktop-app/docs/architecture.md](desktop-app/docs/architecture.md) 与 [desktop-app/docs/building.md](desktop-app/docs/building.md)。
+桌面端详细说明见 [app-desktop/docs/architecture.md](app-desktop/docs/architecture.md) 与 [app-desktop/docs/building.md](app-desktop/docs/building.md)。
 
 常用命令（在仓库根目录执行）：
 
@@ -91,8 +91,8 @@ pnpm test:all             # Web + 桌面端测试
 
 ```text
 wfnexus/
-├─ web-app/          # Web 端（Vue 3 + Vite + Nuxt UI 4）
-├─ desktop-app/      # Electron 桌面端
+├─ app-web/          # Web 端（Vue 3 + Vite + Nuxt UI 4）
+├─ app-desktop/      # Electron 桌面端
 │  ├─ packages/desktop-main / desktop-preload / desktop-renderer / desktop-shared
 │  ├─ scripts/       # dev-watch、版本同步、Electron vendored targets
 │  └─ docs/
@@ -102,11 +102,11 @@ wfnexus/
 └─ docs/             # 公共文档
 ```
 
-环境变量、接口代理与更多配置见 [web-app/README.md](web-app/README.md)。
+环境变量、接口代理与更多配置见 [app-web/README.md](app-web/README.md)。
 
 ## 国际化与本地化
 
-界面文案位于 `web-app/src/i18n/messages/`，同时支持三个语言代码：
+界面文案位于 `app-web/src/i18n/messages/`，同时支持三个语言代码：
 
 | 语言代码 | 语言 | 适用资料空间 |
 | --- | --- | --- |
@@ -133,5 +133,5 @@ wfnexus/
 ## 开源许可与声明
 
 - 本仓库代码采用 [BSD-3-Clause](LICENSE) 许可。
-- 商标、官方 Warframe 素材及第三方依赖的例外说明见 [NOTICE](NOTICE)、[web-app/public/NOTICE.md](web-app/public/NOTICE.md) 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+- 商标、官方 Warframe 素材及第三方依赖的例外说明见 [NOTICE](NOTICE)、[app-web/public/NOTICE.md](app-web/public/NOTICE.md) 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 - Warframe 及相关名称、标识与素材归 Digital Extremes Ltd. 所有；WFNexus 是非官方玩家项目，与 Digital Extremes 无隶属或背书关系。

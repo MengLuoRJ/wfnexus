@@ -1,7 +1,7 @@
 packages:
-  - 'web-app'
-  - 'desktop-app'
-  - 'desktop-app/packages/*'
+  - 'app-web'
+  - 'app-desktop'
+  - 'app-desktop/packages/*'
   - 'packages/*'
   - '!**/test/**'
 allowBuilds:

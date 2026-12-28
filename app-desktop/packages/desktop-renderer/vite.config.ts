@@ -12,7 +12,7 @@ import { localIconNames } from './scripts/local-icons.ts'
 
 const PACKAGE_ROOT = fileURLToPath(new URL('.', import.meta.url))
 const PROJECT_ROOT = join(PACKAGE_ROOT, '../..')
-const WEB_PUBLIC_ROOT = join(PROJECT_ROOT, '../web-app/public')
+const WEB_PUBLIC_ROOT = join(PROJECT_ROOT, '../app-web/public')
 const SHARED_ASSET_DIRS = ['codex', 'worldstate'] as const
 const SHARED_ASSET_MIME: Record<string, string> = {
   '.webp': 'image/webp',

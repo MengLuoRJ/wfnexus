@@ -36,7 +36,7 @@ pnpm desktop:format:check
 pnpm desktop:build
 ```
 
-桌面端（`desktop-app/`）使用 Electron 45 + 纯 Vite 三包配置，脚本与打包说明见 `desktop-app/docs/building.md`。
+桌面端（`app-desktop/`）使用 Electron 45 + 纯 Vite 三包配置，脚本与打包说明见 `app-desktop/docs/building.md`。
 
 如果改动涉及界面或交互，请在 PR 描述中附上截图或录屏，并说明测试过的语言（zh-CN / en-US / zh-Hans）与视口。
 
@@ -49,7 +49,7 @@ pnpm desktop:build
 
 ## 关于 API 契约
 
-`packages/api-schema/src/` 由私有服务端仓库的公共契约源生成，**不要手动编辑**。Web 端 `web-app/src/api/` 中账号、认证、安全与管理员能力保持本地维护。
+`packages/api-schema/src/` 由私有服务端仓库的公共契约源生成，**不要手动编辑**。Web 端 `app-web/src/api/` 中账号、认证、安全与管理员能力保持本地维护。
 
 - 如果发现契约类型与运行时不一致，请开 Issue 描述请求/响应及复现步骤，由维护者从服务端更新并重新导出。
 - 新增或修改公共契约时，维护者需确保不暴露权限、限流、token、密码哈希等内部或敏感字段。

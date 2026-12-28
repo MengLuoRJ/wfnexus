@@ -18,21 +18,21 @@ pnpm desktop:build:app              # 当前平台未封装目录
 pnpm desktop:release                # 当前平台安装包 + Windows 便携版
 ```
 
-在 `desktop-app/` 内也可以直接使用 `pnpm dev`、`pnpm build`、`pnpm test` 等脚本。
+在 `app-desktop/` 内也可以直接使用 `pnpm dev`、`pnpm build`、`pnpm test` 等脚本。
 
 ## 本地联调
 
 1. 启动 `wfnexus-server`（`pnpm dev`，默认 3000）与 Web（`pnpm dev`，默认 5173，用于验证/重置链接）。
-2. 在 `desktop-app/` 下创建 `.env.local`（或构建时设置环境变量）：
+2. 在 `app-desktop/` 下创建 `.env.local`（或构建时设置环境变量）：
 
 ```dotenv
 VITE_API_URL=http://localhost:3000
 VITE_WEB_URL=http://localhost:5173
 ```
 
-3. 在仓库根运行 `pnpm desktop:dev`（或在 `desktop-app/` 内运行 `pnpm dev`）。
+3. 在仓库根运行 `pnpm desktop:dev`（或在 `app-desktop/` 内运行 `pnpm dev`）。
 4. 服务端 `.env` 的 `CORS_ORIGINS` 必须包含 `app://localhost`（`src/env.ts` 默认值已包含）。本地测试账号可在 Mailpit 完成邮箱验证。
-5. 若手动分离启动：渲染进程 Vite 建议监听 `127.0.0.1:5173`（`--host 127.0.0.1`），主进程/预加载构建时设置 `VITE_DEV_SERVER_URL=http://127.0.0.1:5173`，再在 `desktop-app/` 内运行 `pnpm exec electron .`；主进程据此加载 Vite 页面并启用开发 API/SSE 调试日志。生产构建不要设置该变量。
+5. 若手动分离启动：渲染进程 Vite 建议监听 `127.0.0.1:5173`（`--host 127.0.0.1`），主进程/预加载构建时设置 `VITE_DEV_SERVER_URL=http://127.0.0.1:5173`，再在 `app-desktop/` 内运行 `pnpm exec electron .`；主进程据此加载 Vite 页面并启用开发 API/SSE 调试日志。生产构建不要设置该变量。
 
 生产构建不要设置上述本地地址；默认使用 `https://api.wfnexus.net` 与 `https://wfnexus.net`。
 

@@ -7,7 +7,7 @@ WFNexus Desktop (战甲枢纽桌面端) 开发规范。架构与命令见 `docs/
 - Node.js 26、pnpm 11、Vite 8（Rolldown）、Electron 45、electron-builder 26。
 - main / preload / renderer 使用各自独立的 Vite 配置，不使用 electron-vite。开发由 `scripts/dev-watch.ts` 编排。
 - 渲染层：Vue 3（`<script setup lang="ts">`）+ Vue Router（hash history）+ Pinia + Vue Query + vue-i18n + Nuxt UI 4 + Tailwind 4。图标只用构建时打包的 Tabler，不发起运行时 Iconify 请求。
-- 质量工具：Vitest、oxlint、ESLint、oxfmt。`desktop-app/` 集中维护桌面端配置与依赖，各包通过 `workspace:*` 互相引用，lockfile 由 wfnexus 根目录统一管理。
+- 质量工具：Vitest、oxlint、ESLint、oxfmt。`app-desktop/` 集中维护桌面端配置与依赖，各包通过 `workspace:*` 互相引用，lockfile 由 wfnexus 根目录统一管理。
 
 ## 包边界
 

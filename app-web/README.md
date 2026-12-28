@@ -73,7 +73,7 @@ Set `VITE_SENTRY_DSN` (see `.env.example`) to enable Sentry error reporting for 
 leave it empty to disable reporting. Set `VITE_ICP_NUMBER` and `VITE_PSB_NUMBER` to show the ICP and
 public security filing links in the footer; leave them empty to hide the corresponding link.
 All `VITE_*` values are read at build time, so set them before running `pnpm build` (for example in
-`web-app/.env.production`). `pnpm build` writes the static bundle to `web-app/dist`; serve it with
+`app-web/.env.production`). `pnpm build` writes the static bundle to `app-web/dist`; serve it with
 Nginx using [deploy/nginx/wfnexus-web.conf](../../deploy/nginx/wfnexus-web.conf).
 
 ## Scripts

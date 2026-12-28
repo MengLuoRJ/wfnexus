@@ -10,7 +10,7 @@
 - 完全独立的桌面界面：左侧导航（首页、世界状态、自定义面板、待办规划、裂隙与遗物、资料库、装配与攻略等；底部服务器/语言胶囊开关、带状态色的离线存储、通知订阅、个人中心），Nuxt UI 4 + Tailwind 4 + Tabler 图标，不复用 Web 页面；每个页面标题旁显示当前服务器与语言徽标。
 - 主窗口 + 识图 HUD + 托盘常驻；关闭窗口默认保留在托盘，全局快捷键与通知继续工作。
 - 世界状态按 Web 端布局：左侧二级导航，右侧详情；包含自定义面板、生态循环、突击/执刑官猎杀/深层与时光科研/沉沦之地/氏族每周倡议/钢铁之路、1999 日历、各据点赏金、商店与仲裁等；独立入口的裂隙与遗物（虚空裂隙 + 遗物表）；资料库（物品/MOD/资源/掉落/图鉴/浮印/调色板/称号），详情页遵循 Web 端全宽卡片设计。
-- 与 Web 端共用 `web-app/public/codex` 与 `web-app/public/worldstate` 图标/图片资源：开发时由 Vite 中间件提供，打包时自动复制进桌面端产物，裂隙纪元图标、遗物图标、稀有度图标、伤害类型、派系/集团、循环与奖励图标等均可离线使用。
+- 与 Web 端共用 `app-web/public/codex` 与 `app-web/public/worldstate` 图标/图片资源：开发时由 Vite 中间件提供，打包时自动复制进桌面端产物，裂隙纪元图标、遗物图标、稀有度图标、伤害类型、派系/集团、循环与奖励图标等均可离线使用。
 - 待办规划支持同时显示 / 标签页显示 / 仅显示待办 / 仅显示规划，并可跳转世界状态；铸造目标、材料刷取与库存；游客本机数据登录后自动合并。
 - 裂罅计算器（区间、形态、等级、全部可用词条）。
 - 识图助手：全局 `F5` 抓取游戏窗口，本地 OCR（随包模型、无二次下载），识别裂隙奖励并查询市场参考价，或解析裂罅卡词条；结果在独立 HUD 展示。
@@ -54,14 +54,14 @@ pnpm desktop:lint         # oxlint + ESLint
 pnpm desktop:format:check # 格式检查
 ```
 
-也可以进入 `desktop-app/` 后运行 `pnpm dev`、`pnpm build` 等脚本。本地 API 默认 `http://localhost:3000`，Web 资源与验证/重置链接默认 `http://localhost:5173`；在 `desktop-app/` 下创建 `.env.local` 或设置环境变量 `VITE_API_URL` / `VITE_WEB_URL` 覆盖（见 `desktop-app/.env.example`）。生产默认 `https://api.wfnexus.net` 与 `https://wfnexus.net`。
+也可以进入 `app-desktop/` 后运行 `pnpm dev`、`pnpm build` 等脚本。本地 API 默认 `http://localhost:3000`，Web 资源与验证/重置链接默认 `http://localhost:5173`；在 `app-desktop/` 下创建 `.env.local` 或设置环境变量 `VITE_API_URL` / `VITE_WEB_URL` 覆盖（见 `app-desktop/.env.example`）。生产默认 `https://api.wfnexus.net` 与 `https://wfnexus.net`。
 
 服务端需要允许桌面来源 `app://localhost`（CORS 与 Better Auth 可信来源），并允许 `platform=desktop, channel=local` 的通知设备注册。对应改动已提交到 `wfnexus-server`。
 
 ## 打包
 
 ```bash
-pnpm desktop:build:app      # 未封装目录 desktop-app/release/<version>/win-unpacked
+pnpm desktop:build:app      # 未封装目录 app-desktop/release/<version>/win-unpacked
 pnpm desktop:release        # NSIS 安装包 + Windows 便携版（当前平台）
 ```
 

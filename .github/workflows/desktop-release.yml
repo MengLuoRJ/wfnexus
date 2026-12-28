@@ -75,9 +75,9 @@ jobs:
         with:
           name: desktop-${{ matrix.name }}
           path: |
-            desktop-app/release/*/WFNexus_*
-            desktop-app/release/*/latest*.yml
-            desktop-app/release/*/*.blockmap
+            app-desktop/release/*/WFNexus_*
+            app-desktop/release/*/latest*.yml
+            app-desktop/release/*/*.blockmap
           if-no-files-found: error
           retention-days: 7
 

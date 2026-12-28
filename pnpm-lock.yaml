@@ -11,7 +11,7 @@ importers:
 
   .: {}
 
-  desktop-app:
+  app-desktop:
     devDependencies:
       '@tsconfig/node24':
         specifier: ^24.0.6
@@ -65,7 +65,7 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@24.19.5)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
 
-  desktop-app/packages/desktop-main:
+  app-desktop/packages/desktop-main:
     dependencies:
       '@wfnexus/desktop-shared':
         specifier: workspace:*
@@ -102,7 +102,7 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@24.19.5)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
 
-  desktop-app/packages/desktop-preload:
+  app-desktop/packages/desktop-preload:
     dependencies:
       '@wfnexus/desktop-shared':
         specifier: workspace:*
@@ -124,7 +124,7 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@24.19.5)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
 
-  desktop-app/packages/desktop-renderer:
+  app-desktop/packages/desktop-renderer:
     dependencies:
       '@gutenye/ocr-browser':
         specifier: ^1.4.9
@@ -227,47 +227,13 @@ importers:
         specifier: ^3.4.1
         version: 3.4.4(typescript@6.0.3)
 
-  desktop-app/packages/desktop-shared:
+  app-desktop/packages/desktop-shared:
     dependencies:
       '@wfnexus/api-schema':
         specifier: workspace:*
         version: link:../../../packages/api-schema
 
-  packages/api-schema:
-    devDependencies:
-      typescript:
-        specifier: ~6.0.0
-        version: 6.0.3
-
-  packages/gamedata-codex:
-    dependencies:
-      lzma:
-        specifier: 2.3.2
-        version: 2.3.2
-    devDependencies:
-      '@types/node':
-        specifier: ^26.6.12
-        version: 26.6.12
-      tsx:
-        specifier: 4.23.16
-        version: 4.23.16
-      typescript:
-        specifier: ~6.0.0
-        version: 6.0.3
-      vitest:
-        specifier: 5.1.2
-        version: 5.1.2(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
-
-  packages/riven-engine:
-    devDependencies:
-      typescript:
-        specifier: ~6.0.0
-        version: 6.0.3
-      vitest:
-        specifier: 5.1.2
-        version: 5.1.2(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
-
-  web-app:
+  app-web:
     dependencies:
       '@nuxt/ui':
         specifier: 4.13.3
@@ -402,6 +368,40 @@ importers:
       vue-tsc:
         specifier: ^3.4.1
         version: 3.4.4(typescript@6.0.3)
+
+  packages/api-schema:
+    devDependencies:
+      typescript:
+        specifier: ~6.0.0
+        version: 6.0.3
+
+  packages/gamedata-codex:
+    dependencies:
+      lzma:
+        specifier: 2.3.2
+        version: 2.3.2
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      tsx:
+        specifier: 4.23.16
+        version: 4.23.16
+      typescript:
+        specifier: ~6.0.0
+        version: 6.0.3
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
+
+  packages/riven-engine:
+    devDependencies:
+      typescript:
+        specifier: ~6.0.0
+        version: 6.0.3
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
 
 packages:
 
@@ -3293,9 +3293,6 @@ packages:
 
   exsolve@1.3.1:
     resolution: {integrity: sha512-txD0+e6e5uj8ZIKtTgH4wl1ZuNgENMTx/LYtdUDZHUj0juUDGBJHG4NGL3hwoNNj362VGP6gI5KjkVniSqkm5g==}
-
-  fast-deep-equal@3.1.3:
-    resolution: {integrity: sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==}
 
   fast-deep-equal@3.1.5:
     resolution: {integrity: sha512-FtbypQDYF6ec2oKHa0VSv9i/6OLyorn5YhL0q72e4VVu8Inec6UaCbRBhvEVluXXr6JO3Y/612ajh9VnS1N2wQ==}
@@ -7974,7 +7971,7 @@ snapshots:
 
   ajv@6.15.0:
     dependencies:
-      fast-deep-equal: 3.1.3
+      fast-deep-equal: 3.1.5
       fast-json-stable-stringify: 2.1.0
       json-schema-traverse: 0.4.1
       uri-js: 4.4.1
@@ -8881,7 +8878,7 @@ snapshots:
       espree: 11.2.0
       esquery: 1.7.0
       esutils: 2.0.3
-      fast-deep-equal: 3.1.3
+      fast-deep-equal: 3.1.5
       file-entry-cache: 11.1.7
       find-up: 5.0.0
       glob-parent: 6.0.2
@@ -8922,8 +8919,6 @@ snapshots:
   exponential-backoff@3.1.3: {}
 
   exsolve@1.3.1: {}
-
-  fast-deep-equal@3.1.3: {}
 
   fast-deep-equal@3.1.5: {}
 

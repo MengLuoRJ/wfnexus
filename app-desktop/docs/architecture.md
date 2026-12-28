@@ -47,7 +47,7 @@ HUD（独立 BrowserWindow，同一渲染包 #/hud）
 - 资料库顶部提供跨物品/MOD/资源/掉落/图鉴/浮印/调色板/称号的全局搜索，结果可直接跳转到对应详情；资料库详情遵循 Web 端设计：进入详情后隐藏列表，以全宽 UCard 卡片页展示（返回列表按钮、标题卡、属性/描述/效果/队伍/掉落等），MOD 使用卡片样式，称号提供效果预览，浮印展示获取方式，调色板提供 5×18 色卡网格与颜色反查。
 - 待办规划支持同时显示/标签页显示/仅显示待办/仅显示规划（localStorage `wfnexus.planningDisplayMode`），规划区整合铸造计划与材料刷取，并提供打开世界状态入口。
 - 设置页分通用/识图助手/数据与缓存三个标签页；关于区显示客户端版本、便携模式、易读系统版本（如 Windows 11 (Build 26300) · x64）和更新状态，不显示 API 地址；独立法律与社区板块提供用户协议、隐私政策、官网、Discord、QQ 群与独立开发者声明。
-- 桌面端与 Web 端共用 `web-app/public/codex`、`web-app/public/worldstate` 图标与图片：开发时由 renderer Vite 中间件提供，构建时复制进 `desktop-renderer/dist`；`http.ts` 保留 `/codex/`、`/worldstate/` 相对路径以便 app:// 与离线环境加载，只将其他相对图片路径改写为 `WEB_APP_URL`。
+- 桌面端与 Web 端共用 `app-web/public/codex`、`app-web/public/worldstate` 图标与图片：开发时由 renderer Vite 中间件提供，构建时复制进 `desktop-renderer/dist`；`http.ts` 保留 `/codex/`、`/worldstate/` 相对路径以便 app:// 与离线环境加载，只将其他相对图片路径改写为 `WEB_APP_URL`。
 
 ## 数据流
 

@@ -222,12 +222,14 @@ const OFFICIAL_POLARITY_MAP: Record<string, string> = {
   AP_ATTACK: 'madurai',
   AP_DEFENSE: 'vazarin',
   AP_TACTIC: 'naramon',
-  AP_PRECEPT: 'zenurik',
+  AP_POWER: 'zenurik',
+  AP_PRECEPT: 'penjaga',
+  AP_WARD: 'unairu',
   AP_UNAIRU: 'unairu',
   AP_PENJAGA: 'penjaga',
   AP_UMBRA: 'umbra',
   AP_UNIVERSAL: 'universal',
-  AP_ANY: 'none',
+  AP_ANY: 'aura',
 }
 
 const COMPONENT_ZH: Record<string, string> = {
@@ -645,9 +647,17 @@ export async function buildCatalogSnapshot(options: {
       }
 
       const officialRecipe = maps.recipesByResult.get(uniqueName)
-      let recipe: Recipe | null = null
       if (officialRecipe && Array.isArray(officialRecipe.ingredients)) {
         officialRecipesMatched.add(uniqueName)
+      }
+      let recipe: Recipe | null = null
+      if (recipeItems.length > 0) {
+        recipe = {
+          credits: finiteNumber(officialRecipe?.buildPrice) ?? finiteNumber(raw.buildPrice),
+          buildTime: finiteNumber(officialRecipe?.buildTime) ?? finiteNumber(raw.buildTime),
+          items: recipeItems.map((entry) => entry.item),
+        }
+      } else if (officialRecipe && Array.isArray(officialRecipe.ingredients)) {
         const officialItems = officialRecipe.ingredients
           .filter((ing: AnyRecord) => ing && typeof ing.ItemType === 'string')
           .map((ing: AnyRecord) => {
@@ -670,13 +680,6 @@ export async function buildCatalogSnapshot(options: {
             buildTime: finiteNumber(officialRecipe.buildTime),
             items: officialItems,
           }
-        }
-      }
-      if (!recipe && recipeItems.length > 0) {
-        recipe = {
-          credits: finiteNumber(raw.buildPrice),
-          buildTime: finiteNumber(raw.buildTime),
-          items: recipeItems.map((entry) => entry.item),
         }
       }
 
@@ -1297,9 +1300,20 @@ export async function buildCatalogSnapshot(options: {
     }
   }
 
-  for (const item of items) item.drops = entityDropsById.get(item.id) ?? []
-  for (const mod of modsOut) mod.drops = entityDropsById.get(mod.id) ?? []
-  for (const resource of resourcesOut) resource.drops = entityDropsById.get(resource.id) ?? []
+  const mergeEntityDrops = (base: EntityDrop[], extra: EntityDrop[] = []): EntityDrop[] => {
+    const merged = new Map<string, EntityDrop>()
+    for (const drop of [...base, ...extra]) {
+      const key = `${drop[0]}|${drop[1]}|${drop[2]}`
+      const current = merged.get(key)
+      if (!current || (current.length < 4 && drop.length === 4)) merged.set(key, drop)
+    }
+    return [...merged.values()]
+  }
+  for (const item of items) item.drops = mergeEntityDrops(item.drops, entityDropsById.get(item.id))
+  for (const mod of modsOut) mod.drops = mergeEntityDrops(mod.drops, entityDropsById.get(mod.id))
+  for (const resource of resourcesOut) {
+    resource.drops = mergeEntityDrops(resource.drops, entityDropsById.get(resource.id))
+  }
 
   const categoryOrder = new Map(CATEGORIES.map((entry, index) => [entry.key, index]))
   items.sort(

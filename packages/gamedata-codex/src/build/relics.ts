@@ -398,22 +398,24 @@ export async function buildRelicsSnapshot(options: {
 
     if (official?.Intact && official.Intact.length > 0) {
       officialRewardRelics += 1
+      const seenOccurrences = new Map<string, number>()
       for (const intactRow of official.Intact) {
         const normalized = normalizeName(intactRow.name)
-        if (usedNames.has(normalized)) continue
-        usedNames.add(normalized)
+        const occurrence = seenOccurrences.get(normalized) ?? 0
+        seenOccurrences.set(normalized, occurrence + 1)
         const wfcd = wfcdByName.get(normalized)
         const registered = wfcd
           ? registerReward(wfcd.uniqueName, wfcd.englishName)
           : fallbackRewardFromName(intactRow.name)
         const chances = REFINEMENTS.map((refinement) => {
           const rows = official[refinement.state]
-          const match = rows?.find((row) => normalizeName(row.name) === normalized)
-          return match ? match.chance : 0
+          const matches = rows?.filter((row) => normalizeName(row.name) === normalized) ?? []
+          return matches[occurrence]?.chance ?? matches[0]?.chance ?? 0
         })
         const fallbackRarity =
-          intactRewards.find((reward) => normalizeName(reward?.item?.name ?? '') === normalized)
-            ?.rarity ?? intactRow.rarity
+          intactRewards.filter((reward) => normalizeName(reward?.item?.name ?? '') === normalized)[
+            occurrence
+          ]?.rarity ?? intactRow.rarity
         rewardRows.push({
           itemId: registered.id,
           uniqueName: registered.item.uniqueName ?? null,

@@ -229,7 +229,7 @@ import {
 
 待办：
 - 官方 UI 图标覆盖不足时的完整清单与兜底策略；Codex 敌人图标目前仍使用本地化路径（`/codex/enemies/*.webp`）由后续静态资源构建处理。
-- 掉落名称规则化补全：未链接实体名称已按规则补充常见中文（Credits/Endo/Relic/Kuva/Forma/Booster/Adapter 等），并在 report 输出 `localizedNames`；当前 unlinked 1,433（已补中文 158），其余多为不在 catalog 的货币/遗物/Railjack 部件/场景等，保留英文回退及报告。
+- 掉落名称规则化补全：未链接实体名称已按规则补充常见中文（Credits/Endo/Relic/Kuva/Forma/Booster/Adapter 等），并在 report 输出 `localizedNames`；当前 unlinked 98（保留英文回退及报告），多为集团/活动/装饰蓝图等非 catalog 实体。
 - 新增 `data:verify-cache` 缓存完整性校验（当前 64 个文件通过）。
 - 新增 `data:diff <dirA> <dirB>` 数据集差异对比（各模块新增/移除/计数），以及基于已生成 `data/` 的加载器+校验器集成测试。
 - 国服中文名称表补全：战甲 193（补齐 Bonewidow/Voidrig/Brysko=幽都暗探/Helminth 等）、任务 50（U45 `Tau` = 陶星系）、Prime 178 项全部有显式对照（新增 32 项/21 个基础武器）、Incarnon Genesis 45 项全部显式（含 Okina）、节点 281/281 均有 CN 名（新增 31 个 2026 节点，U45 陶星系节点按国服公告补全）。catalog/codex/relics/crafting/riven/market 快照新增 `nameCn` 字段（遗物奖励物品为 `cn`），不再依赖运行时转换。
@@ -242,4 +242,5 @@ import {
 - 资料库实体扩展：components 177（Equinox/登陆艇/Amp/K-Drive/Ship Segment + 56 官方蓝图）、cosmetics 5,143（含 skins/护甲/纹章/幻纹/披饰/表情/Stencil/幻影装置）、currencies 6、consumables 10、railjack 156；catalog 新增 landingCraft 8 个登陆艇 + 4 个 Primary Kitgun 部件；crafting 目标 1,086 / 节点 2,660，components 79 个可制造目标带实体引用；drop-name 全局 EntityRef 已链接 4,327/4,425（97.8%），未链接降至 98。
 - 商人/集团物品链接：去除 `(Hai-Luk)`、`(Hok)`、`(Old Man Suumbaat)`、`(Teasonai)` 等商人后缀匹配 catalog 物品（鱼叉/鱼饵/切割器/Exodia 等）；新增集团表情 144、披饰 296、Stencil 15、Simulacrum 15、ShipDecorations/装饰字典实体；数量前缀与 `*` 后缀支持（`10X Universal Medallions`、`1000X Ducats`、`Omni Forma*` 等）。
 - 别名规则增强：`Mod (Frame/Weapon)` 括号后缀链接到对应 MOD（如 `Neutralizing Justice (Miter)` → 抵消正义（米特尔））；`x10`/`(x5)`/`2X` 等数量蓝图与宝石/合金/飞船/Archwing 蓝图链接到 components，并保留 quantity；`Skin/Syandana` 等外观与 operator 护甲接入 cosmetics。
-- 与 WFNexus server/web/mobile 的迁移另行安排。
+- 已接入 WFNexus：`wfnexus-server` 的 catalog/codex/relics/library/crafting/market/invigoration 旧模块已切换读取本快照分片并保留旧 API 契约，新增 `components/cosmetics/currencies/consumables/railjack` 扩展资料库 API 及离线包；Web、Mobile、Desktop、Harmony 均已接入。Riven 旧模块仍使用服务器侧生成快照，待评分数据合并后再迁移。
+- 修复遗物同名重复奖励（如 Meso D1 的两个 Forma 蓝图）被去重的问题；catalog 实体掉落保留 WFCD 原始来源并与官方掉落表合并。

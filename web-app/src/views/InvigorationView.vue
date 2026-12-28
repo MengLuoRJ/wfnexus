@@ -34,6 +34,7 @@ interface ComputeRequest {
   peek?: boolean
 }
 
+const props = defineProps<{ embedded?: boolean }>()
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
@@ -42,7 +43,9 @@ const preferences = usePreferencesStore()
 const apiLang = computed(() => toWorldStateLang(preferences.locale))
 const supported = computed(() => preferences.realm === 'global')
 
-useHead({ title: computed(() => t('meta.invigorationTitle')) })
+if (!props.embedded) {
+  useHead({ title: computed(() => t('meta.invigorationTitle')) })
+}
 
 const { data: session } = useQuery(sessionQueryOptions)
 const user = computed(() => session.value?.user ?? null)
@@ -64,16 +67,29 @@ const pool = computed(() => options.value?.pool ?? [])
 const currentWeekIndex = computed(() => options.value?.meta.weekIndex ?? null)
 const resetsAt = computed(() => options.value?.meta.resetsAt ?? null)
 
-const appliedName = computed(() => normalizeInvigorationPlayerName(String(route.query.name ?? '')))
-const appliedPrev = computed(() =>
-  String(route.query.prev ?? '')
-    .split(',')
-    .map((part) => part.trim())
-    .filter(Boolean),
-)
-const appliedPeek = computed(() => route.query.peek === '1')
+const localAppliedName = ref('')
+const localAppliedPrev = ref<string[]>([])
+const localAppliedPeek = ref(false)
 
-const nameInput = ref('')
+const appliedName = computed(() =>
+  props.embedded
+    ? localAppliedName.value
+    : normalizeInvigorationPlayerName(String(route.query.name ?? '')),
+)
+const appliedPrev = computed(() =>
+  props.embedded
+    ? localAppliedPrev.value
+    : String(route.query.prev ?? '')
+        .split(',')
+        .map((part) => part.trim())
+        .filter(Boolean),
+)
+const appliedPeek = computed(() =>
+  props.embedded ? localAppliedPeek.value : route.query.peek === '1',
+)
+
+const DEFAULT_GAME_NAME = 'Tenno'
+const nameInput = ref(DEFAULT_GAME_NAME)
 const prevSelections = ref<string[]>(['', '', ''])
 const peekInput = ref(false)
 const formError = ref('')
@@ -81,7 +97,7 @@ const formError = ref('')
 watch(
   [appliedName, appliedPrev, appliedPeek],
   () => {
-    nameInput.value = appliedName.value
+    nameInput.value = appliedName.value || DEFAULT_GAME_NAME
     prevSelections.value = [
       appliedPrev.value[0] ?? '',
       appliedPrev.value[1] ?? '',
@@ -218,8 +234,9 @@ const resultErrorCode = computed(() => getApiErrorCode(resultErrorObj.value))
 const poolNameByUniqueName = computed(
   () => new Map(pool.value.map((entry) => [entry.uniqueName, entry.name])),
 )
+const PREV_NONE = '__none__'
 const prevSelectItems = computed(() => [
-  { value: '', label: t('invigoration.prevNone') },
+  { value: PREV_NONE, label: t('invigoration.prevNone') },
   ...pool.value.map((entry) => ({
     value: entry.uniqueName,
     label: `${entry.name} (${entry.codename})`,
@@ -228,7 +245,7 @@ const prevSelectItems = computed(() => [
 
 function setPrevSelection(index: number, value: string) {
   const next = [...prevSelections.value]
-  next[index] = value
+  next[index] = value === PREV_NONE ? '' : value
   prevSelections.value = next
 }
 
@@ -240,6 +257,12 @@ function submitSearch() {
   }
   formError.value = ''
   const prev = prevSelections.value.map((suit) => suit.trim()).filter(Boolean)
+  if (props.embedded) {
+    localAppliedName.value = name
+    localAppliedPrev.value = prev
+    localAppliedPeek.value = peekInput.value
+    return
+  }
   const query: Record<string, string> = { name }
   if (prev.length > 0) query.prev = prev.join(',')
   if (peekInput.value) query.peek = '1'
@@ -249,7 +272,7 @@ function submitSearch() {
 const observedSelections = ref<string[]>(['', '', ''])
 function setObservedSelection(index: number, value: string) {
   const next = [...observedSelections.value]
-  next[index] = value
+  next[index] = value === PREV_NONE ? '' : value
   observedSelections.value = next
 }
 function fillObservedFromResult() {
@@ -333,22 +356,6 @@ async function saveObservedSelection() {
   }
 }
 
-async function saveCurrentResult() {
-  if (!canFillFromResult.value || !result.value) return
-  recordMessage.value = ''
-  recordError.value = ''
-  const suits = result.value.pairs.map((pair) => pair.warframe.uniqueName)
-  observedSelections.value = suits
-  saveBusy.value = true
-  try {
-    if (await persistConfirmRecord(suits)) {
-      recordMessage.value = t('invigoration.recordSaved')
-    }
-  } finally {
-    saveBusy.value = false
-  }
-}
-
 async function removeRecord(record: InvigorationRecord) {
   recordMessage.value = ''
   recordError.value = ''
@@ -402,7 +409,7 @@ const basisColor = computed(() => {
 
 <template>
   <div class="space-y-6" data-testid="invigoration-page">
-    <div>
+    <div v-if="!embedded">
       <div class="flex flex-wrap items-center gap-2">
         <h1 class="text-2xl font-bold tracking-tight text-highlighted">
           {{ t('invigoration.title') }}
@@ -480,7 +487,7 @@ const basisColor = computed(() => {
                 <USelect
                   v-for="index in 3"
                   :key="index"
-                  :model-value="prevSelections[index - 1] ?? ''"
+                  :model-value="prevSelections[index - 1] || PREV_NONE"
                   :items="prevSelectItems"
                   value-key="value"
                   label-key="label"
@@ -607,7 +614,7 @@ const basisColor = computed(() => {
                 <USelect
                   v-for="index in 3"
                   :key="index"
-                  :model-value="observedSelections[index - 1] ?? ''"
+                  :model-value="observedSelections[index - 1] || PREV_NONE"
                   :items="prevSelectItems"
                   value-key="value"
                   label-key="label"

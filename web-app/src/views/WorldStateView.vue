@@ -28,6 +28,8 @@ import WorldStateItemIcon from '@/components/WorldStateItemIcon.vue'
 import WorldStateRewardTable from '@/components/WorldStateRewardTable.vue'
 import WorldStateSteelPathShop from '@/components/WorldStateSteelPathShop.vue'
 import WorldStateTraderInventory from '@/components/WorldStateTraderInventory.vue'
+import AcrithisShopPanel from '@/components/AcrithisShopPanel.vue'
+import InvigorationView from '@/views/InvigorationView.vue'
 import { buildSystemTasks, type SystemTask } from '@/lib/todos'
 import { readRealmScopedItem, realmStorageKey } from '@/lib/realm-storage'
 import type { AppRealm } from '@/lib/locale'
@@ -71,6 +73,8 @@ const PANEL_KEYS = [
   'alerts',
   'invasions',
   'events',
+  'operations',
+  'conclave',
 ] as const
 type PanelKey = (typeof PANEL_KEYS)[number]
 const DEFAULT_PANELS: PanelKey[] = [
@@ -102,12 +106,16 @@ type ViewKey =
   | 'ergoGlast'
   | 'eleanor'
   | 'teshinShop'
+  | 'acrithisShop'
   | 'darvo'
   | 'arbitration'
   | 'sentient'
   | 'alertsInvasions'
   | 'events'
+  | 'operations'
+  | 'conclave'
   | 'calendar'
+  | 'invigoration'
   | `bounty:${BountyHubId}`
 
 interface NavItem {
@@ -576,10 +584,7 @@ function loadSelectedPanels(realm: AppRealm = preferences.realm): PanelKey[] {
     if (!stored) return [...DEFAULT_PANELS]
     const parsed: unknown = JSON.parse(stored)
     if (!Array.isArray(parsed)) return [...DEFAULT_PANELS]
-    const migrated = parsed.map((entry) => {
-      if (entry === 'operations' || entry === 'events' || entry === 'news') return 'events'
-      return entry
-    })
+    const migrated = parsed.map((entry) => (entry === 'news' ? 'events' : entry))
     return parseSelectedPanels(migrated)
   } catch {
     return [...DEFAULT_PANELS]
@@ -778,6 +783,7 @@ const navGroups = computed<NavGroup[]>(() => [
       { key: 'ergoGlast', label: t('worldstate.nav.ergoGlast') },
       { key: 'eleanor', label: t('worldstate.nav.eleanor') },
       { key: 'teshinShop', label: t('worldstate.nav.teshinShop') },
+      { key: 'acrithisShop', label: t('worldstate.nav.acrithisShop') },
       { key: 'darvo', label: t('worldstate.nav.darvo') },
       { key: 'flashSales', label: t('worldstate.nav.flashSales') },
     ],
@@ -803,9 +809,18 @@ const navGroups = computed<NavGroup[]>(() => [
     items: [{ key: 'events', label: t('worldstate.nav.events') }],
   },
   {
+    key: 'operations',
+    label: t('worldstate.nav.operations'),
+    items: [{ key: 'operations', label: t('worldstate.nav.operations') }],
+  },
+  {
     key: 'others',
     label: t('worldstate.nav.others'),
-    items: [{ key: 'sentient', label: t('worldstate.nav.sentient') }],
+    items: [
+      { key: 'conclave', label: t('worldstate.nav.conclave') },
+      { key: 'invigoration', label: t('invigoration.title') },
+      { key: 'sentient', label: t('worldstate.nav.sentient') },
+    ],
   },
 ])
 
@@ -859,6 +874,8 @@ const activeDescription = computed(() => {
       return t('worldstate.desc.eleanor')
     case 'teshinShop':
       return t('worldstate.desc.teshinShop')
+    case 'acrithisShop':
+      return t('worldstate.desc.acrithisShop')
     case 'darvo':
       return t('worldstate.desc.darvo')
     case 'arbitration':
@@ -869,12 +886,42 @@ const activeDescription = computed(() => {
       return t('worldstate.desc.alertsInvasions')
     case 'events':
       return t('worldstate.desc.events')
+    case 'operations':
+      return t('worldstate.desc.operations')
+    case 'conclave':
+      return t('worldstate.desc.conclave')
+    case 'invigoration':
+      return t('invigoration.subtitle')
     case 'calendar':
       return t('worldstate.desc.calendar')
     default:
       return ''
   }
 })
+
+function globalUpgradeEffect(upgrade: { upgrade: string; operationSymbol: string; value: number }): string {
+  return `${upgrade.upgrade} ${upgrade.operationSymbol}${upgrade.value}`.trim()
+}
+
+function conclaveCategoryLabel(categoryKey: string, fallback: string): string {
+  const key = `worldstate.conclave.categories.${categoryKey}`
+  return te(key) ? t(key) : fallback
+}
+
+function bountyRotationLabel(rotation: string): string {
+  if (rotation === 'all') return t('worldstate.bounty.rotationAll')
+  return t('worldstate.bounty.rotation', { rotation })
+}
+
+function alertTagLabel(tag: string | null | undefined): string | null {
+  if (!tag) return null
+  const key = `worldstate.alerts.tags.${tag}`
+  return te(key) ? t(key) : null
+}
+
+function formatStanding(value: number): string {
+  return value.toLocaleString(locale.value)
+}
 
 const vaultTrader = computed(() => data.value?.vaultTrader ?? null)
 const activeWeaponShop = computed<RotatingShop | null>(() => {
@@ -1456,18 +1503,6 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
         </UButton>
       </div>
     </div>
-
-    <UCard data-testid="worldstate-invigoration-entry">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="min-w-0">
-          <h2 class="text-base font-semibold text-highlighted">{{ t('invigoration.title') }}</h2>
-          <p class="mt-1 text-sm text-muted">{{ t('invigoration.subtitle') }}</p>
-        </div>
-        <UButton :to="{ name: 'invigoration' }" color="primary" variant="soft" size="sm" icon="i-tabler-flame">
-          {{ t('invigoration.query') }}
-        </UButton>
-      </div>
-    </UCard>
 
     <UCard v-if="isPending">
       <div class="space-y-4" data-testid="worldstate-loading">
@@ -2247,6 +2282,9 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                         <UBadge v-if="data.nightwave?.season" color="secondary" variant="soft" size="sm">
                           {{ t('worldstate.nightwave.season', { season: data.nightwave.season }) }}
                         </UBadge>
+                        <span v-if="data.nightwave?.expiry" class="text-xs text-muted">
+                          {{ t('worldstate.nightwave.seasonEnd') }}{{ colon }} {{ remainingLabel(data.nightwave.expiry) }}
+                        </span>
                       </div>
                       <UButton
                         variant="link"
@@ -2391,6 +2429,15 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                           :icon="factionIcon(faction.faction, faction.factionKey)"
                           :label="factionBadgeLabel(faction.faction, faction.factionKey)"
                         />
+                      </div>
+                      <div
+                        v-if="entry.personalModifiers.length"
+                        class="mt-2 rounded-md border border-default/70 bg-elevated/20 px-2.5 py-1.5 text-xs text-muted"
+                      >
+                        {{ t('worldstate.archimedea.personalModifiers') }}{{ colon }}
+                        <span class="text-toned">
+                          {{ entry.personalModifiers.map((modifier) => modifier.name).join(' · ') }}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -2702,40 +2749,177 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                       </UButton>
                     </div>
                   </template>
-                  <ul v-if="data.events.length" class="space-y-2">
-                    <li
-                      v-for="event in data.events.slice(0, 3)"
-                      :key="event.id"
-                      class="rounded-lg border border-default px-3 py-2 text-sm"
+                  <div class="space-y-2">
+                    <div
+                      v-if="data.globalUpgrades.length"
+                      class="space-y-1.5"
+                      data-testid="global-upgrades-card"
                     >
-                      <div class="flex items-center justify-between gap-2">
-                        <span class="min-w-0 truncate font-medium text-highlighted">
-                          {{ event.description }}
+                      <div class="text-xs font-medium text-muted">
+                        {{ t('worldstate.events.globalUpgrades') }}
+                      </div>
+                      <div
+                        v-for="upgrade in data.globalUpgrades"
+                        :key="upgrade.id"
+                        class="flex items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm"
+                      >
+                        <span class="flex min-w-0 items-center gap-1.5">
+                          <UIcon name="i-tabler-bolt" class="size-4 shrink-0 text-primary" />
+                          <span class="min-w-0 truncate font-medium text-highlighted">
+                            {{ globalUpgradeEffect(upgrade) }}
+                          </span>
                         </span>
-                        <UBadge v-if="event.expiry" color="warning" variant="soft" size="sm" class="shrink-0">
-                          {{ remainingLabel(event.expiry) }}
+                        <UBadge v-if="upgrade.expiry" color="primary" variant="soft" size="sm" class="shrink-0">
+                          {{ remainingLabel(upgrade.expiry) }}
                         </UBadge>
                       </div>
-                      <div v-if="event.faction" class="mt-1.5">
-                        <WorldStateFactionBadge
-                          :icon="factionIcon(event.faction)"
-                          :label="factionBadgeLabel(event.faction)"
-                        />
+                    </div>
+                    <div
+                      v-if="data.constructionProgress"
+                      class="space-y-2 rounded-lg border border-default px-3 py-2 text-sm"
+                      data-testid="tactical-alerts-card"
+                    >
+                      <div class="text-xs font-medium text-muted">
+                        {{ t('worldstate.events.tacticalAlerts') }}
                       </div>
-                      <div v-if="event.maximumScore > 0" class="mt-2">
-                        <div class="h-1.5 overflow-hidden rounded-full bg-elevated">
-                          <div
-                            class="h-full rounded-full bg-primary"
-                            :style="{ width: `${eventProgress(event)}%` }"
+                      <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-xs">
+                        <span class="text-toned">{{ t('worldstate.events.fomorian') }}</span>
+                        <span class="tabular-nums text-muted">{{ data.constructionProgress.fomorianProgress }}%</span>
+                        <div class="col-span-2 h-1.5 overflow-hidden rounded-full bg-elevated">
+                          <div class="h-full rounded-full bg-danger" :style="{ width: `${clampPercent(data.constructionProgress.fomorianProgress)}%` }" />
+                        </div>
+                      </div>
+                      <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-xs">
+                        <span class="text-toned">{{ t('worldstate.events.razorback') }}</span>
+                        <span class="tabular-nums text-muted">{{ data.constructionProgress.razorbackProgress }}%</span>
+                        <div class="col-span-2 h-1.5 overflow-hidden rounded-full bg-elevated">
+                          <div class="h-full rounded-full bg-warning" :style="{ width: `${clampPercent(data.constructionProgress.razorbackProgress)}%` }" />
+                        </div>
+                      </div>
+                    </div>
+                    <ul v-if="data.events.length" class="space-y-2">
+                      <li
+                        v-for="event in data.events.slice(0, 3)"
+                        :key="event.id"
+                        class="rounded-lg border border-default px-3 py-2 text-sm"
+                      >
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="min-w-0 truncate font-medium text-highlighted">
+                            {{ event.description }}
+                          </span>
+                          <UBadge v-if="event.expiry" color="warning" variant="soft" size="sm" class="shrink-0">
+                            {{ remainingLabel(event.expiry) }}
+                          </UBadge>
+                        </div>
+                        <div v-if="event.faction" class="mt-1.5">
+                          <WorldStateFactionBadge
+                            :icon="factionIcon(event.faction)"
+                            :label="factionBadgeLabel(event.faction)"
                           />
                         </div>
-                        <p class="mt-1 text-xs text-muted">
-                          {{ t('worldstate.events.progress', { current: event.currentScore, max: event.maximumScore }) }}
-                        </p>
-                      </div>
-                    </li>
-                  </ul>
-                  <p v-else class="text-sm text-muted">{{ t('worldstate.events.empty') }}</p>
+                        <div v-if="event.maximumScore > 0" class="mt-2">
+                          <div class="h-1.5 overflow-hidden rounded-full bg-elevated">
+                            <div
+                              class="h-full rounded-full bg-primary"
+                              :style="{ width: `${eventProgress(event)}%` }"
+                            />
+                          </div>
+                          <p class="mt-1 text-xs text-muted">
+                            {{ t('worldstate.events.progress', { current: event.currentScore, max: event.maximumScore }) }}
+                          </p>
+                        </div>
+                      </li>
+                    </ul>
+                    <p
+                      v-if="!data.globalUpgrades.length && !data.events.length && !data.constructionProgress"
+                      class="text-sm text-muted"
+                    >
+                      {{ t('worldstate.events.empty') }}
+                    </p>
+                  </div>
+                </UCard>
+
+                <UCard
+                  v-else-if="panel === 'operations'"
+                  class="rounded-2xl border-default/70 bg-elevated/15 shadow-sm"
+                  :data-testid="`worldstate-panel-card-${panel}`"
+                >
+                  <template #header>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <h3 class="font-semibold text-highlighted">
+                        {{ t('worldstate.panels.items.operations') }}
+                      </h3>
+                      <UButton
+                        variant="link"
+                        color="primary"
+                        size="sm"
+                        class="px-0"
+                        @click="selectView('operations')"
+                      >
+                        {{ t('worldstate.panels.viewDetail') }}
+                      </UButton>
+                    </div>
+                  </template>
+                  <div class="space-y-3 text-sm">
+                    <ul v-if="data.constructionProjects.length" class="space-y-1.5">
+                      <li
+                        v-for="project in data.constructionProjects"
+                        :key="project.id"
+                        class="rounded-lg border border-default px-3 py-2"
+                      >
+                        <div class="font-medium text-highlighted">{{ project.name }} · {{ project.node }}</div>
+                        <div v-if="project.tasks.length" class="mt-1 text-xs text-muted">
+                          {{ project.tasks.join(' · ') }}
+                        </div>
+                      </li>
+                    </ul>
+                    <p v-else class="text-sm text-muted">
+                      {{ t('worldstate.operations.empty') }}
+                    </p>
+                  </div>
+                </UCard>
+
+                <UCard
+                  v-else-if="panel === 'conclave'"
+                  class="rounded-2xl border-default/70 bg-elevated/15 shadow-sm"
+                  :data-testid="`worldstate-panel-card-${panel}`"
+                >
+                  <template #header>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <h3 class="font-semibold text-highlighted">
+                        {{ t('worldstate.panels.items.conclave') }}
+                      </h3>
+                      <UButton
+                        variant="link"
+                        color="primary"
+                        size="sm"
+                        class="px-0"
+                        @click="selectView('conclave')"
+                      >
+                        {{ t('worldstate.panels.viewDetail') }}
+                      </UButton>
+                    </div>
+                  </template>
+                  <div v-if="data.conclaveChallenges.length" class="space-y-2">
+                    <div class="flex flex-wrap items-center gap-2 text-xs text-muted">
+                      <span>{{ t('worldstate.conclave.daily') }}{{ colon }} {{ data.conclaveChallenges.filter((challenge) => challenge.isDaily).length }}</span>
+                      <span>·</span>
+                      <span>{{ t('worldstate.conclave.weekly') }}{{ colon }} {{ data.conclaveChallenges.filter((challenge) => !challenge.isDaily && !challenge.isRoot).length }}</span>
+                    </div>
+                    <ul class="space-y-1.5">
+                      <li
+                        v-for="challenge in data.conclaveChallenges.filter((entry) => !entry.isRoot).slice(0, 3)"
+                        :key="challenge.id"
+                        class="flex items-start justify-between gap-2 rounded-lg border border-default px-3 py-2 text-sm"
+                      >
+                        <span class="min-w-0 truncate text-toned">{{ challenge.title }}</span>
+                        <span class="shrink-0 text-xs text-muted">
+                          {{ conclaveCategoryLabel(challenge.categoryKey, challenge.category) }}
+                        </span>
+                      </li>
+                    </ul>
+                  </div>
+                  <p v-else class="text-sm text-muted">{{ t('worldstate.conclave.empty') }}</p>
                 </UCard>
 
               </template>
@@ -2973,6 +3157,12 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                         <UBadge v-if="job.isVault" color="secondary" variant="soft" size="sm">
                           {{ t('worldstate.bounty.vault') }}
                         </UBadge>
+                        <UBadge v-if="job.masteryReq" color="neutral" variant="soft" size="sm">
+                          {{ t('worldstate.bounty.masteryReq', { mr: job.masteryReq }) }}
+                        </UBadge>
+                        <UBadge v-if="job.endless" color="primary" variant="soft" size="sm">
+                          {{ t('worldstate.bounty.endless') }}
+                        </UBadge>
                         <UBadge v-if="job.steelPathBonus" color="warning" variant="soft" size="sm">
                           {{ t('worldstate.bounty.steelPathBonus', { bonus: job.steelPathBonus }) }}
                         </UBadge>
@@ -3061,7 +3251,7 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                         >
                           <div class="flex items-center justify-between gap-2 text-xs">
                             <span class="font-medium text-toned">
-                              {{ t('worldstate.bounty.rotation', { rotation: rotation.rotation }) }}
+                              {{ bountyRotationLabel(rotation.rotation) }}
                             </span>
                             <span class="text-muted">{{ rotation.drops.length }}</span>
                           </div>
@@ -3312,6 +3502,25 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                         </div>
                       </div>
                       <div class="mt-3 space-y-3">
+                        <div
+                          v-if="entry.personalModifiers.length"
+                          class="rounded-lg border border-default p-3 text-sm"
+                          data-testid="archimedea-personal-modifiers"
+                        >
+                          <div class="text-xs font-semibold uppercase tracking-wide text-muted">
+                            {{ t('worldstate.archimedea.personalModifiers') }}
+                          </div>
+                          <div class="mt-2 grid gap-2 sm:grid-cols-2">
+                            <div
+                              v-for="modifier in entry.personalModifiers"
+                              :key="modifier.key"
+                              class="rounded-md border border-default/70 bg-elevated/20 px-2.5 py-2 text-xs"
+                            >
+                              <div class="font-medium text-highlighted">{{ modifier.name }}</div>
+                              <p class="mt-0.5 leading-5 text-muted">{{ modifier.description }}</p>
+                            </div>
+                          </div>
+                        </div>
                         <div
                           v-for="(mission, index) in entry.missions"
                           :key="`${entry.id}-${index}`"
@@ -3762,6 +3971,9 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                       :task="systemTaskBySource('nightwaveWeekly')"
                       :label="t('worldstate.nightwave.weekly')"
                     />
+                    <span v-if="data.nightwave?.expiry" class="text-xs text-muted">
+                      {{ t('worldstate.nightwave.seasonEnd') }}{{ colon }} {{ remainingLabel(data.nightwave.expiry) }}
+                    </span>
                     <span v-if="data.nightwave" class="text-xs text-muted">{{ data.nightwave.tag }}</span>
                   </div>
                 </div>
@@ -3883,8 +4095,43 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                 </dl>
                 <p class="text-xs text-muted">{{ traderTimeLabel(vaultTrader) }}</p>
                 <p class="text-xs text-muted">{{ t('worldstate.shops.vaultCurrencyNote') }}</p>
+                <div
+                  v-if="vaultTrader.nextRotation"
+                  class="rounded-xl border border-default bg-elevated/20 p-3.5"
+                  data-testid="vault-next-rotation"
+                >
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="text-xs uppercase tracking-wide text-muted">
+                      {{ t('worldstate.shops.nextRotation') }}
+                    </div>
+                    <UBadge color="neutral" variant="soft" size="sm">
+                      {{ t('worldstate.shops.nextRotationEnds', { time: formatDateTime(vaultTrader.nextRotation.expiresAt) }) }}
+                    </UBadge>
+                  </div>
+                  <div class="mt-1.5 font-medium text-highlighted">
+                    {{ vaultTrader.nextRotation.featuredName }}
+                  </div>
+                  <p v-if="vaultTrader.nextRotation.previewAt" class="mt-1 text-xs text-muted">
+                    {{ t('worldstate.shops.nextRotationPreview', { time: formatDateTime(vaultTrader.nextRotation.previewAt) }) }}
+                  </p>
+                </div>
                 <div class="border-t border-default pt-3">
-                  <WorldStateTraderInventory :items="vaultTrader.inventory ?? []" />
+                  <WorldStateTraderInventory
+                    :items="vaultTrader.inventory ?? []"
+                    :title="t('worldstate.shops.currentRotation')"
+                  />
+                </div>
+                <div v-if="vaultTrader.primeLegendsInventory?.length" class="border-t border-default pt-3">
+                  <WorldStateTraderInventory
+                    :items="vaultTrader.primeLegendsInventory"
+                    :title="t('worldstate.shops.primeLegends')"
+                  />
+                </div>
+                <div v-if="vaultTrader.evergreenInventory?.length" class="border-t border-default pt-3">
+                  <WorldStateTraderInventory
+                    :items="vaultTrader.evergreenInventory"
+                    :title="t('worldstate.shops.evergreen')"
+                  />
                 </div>
               </div>
               <p v-else class="text-sm text-muted">{{ t('worldstate.notAvailable') }}</p>
@@ -4462,9 +4709,17 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
                             <span>· {{ alert.missionType }} · {{ alert.node }}</span>
                           </div>
                         </div>
-                        <UBadge color="warning" variant="soft" size="sm">
-                          {{ remainingLabel(alert.expiry) }}
-                        </UBadge>
+                        <div class="flex flex-wrap items-center justify-end gap-1.5">
+                          <UBadge v-if="alertTagLabel(alert.tag)" color="secondary" variant="soft" size="sm">
+                            {{ alertTagLabel(alert.tag) }}
+                          </UBadge>
+                          <UBadge v-if="alert.maxWaveNum" color="secondary" variant="soft" size="sm">
+                            {{ t('worldstate.alerts.waves', { count: alert.maxWaveNum }) }}
+                          </UBadge>
+                          <UBadge color="warning" variant="soft" size="sm">
+                            {{ remainingLabel(alert.expiry) }}
+                          </UBadge>
+                        </div>
                       </div>
                       <div class="mt-2 flex flex-wrap gap-1.5">
                         <span
@@ -4633,63 +4888,211 @@ const arbitrationDayGroups = computed<ArbitrationDayGroup[]>(() => {
               <template #header>
                 <h3 class="font-semibold text-highlighted">{{ t('worldstate.sections.events') }}</h3>
               </template>
-              <div v-if="data.events.length" class="space-y-3">
-                <article
-                  v-for="event in data.events"
-                  :key="event.id"
-                  class="rounded-xl border border-default p-4"
-                >
-                  <div class="flex flex-wrap items-start justify-between gap-2">
-                    <div class="min-w-0">
-                      <h4 class="font-medium text-highlighted">{{ event.description }}</h4>
-                      <p v-if="event.node" class="mt-0.5 text-sm text-toned">
-                        {{ event.node }}
+              <div
+                v-if="data.globalUpgrades.length || data.events.length || data.constructionProgress"
+                class="space-y-4"
+              >
+                <section v-if="data.globalUpgrades.length" data-testid="global-upgrades-section">
+                  <h4 class="text-sm font-semibold text-highlighted">
+                    {{ t('worldstate.events.globalUpgrades') }}
+                  </h4>
+                  <div class="mt-2 grid gap-2 sm:grid-cols-2">
+                    <article
+                      v-for="upgrade in data.globalUpgrades"
+                      :key="upgrade.id"
+                      class="rounded-xl border border-primary/30 bg-primary/5 p-4"
+                    >
+                      <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                          <UIcon name="i-tabler-bolt" class="size-5 shrink-0 text-primary" />
+                          <h5 class="font-medium text-highlighted">{{ globalUpgradeEffect(upgrade) }}</h5>
+                        </div>
+                        <UBadge v-if="upgrade.expiry" color="primary" variant="soft" size="sm">
+                          {{ remainingLabel(upgrade.expiry) }}
+                        </UBadge>
+                      </div>
+                      <p v-if="upgrade.activation" class="mt-2 text-xs text-muted">
+                        {{ t('worldstate.events.startsAt') }}{{ colon }} {{ formatDateTime(upgrade.activation) }}
                       </p>
+                      <p v-if="upgrade.expiry" class="mt-0.5 text-xs text-muted">
+                        {{ t('worldstate.events.endsAt') }}{{ colon }} {{ formatDateTime(upgrade.expiry) }}
+                      </p>
+                    </article>
+                  </div>
+                </section>
+                <section v-if="data.constructionProgress" data-testid="tactical-alerts-section">
+                  <h4 class="text-sm font-semibold text-highlighted">
+                    {{ t('worldstate.events.tacticalAlerts') }}
+                  </h4>
+                  <p class="mt-1 text-xs text-muted">{{ t('worldstate.events.fleetNote') }}</p>
+                  <div class="mt-2 grid gap-3 sm:grid-cols-2">
+                    <article class="rounded-xl border border-default p-3.5 text-sm">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="font-medium text-highlighted">{{ t('worldstate.events.fomorian') }}</span>
+                        <span class="tabular-nums text-toned">{{ data.constructionProgress.fomorianProgress }}%</span>
+                      </div>
+                      <div class="mt-2 h-2 overflow-hidden rounded-full bg-elevated">
+                        <div
+                          class="h-full rounded-full bg-danger"
+                          :style="{ width: `${clampPercent(data.constructionProgress.fomorianProgress)}%` }"
+                        />
+                      </div>
+                    </article>
+                    <article class="rounded-xl border border-default p-3.5 text-sm">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="font-medium text-highlighted">{{ t('worldstate.events.razorback') }}</span>
+                        <span class="tabular-nums text-toned">{{ data.constructionProgress.razorbackProgress }}%</span>
+                      </div>
+                      <div class="mt-2 h-2 overflow-hidden rounded-full bg-elevated">
+                        <div
+                          class="h-full rounded-full bg-warning"
+                          :style="{ width: `${clampPercent(data.constructionProgress.razorbackProgress)}%` }"
+                        />
+                      </div>
+                    </article>
+                  </div>
+                </section>
+                <section v-if="data.events.length" class="space-y-3">
+                  <article
+                    v-for="event in data.events"
+                    :key="event.id"
+                    class="rounded-xl border border-default p-4"
+                  >
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                      <div class="min-w-0">
+                        <h4 class="font-medium text-highlighted">{{ event.description }}</h4>
+                        <p v-if="event.node" class="mt-0.5 text-sm text-toned">
+                          {{ event.node }}
+                        </p>
+                      </div>
+                      <UBadge v-if="event.expiry" color="warning" variant="soft" size="sm">
+                        {{ remainingLabel(event.expiry) }}
+                      </UBadge>
                     </div>
-                    <UBadge v-if="event.expiry" color="warning" variant="soft" size="sm">
-                      {{ remainingLabel(event.expiry) }}
-                    </UBadge>
-                  </div>
-                  <div v-if="event.faction" class="mt-2">
-                    <WorldStateFactionBadge
-                      :icon="factionIcon(event.faction)"
-                      :label="factionBadgeLabel(event.faction)"
-                    />
-                  </div>
-                  <div v-if="event.maximumScore > 0" class="mt-3">
-                    <div class="h-2 overflow-hidden rounded-full bg-elevated">
-                      <div
-                        class="h-full rounded-full bg-primary"
-                        :style="{ width: `${eventProgress(event)}%` }"
+                    <div v-if="event.faction" class="mt-2">
+                      <WorldStateFactionBadge
+                        :icon="factionIcon(event.faction)"
+                        :label="factionBadgeLabel(event.faction)"
                       />
                     </div>
-                    <div class="mt-1 flex justify-between text-xs text-muted">
-                      <span>
-                        {{
-                          t('worldstate.events.progress', {
-                            current: event.currentScore,
-                            max: event.maximumScore,
-                          })
-                        }}
-                      </span>
-                      <span>{{ eventProgress(event) }}%</span>
+                    <div v-if="event.maximumScore > 0" class="mt-3">
+                      <div class="h-2 overflow-hidden rounded-full bg-elevated">
+                        <div
+                          class="h-full rounded-full bg-primary"
+                          :style="{ width: `${eventProgress(event)}%` }"
+                        />
+                      </div>
+                      <div class="mt-1 flex justify-between text-xs text-muted">
+                        <span>
+                          {{
+                            t('worldstate.events.progress', {
+                              current: event.currentScore,
+                              max: event.maximumScore,
+                            })
+                          }}
+                        </span>
+                        <span>{{ eventProgress(event) }}%</span>
+                      </div>
                     </div>
-                  </div>
-                  <div
-                    v-if="event.activation || event.expiry"
-                    class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted"
-                  >
-                    <span v-if="event.activation">
-                      {{ t('worldstate.events.startsAt') }}{{ colon }} {{ formatDateTime(event.activation) }}
-                    </span>
-                    <span v-if="event.expiry">
-                      {{ t('worldstate.events.endsAt') }}{{ colon }} {{ formatDateTime(event.expiry) }}
-                    </span>
-                  </div>
-                </article>
+                    <div
+                      v-if="event.activation || event.expiry"
+                      class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted"
+                    >
+                      <span v-if="event.activation">
+                        {{ t('worldstate.events.startsAt') }}{{ colon }} {{ formatDateTime(event.activation) }}
+                      </span>
+                      <span v-if="event.expiry">
+                        {{ t('worldstate.events.endsAt') }}{{ colon }} {{ formatDateTime(event.expiry) }}
+                      </span>
+                    </div>
+                  </article>
+                </section>
               </div>
               <p v-else class="text-sm text-muted">{{ t('worldstate.events.empty') }}</p>
             </UCard>
+
+            <UCard v-else-if="activeView === 'operations'" data-testid="operations-view">
+              <template #header>
+                <h3 class="font-semibold text-highlighted">{{ t('worldstate.sections.operations') }}</h3>
+              </template>
+              <div v-if="data.constructionProjects.length" class="space-y-4">
+                <section data-testid="construction-projects-section">
+                  <h4 class="text-sm font-semibold text-highlighted">
+                    {{ t('worldstate.operations.projects') }}
+                  </h4>
+                  <div class="mt-2 space-y-3">
+                    <article
+                      v-for="project in data.constructionProjects"
+                      :key="project.id"
+                      class="rounded-xl border border-default p-4"
+                    >
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h5 class="font-medium text-highlighted">{{ project.name }} · {{ project.node }}</h5>
+                        <UBadge v-if="project.activation" color="neutral" variant="soft" size="sm">
+                          {{ t('worldstate.operations.startedAt') }} {{ formatDateTime(project.activation) }}
+                        </UBadge>
+                      </div>
+                      <p v-for="tooltip in project.tooltips" :key="tooltip" class="mt-2 text-sm text-toned">
+                        {{ tooltip }}
+                      </p>
+                      <ul v-if="project.tasks.length" class="mt-3 grid gap-2 sm:grid-cols-2">
+                        <li
+                          v-for="task in project.tasks"
+                          :key="task"
+                          class="rounded-lg border border-default bg-elevated/20 px-3 py-2 text-xs text-toned"
+                        >
+                          {{ task }}
+                        </li>
+                      </ul>
+                    </article>
+                  </div>
+                </section>
+              </div>
+              <p v-else class="text-sm text-muted">{{ t('worldstate.operations.empty') }}</p>
+            </UCard>
+
+            <UCard v-else-if="activeView === 'conclave'" data-testid="conclave-view">
+              <template #header>
+                <h3 class="font-semibold text-highlighted">{{ t('worldstate.sections.conclave') }}</h3>
+              </template>
+              <div v-if="data.conclaveChallenges.length" class="grid gap-3 md:grid-cols-2">
+                <article
+                  v-for="challenge in data.conclaveChallenges"
+                  :key="challenge.id"
+                  class="rounded-xl border border-default p-3.5"
+                >
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div class="font-medium text-highlighted">{{ challenge.title }}</div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <UBadge color="neutral" variant="soft" size="sm">
+                        {{ conclaveCategoryLabel(challenge.categoryKey, challenge.category) }}
+                      </UBadge>
+                      <UBadge v-if="challenge.standing > 0" color="primary" variant="soft" size="sm">
+                        {{ t('worldstate.conclave.standing', { value: formatStanding(challenge.standing) }) }}
+                      </UBadge>
+                    </div>
+                  </div>
+                  <p class="mt-1.5 text-sm text-toned">{{ challenge.description }}</p>
+                  <div class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
+                    <span v-if="challenge.mode">{{ t('worldstate.conclave.mode') }}{{ colon }} {{ challenge.mode }}</span>
+                    <span v-if="challenge.amount > 0">{{ t('worldstate.conclave.amount') }}{{ colon }} {{ challenge.amount }}</span>
+                    <span v-if="challenge.expiry">{{ remainingLabel(challenge.expiry) }}</span>
+                  </div>
+                </article>
+              </div>
+              <p v-else class="text-sm text-muted">{{ t('worldstate.conclave.empty') }}</p>
+            </UCard>
+
+            <UCard v-else-if="activeView === 'acrithisShop'" data-testid="acrithis-shop-view">
+              <template #header>
+                <h3 class="font-semibold text-highlighted">{{ t('worldstate.sections.acrithisShop') }}</h3>
+              </template>
+              <AcrithisShopPanel :shop="data.acrithisShop" />
+            </UCard>
+
+            <div v-else-if="activeView === 'invigoration'" data-testid="invigoration-view">
+              <InvigorationView embedded />
+            </div>
 
             <UCard v-else-if="activeView === 'calendar'" data-testid="calendar-view">
               <template #header>

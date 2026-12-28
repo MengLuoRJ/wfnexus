@@ -164,6 +164,8 @@ function makeWorldState(overrides: Partial<WorldStateDto> = {}): WorldStateDto {
       season: 10,
       tag: 'Tag',
       phase: 1,
+      activation,
+      expiry: weekly,
       activeChallenges: [
         makeChallenge({ id: 'd1', isDaily: true }),
         makeChallenge({ id: 'd2', isDaily: true }),
@@ -194,6 +196,7 @@ function makeWorldState(overrides: Partial<WorldStateDto> = {}): WorldStateDto {
         typeKey: 'deep',
         activation,
         expiry: weekly,
+        personalModifiers: [],
         missions: [
           {
             faction: 'Corpus',
@@ -211,6 +214,11 @@ function makeWorldState(overrides: Partial<WorldStateDto> = {}): WorldStateDto {
     clanWeekly: { weeks: [], updatedAt: weekly, expiresAt: weekly },
     alerts: [],
     invasions: [],
+    globalUpgrades: [],
+    constructionProgress: null,
+    constructionProjects: [],
+    conclaveChallenges: [],
+    acrithisShop: { sourceVersion: 'test', dataGeneratedAt: activation, sections: [] },
     news: [],
     events: [
       {

@@ -5,6 +5,7 @@ import WorldStateItemIcon from '@/components/WorldStateItemIcon.vue'
 
 defineProps<{
   items: VoidTraderItem[]
+  title?: string
 }>()
 
 const { t } = useI18n()
@@ -20,7 +21,7 @@ function formatNumber(value: number): string {
 
 <template>
   <div class="space-y-2">
-    <h4 class="text-sm font-medium text-highlighted">{{ t('worldstate.shops.inventory') }}</h4>
+    <h4 class="text-sm font-medium text-highlighted">{{ title ?? t('worldstate.shops.inventory') }}</h4>
     <ul v-if="items.length" class="grid gap-2 sm:grid-cols-2">
       <li
         v-for="item in items"

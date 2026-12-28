@@ -168,6 +168,8 @@ export interface BountyJob {
   steelPathBonus?: number
   isVault?: boolean
   locationTag?: string | null
+  masteryReq?: number | null
+  endless?: boolean
   stageStandings: number[]
   rewards: BountyRotation[]
 }
@@ -199,6 +201,19 @@ export interface VoidTrader {
   expiry: string
   active: boolean
   inventory: VoidTraderItem[]
+}
+
+export interface PrimeVaultRotation {
+  featuredName: string
+  featuredUniqueName: string
+  previewAt: string | null
+  expiresAt: string
+}
+
+export interface PrimeVaultTrader extends VoidTrader {
+  evergreenInventory: VoidTraderItem[]
+  primeLegendsInventory: VoidTraderItem[]
+  nextRotation: PrimeVaultRotation | null
 }
 
 export interface FlashSale {
@@ -275,6 +290,8 @@ export interface Nightwave {
   season: number | null
   tag: string | null
   phase: number | null
+  activation: string | null
+  expiry: string | null
   activeChallenges: NightwaveChallenge[]
 }
 
@@ -319,6 +336,12 @@ export interface ArchimedeaRisk {
   isHard: boolean
 }
 
+export interface ArchimedeaPersonalModifier {
+  key: string
+  name: string
+  description: string
+}
+
 export interface ArchimedeaMission {
   faction: string
   factionKey: string
@@ -341,6 +364,7 @@ export interface Archimedea {
   typeKey: string
   activation: string
   expiry: string
+  personalModifiers: ArchimedeaPersonalModifier[]
   missions: ArchimedeaMission[]
   rewards: ArchimedeaRewardStep[]
 }
@@ -420,6 +444,8 @@ export interface Alert {
   factionKey: string
   minEnemyLevel: number
   maxEnemyLevel: number
+  maxWaveNum?: number | null
+  tag?: string | null
   rewards: {
     items: RewardItem[]
     credits: number
@@ -545,6 +571,86 @@ export interface ClanWeekly {
   expiresAt: string | null
 }
 
+export interface GlobalUpgrade {
+  id: string
+  upgradeKey: string
+  upgrade: string
+  operationKey: string
+  operation: string
+  operationSymbol: string
+  value: number
+  activation: string | null
+  expiry: string | null
+}
+
+export interface ConstructionProgress {
+  fomorianProgress: number
+  razorbackProgress: number
+  unknownProgress: number
+}
+
+export interface ConstructionProject {
+  id: string
+  tag: string
+  name: string
+  nodeKey: string
+  node: string
+  activation: string | null
+  tasks: string[]
+  tooltips: string[]
+}
+
+export interface ConclaveChallenge {
+  id: string
+  categoryKey: string
+  category: string
+  title: string
+  description: string
+  mode: string
+  amount: number
+  standing: number
+  isDaily: boolean
+  isRoot: boolean
+  activation: string | null
+  expiry: string | null
+}
+
+export interface AcrithisShopPrice {
+  uniqueName: string
+  name: string
+  iconUrl: string | null
+  minCount: number | null
+  maxCount: number | null
+}
+
+export interface AcrithisShopItem {
+  uniqueName: string
+  name: string
+  iconUrl: string | null
+  quantity: number
+  purchaseLimit: number | null
+  probability: number | null
+  prices: AcrithisShopPrice[]
+}
+
+export interface AcrithisShopSection {
+  key: string
+  rotationHours: number | null
+  durationMinHours: number | null
+  durationMaxHours: number | null
+  pickCount: number | null
+  poolSize: number
+  randomizedPrice: boolean
+  pricePool: AcrithisShopPrice[]
+  items: AcrithisShopItem[]
+}
+
+export interface AcrithisShop {
+  sourceVersion: string
+  dataGeneratedAt: string
+  sections: AcrithisShopSection[]
+}
+
 export interface WorldStateDto {
   meta: WorldStateMeta
   world: WorldClock
@@ -557,7 +663,7 @@ export interface WorldStateDto {
   arbitrationExchange?: ArbitrationExchange
   bounties: BountyGroup[]
   voidTrader: VoidTrader | null
-  vaultTrader: VoidTrader | null
+  vaultTrader: PrimeVaultTrader | null
   flashSales: FlashSale[]
   weaponShops: RotatingShop[]
   darvo: DarvoDeal | null
@@ -569,6 +675,11 @@ export interface WorldStateDto {
   alerts: Alert[]
   invasions: Invasion[]
   events: WorldEvent[]
+  globalUpgrades: GlobalUpgrade[]
+  constructionProgress: ConstructionProgress | null
+  constructionProjects: ConstructionProject[]
+  conclaveChallenges: ConclaveChallenge[]
+  acrithisShop: AcrithisShop
   news: Activity[]
   sentientOutpost: SentientOutpost | null
   calendar: Calendar | null

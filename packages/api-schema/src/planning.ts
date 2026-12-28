@@ -3,8 +3,6 @@
  * Generated from wfnexus-server/src/public-api/planning.ts — do not edit by hand.
  */
 
-import type { WorldStateLang } from './worldstate'
-
 export type PlanningRealm = 'global' | 'cn'
 
 export type MaterialSource = 'resource' | 'crafting'

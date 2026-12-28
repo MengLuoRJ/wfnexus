@@ -3,7 +3,7 @@
  * Generated from wfnexus-server/src/public-api/fissures.ts — do not edit by hand.
  */
 
-import type { WorldStateLang, WorldStateMeta } from './worldstate'
+import type { WorldStateMeta } from './worldstate'
 
 export type FissureKind = 'normal' | 'steelPath' | 'voidStorm'
 

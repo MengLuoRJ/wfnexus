@@ -5,13 +5,7 @@
 
 import type { WorldStateLang } from './worldstate'
 
-export type CodexCategory =
-  | 'enemies'
-  | 'fish'
-  | 'conservation'
-  | 'objects'
-  | 'lore'
-  | 'quests'
+export type CodexCategory = 'enemies' | 'fish' | 'conservation' | 'objects' | 'lore' | 'quests'
 
 export interface CodexMeta {
   schemaVersion: 1

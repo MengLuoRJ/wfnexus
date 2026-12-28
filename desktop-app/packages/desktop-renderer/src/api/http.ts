@@ -1,5 +1,6 @@
-import axios from 'axios'
+import axios, { type AxiosResponse, type InternalAxiosRequestConfig } from 'axios'
 import { API_BASE_URL, CLIENT_HEADER, WEB_APP_URL } from '@/lib/env'
+import { tryGamedataOfflineRequest } from '@/lib/offline/gamedataCache'
 
 let authToken: string | null = null
 
@@ -20,6 +21,43 @@ export const http = axios.create({
     'X-WFN-Client': CLIENT_HEADER,
   },
 })
+
+const defaultAdapter = http.defaults.adapter
+
+function offlineLocalResponse(data: unknown, config: InternalAxiosRequestConfig): AxiosResponse {
+  return { data, status: 200, statusText: 'OK', headers: {}, config, request: null }
+}
+
+http.defaults.adapter = async (config) => {
+  const method = (config.method ?? 'get').toLowerCase()
+  const rawUrl = config.url ?? ''
+  const parsedUrl = new URL(rawUrl, 'http://local.invalid')
+  const path = parsedUrl.pathname
+  const params: Record<string, unknown> = {}
+  for (const [key, value] of parsedUrl.searchParams.entries()) params[key] = value
+  if (config.params && typeof config.params === 'object') {
+    for (const [key, value] of Object.entries(config.params as Record<string, unknown>)) {
+      if (value !== undefined && value !== null) params[key] = value
+    }
+  }
+  const canUseLocal =
+    method === 'get' &&
+    (path === '/api/v1/gamedata/overview' ||
+      /^\/api\/v1\/(components|cosmetics|currencies|consumables|railjack)(\/|$)/.test(path))
+  if (canUseLocal) {
+    const local = await tryGamedataOfflineRequest(path, params)
+    if (local !== undefined) return offlineLocalResponse(local, config)
+  }
+  try {
+    return await axios.getAdapter(defaultAdapter)(config)
+  } catch (error) {
+    if (canUseLocal && axios.isAxiosError(error) && !error.response) {
+      const local = await tryGamedataOfflineRequest(path, params)
+      if (local !== undefined) return offlineLocalResponse(local, config)
+    }
+    throw error
+  }
+}
 
 const IMAGE_PATH_PATTERN = /^\/[A-Za-z0-9_./-]+\.(?:webp|png|jpe?g|svg|gif)$/i
 const BUNDLED_ASSET_PREFIXES = ['/codex/', '/worldstate/']

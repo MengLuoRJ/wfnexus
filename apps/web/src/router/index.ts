@@ -199,6 +199,16 @@ const router = createRouter({
     { path: '/codex/objects', redirect: { name: 'codex-objects' } },
     { path: '/codex/lore', redirect: { name: 'codex-lore' } },
     {
+      path: '/gamedata',
+      name: 'gamedata-home',
+      component: () => import('@/views/GamedataView.vue'),
+    },
+    {
+      path: '/gamedata/:module/:id',
+      name: 'gamedata-detail',
+      component: () => import('@/views/GamedataDetailView.vue'),
+    },
+    {
       path: '/planning',
       name: 'planning',
       component: () => import('@/views/PlanningView.vue'),

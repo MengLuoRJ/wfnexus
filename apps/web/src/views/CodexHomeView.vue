@@ -4,6 +4,7 @@ import { useHead } from '@unhead/vue'
 import { useQuery } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import { fetchCodexCategories } from '@/api/codex'
+import { fetchGamedataOverview } from '@/api/gamedata'
 import { fetchItemsResources, fetchMods } from '@/api/database'
 import {
   fetchLibraryGlyphs,
@@ -17,6 +18,7 @@ import {
   CODEX_SECTION_ROUTES,
   type CodexSectionKey,
 } from '@/lib/codex'
+import { GAMEDATA_HOME_ICON } from '@/lib/gamedata'
 import { usePreferencesStore } from '@/stores/preferences'
 
 const { t } = useI18n()
@@ -81,6 +83,19 @@ const titlesQuery = useQuery({
   queryFn: () => fetchLibraryTitles(apiLang.value),
   staleTime: 5 * 60_000,
   retry: 1,
+})
+
+const gamedataOverviewQuery = useQuery({
+  queryKey: computed(() => ['gamedata', 'overview', preferences.realm, apiLang.value]),
+  queryFn: () => fetchGamedataOverview(apiLang.value),
+  staleTime: 5 * 60_000,
+  retry: 1,
+})
+
+const gamedataTotal = computed(() => {
+  const modules = gamedataOverviewQuery.data.value?.modules
+  if (!modules) return null
+  return modules.reduce((sum, entry) => sum + entry.count, 0)
 })
 
 const glyphsTotal = computed(() => glyphsQuery.data.value?.total ?? null)
@@ -304,6 +319,61 @@ const sections = computed(() => {
           <li v-for="feature in section.features" :key="feature" class="flex items-start gap-2">
             <UIcon name="i-tabler-check" class="mt-0.5 size-4 shrink-0 text-primary" />
             <span>{{ feature }}</span>
+          </li>
+        </ul>
+
+        <span class="mt-5 inline-flex items-center gap-1 text-sm font-medium text-primary">
+          {{ t('codexHub.enter') }}
+          <UIcon
+            name="i-tabler-arrow-right"
+            class="size-4 transition-transform group-hover:translate-x-0.5"
+          />
+        </span>
+      </RouterLink>
+
+      <RouterLink
+        :to="{ name: 'gamedata-home' }"
+        class="group flex flex-col rounded-2xl border border-default bg-default/40 p-5 transition hover:border-primary/50 hover:bg-elevated/30"
+        data-testid="codex-card-gamedata"
+      >
+        <div class="flex items-start gap-3">
+          <span
+            class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"
+          >
+            <UIcon :name="GAMEDATA_HOME_ICON" class="size-6" />
+          </span>
+          <div class="min-w-0">
+            <h2 class="text-lg font-semibold text-highlighted group-hover:text-primary">
+              {{ t('gamedata.homeCard.title') }}
+            </h2>
+            <p class="mt-1 text-sm leading-6 text-muted">
+              {{ t('gamedata.homeCard.description') }}
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center gap-2">
+          <UBadge color="primary" variant="soft" size="sm">
+            {{
+              gamedataTotal === null
+                ? t('codexHub.loading')
+                : t('gamedata.homeCard.stat', { total: gamedataTotal })
+            }}
+          </UBadge>
+        </div>
+
+        <ul class="mt-4 space-y-1.5 text-sm text-toned">
+          <li class="flex items-start gap-2">
+            <UIcon name="i-tabler-check" class="mt-0.5 size-4 shrink-0 text-primary" />
+            <span>{{ t('gamedata.homeCard.feature1') }}</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <UIcon name="i-tabler-check" class="mt-0.5 size-4 shrink-0 text-primary" />
+            <span>{{ t('gamedata.homeCard.feature2') }}</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <UIcon name="i-tabler-check" class="mt-0.5 size-4 shrink-0 text-primary" />
+            <span>{{ t('gamedata.homeCard.feature3') }}</span>
           </li>
         </ul>
 

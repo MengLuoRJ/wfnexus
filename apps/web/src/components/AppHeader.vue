@@ -10,6 +10,7 @@ import {
   CODEX_SECTION_ROUTES,
   isCodexRouteName,
 } from '@/lib/codex'
+import { GAMEDATA_HOME_ICON } from '@/lib/gamedata'
 import { revokeWebPushDeviceOnLogout } from '@/lib/webPush'
 import { useNotificationsStore } from '@/stores/notifications'
 import { usePreferencesStore } from '@/stores/preferences'
@@ -120,15 +121,22 @@ function onUserMenuFocusOut(event: FocusEvent) {
   closeUserMenu()
 }
 
-const codexBoards = computed(() =>
-  CODEX_SECTION_KEYS.map((key) => ({
+const codexBoards = computed(() => [
+  ...CODEX_SECTION_KEYS.map((key) => ({
     key,
     route: CODEX_SECTION_ROUTES[key],
     label: t(`codexHub.sections.${key}`),
     description: t(`codexHub.sectionDescriptions.${key}`),
     icon: CODEX_SECTION_ICONS[key],
   })),
-)
+  {
+    key: 'gamedata',
+    route: 'gamedata-home',
+    label: t('nav.gamedata'),
+    description: t('gamedata.navDescription'),
+    icon: GAMEDATA_HOME_ICON,
+  },
+])
 
 function positionCodexMenu() {
   const wrapperEl = codexNavWrapper.value
@@ -198,6 +206,7 @@ const navItems = computed(() => {
     { name: 'subscriptions', label: t('nav.subscriptions') },
     { name: 'fissures', label: t('nav.fissuresRelics') },
     { name: 'codex-home', label: t('nav.codex') },
+    { name: 'gamedata-home', label: t('nav.gamedata') },
     { name: 'community', label: t('nav.community') },
     { name: 'riven', label: t('nav.riven') },
     { name: 'market-home', label: t('nav.market') },
@@ -221,6 +230,12 @@ function isNavActive(name: string): boolean {
     return (
       route.name === 'codex-home' ||
       (typeof route.name === 'string' && (route.name.startsWith('codex-') || isCodexRouteName(route.name)))
+    )
+  }
+  if (name === 'gamedata-home') {
+    return (
+      route.name === 'gamedata-home' ||
+      (typeof route.name === 'string' && route.name.startsWith('gamedata-'))
     )
   }
   if (name === 'community') {

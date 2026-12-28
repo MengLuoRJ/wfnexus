@@ -223,7 +223,7 @@ import {
 - crafting 模块：998 targets / 1,955 recipes / 2,660 nodes（官方 raw `ExportRecipes` + catalog，catalog 解析 1,222 项；资源目录补全后较此前多解析 4 个目标）。
 - market 模块：3,997 个可交易物品（排除 8 条 riven/veiled），WM 版本 `2026-12-18T08:56:57`；1,941 条映射到 catalog libraryRef/官方图标，1,406 条含 MOD 元数据；来源为第三方 Warframe Market v2，独立刷新。
 - worldstate 静态辅助模块：节点等级 281（官方 ExportRegions）、节点译名 CN 468 keys / Global 251、hubs 6、market-zh 242、sortie 奖励 17、赏金 hub 10（新增熔城 Casino/Docks/Junkyard 各 4 档）、仲裁 44,056 条 / 钢路入侵 1,337 条（browse.wf 基线）；仅静态辅助，不含动态 worldstate feed。
-- riven 模块：636 把武器 / 50 个词条 / 5 个 class / 4 种形状；规则版本 `riven@u45-2026-12-22`，倾向固定 1.2。
+- riven 模块：636 把武器 / 50 个词条 / 5 个 class / 4 种形状，并内嵌基础属性、配装定义（42 Mods / 15 Arcanes）与评分规则；规则版本 `riven@u45-2026-12-27`，倾向固定 1.2。
 - 官方 raw `ExportArcanes` 富化：官方名称/中文名/等级效果渲染（172 条奥术匹配，catalog itemsMatched 1,274 / 1,287，剩余 13 条未官方匹配：均为 U45 新奥术，已由 WFCD 兜底）；Kitgun 部件、Specter Regiment 与 Forma 的 `/Lotus/StoreItems/` 路径别名也补上官方覆盖。
 - catalog 掉落源合并：官方 droptables 为主，WFCD 补齐官方页面未列来源（集团/武形/航道/历史事件等）；catalog 输出 58,574 行（官方 23,869 + WFCD 独有 34,705），掉落名称 4,425（实体链接含 Follie/Brysko/Chips 等官方新名称），并为物品重建官方+WFCD 合并后的 `drops` 列表（含配方子项 recipeIndex）。
 
@@ -242,5 +242,5 @@ import {
 - 资料库实体扩展：components 177（Equinox/登陆艇/Amp/K-Drive/Ship Segment + 56 官方蓝图）、cosmetics 5,143（含 skins/护甲/纹章/幻纹/披饰/表情/Stencil/幻影装置）、currencies 6、consumables 10、railjack 156；catalog 新增 landingCraft 8 个登陆艇 + 4 个 Primary Kitgun 部件；crafting 目标 1,086 / 节点 2,660，components 79 个可制造目标带实体引用；drop-name 全局 EntityRef 已链接 4,327/4,425（97.8%），未链接降至 98。
 - 商人/集团物品链接：去除 `(Hai-Luk)`、`(Hok)`、`(Old Man Suumbaat)`、`(Teasonai)` 等商人后缀匹配 catalog 物品（鱼叉/鱼饵/切割器/Exodia 等）；新增集团表情 144、披饰 296、Stencil 15、Simulacrum 15、ShipDecorations/装饰字典实体；数量前缀与 `*` 后缀支持（`10X Universal Medallions`、`1000X Ducats`、`Omni Forma*` 等）。
 - 别名规则增强：`Mod (Frame/Weapon)` 括号后缀链接到对应 MOD（如 `Neutralizing Justice (Miter)` → 抵消正义（米特尔））；`x10`/`(x5)`/`2X` 等数量蓝图与宝石/合金/飞船/Archwing 蓝图链接到 components，并保留 quantity；`Skin/Syandana` 等外观与 operator 护甲接入 cosmetics。
-- 已接入 WFNexus：`wfnexus-server` 的 catalog/codex/relics/library/crafting/market/invigoration 旧模块已切换读取本快照分片并保留旧 API 契约，新增 `components/cosmetics/currencies/consumables/railjack` 扩展资料库 API 及离线包；Web、Mobile、Desktop、Harmony 均已接入。Riven 旧模块仍使用服务器侧生成快照，待评分数据合并后再迁移。
+- 已接入 WFNexus：`wfnexus-server` 的 catalog/codex/relics/library/crafting/riven/market/invigoration 旧模块已切换读取本快照分片并保留旧 API 契约，新增 `components/cosmetics/currencies/consumables/railjack` 扩展资料库 API 及离线包；Web、Mobile、Desktop、Harmony 均已接入。
 - 修复遗物同名重复奖励（如 Meso D1 的两个 Forma 蓝图）被去重的问题；catalog 实体掉落保留 WFCD 原始来源并与官方掉落表合并。

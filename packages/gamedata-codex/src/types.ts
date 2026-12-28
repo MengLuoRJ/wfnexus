@@ -675,6 +675,73 @@ export interface CraftingSnapshot {
   nodes: Record<string, CraftingNode>
 }
 
+export interface RivenBaseStats {
+  damage: [string, number][]
+  criticalChance: number
+  criticalMultiplier: number
+  statusChance: number
+  multishot: number
+  fireRate: number
+  magazineSize: number | null
+  reloadTime: number | null
+  heavyAttackDamage?: number | null
+  range?: number | null
+  weaponType?: string | null
+  trigger?: string | null
+}
+
+export interface RivenModifierValues {
+  damagePct?: number
+  multishotPct?: number
+  critChancePct?: number
+  critChanceFlat?: number
+  critChanceHeavyExtraPct?: number
+  critDamagePct?: number
+  fireRatePct?: number
+  bowExtraFireRatePct?: number
+  reloadSpeedPct?: number
+  magazinePct?: number
+  statusChancePct?: number
+  impactPct?: number
+  puncturePct?: number
+  slashPct?: number
+  elementPct?: Record<string, number>
+  factionPct?: Record<string, number>
+}
+
+export interface RivenLoadoutRankEffect {
+  apply?: RivenModifierValues
+  perStack?: RivenModifierValues
+}
+
+export interface RivenLoadoutDef {
+  id: string
+  kind: 'mod' | 'arcane'
+  nameEn: string
+  nameZh: string
+  classes: string[]
+  maxRank: number
+  ranks: RivenLoadoutRankEffect[]
+  maxStacks: number
+  defaultStacks: number
+  conditionKey?: string | null
+}
+
+export interface RivenLoadoutData {
+  mods: RivenLoadoutDef[]
+  arcanes: RivenLoadoutDef[]
+}
+
+export interface RivenQualityGradeRule {
+  min: number
+  grade: string
+}
+
+export interface RivenRules {
+  qualityGradeThresholds: RivenQualityGradeRule[]
+  curseScoringDefault: string
+}
+
 export interface RivenWeapon {
   id: string
   uniqueName: string | null
@@ -687,6 +754,9 @@ export interface RivenWeapon {
   ips: string
   imageName: string | null
   imageUrl?: string | null
+  baseStats?: RivenBaseStats | null
+  scoreSupported?: boolean
+  scoreUnsupportedReason?: string | null
 }
 
 export interface RivenStat {
@@ -724,6 +794,8 @@ export interface RivenSnapshot {
   shapes: RivenShape[]
   stats: RivenStat[]
   weapons: RivenWeapon[]
+  loadout: RivenLoadoutData
+  rules: RivenRules
 }
 
 export interface MarketLibraryRef {

@@ -263,6 +263,20 @@ export function validateRivenSnapshot(snapshot: import('./types.js').RivenSnapsh
   if (!Number.isInteger(snapshot.maxRank) || snapshot.maxRank <= 0) {
     errors.push('riven.maxRank is invalid')
   }
+  if (
+    !snapshot.loadout ||
+    !Array.isArray(snapshot.loadout.mods) ||
+    !Array.isArray(snapshot.loadout.arcanes)
+  ) {
+    errors.push('riven.loadout is invalid')
+  }
+  if (
+    !snapshot.rules ||
+    !Array.isArray(snapshot.rules.qualityGradeThresholds) ||
+    typeof snapshot.rules.curseScoringDefault !== 'string'
+  ) {
+    errors.push('riven.rules is invalid')
+  }
   const seenWeaponIds = new Set<string>()
   const seenWeaponNames = new Set<string>()
   for (const weapon of snapshot.weapons ?? []) {

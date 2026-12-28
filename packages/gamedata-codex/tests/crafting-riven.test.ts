@@ -68,7 +68,7 @@ function rivenFixture(): RivenSnapshot {
     dataGeneratedAt: '2026-12-27T00:00:00.000Z',
     sources: [],
     imageBaseUrl: '',
-    rulesVersion: 'riven@u45-2026-12-22',
+    rulesVersion: 'riven@u45-2026-12-27',
     disposition: 1.2,
     maxRank: 8,
     classes: ['rifle'],
@@ -98,8 +98,31 @@ function rivenFixture(): RivenSnapshot {
         isBow: false,
         ips: 'ynn',
         imageName: null,
+        baseStats: null,
+        scoreSupported: false,
+        scoreUnsupportedReason: 'no-base-stats',
       },
     ],
+    loadout: {
+      mods: [
+        {
+          id: 'serration',
+          kind: 'mod',
+          nameEn: 'Serration',
+          nameZh: '膛线',
+          classes: ['rifle'],
+          maxRank: 1,
+          ranks: [{ apply: { damagePct: 30 } }, { apply: { damagePct: 90 } }],
+          maxStacks: 1,
+          defaultStacks: 1,
+        },
+      ],
+      arcanes: [],
+    },
+    rules: {
+      qualityGradeThresholds: [{ min: 9, grade: 'S' }],
+      curseScoringDefault: 'mild',
+    },
   }
 }
 

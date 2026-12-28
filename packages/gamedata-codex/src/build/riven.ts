@@ -4,8 +4,9 @@ import type { CatalogItem, CatalogSnapshot, RivenShape, RivenSnapshot, RivenStat
 import { readJsonFile } from '../util/fs.js'
 import { sha1Hex } from '../util/hash.js'
 import { cnNameForEn } from '../localization/cn.js'
+import { buildRivenLoadout, buildWeaponBaseStats, RIVEN_SCORE_RULES } from './riven-scoring.js'
 
-export const RIVEN_RULES_VERSION = 'riven@u45-2026-12-22'
+export const RIVEN_RULES_VERSION = 'riven@u45-2026-12-27'
 export const RIVEN_DISPOSITION = 1.2
 export const RIVEN_MAX_RANK = 8
 
@@ -276,6 +277,7 @@ export async function buildRivenSnapshot(options: {
       const lookupName = synthetic.catalogName ?? synthetic.nameEn
       const candidates = catalogWeapons.get(lookupName.toLowerCase()) ?? []
       const item = candidates.find((candidate) => !candidate.uniqueName.includes('PvPVariant')) ?? candidates[0]
+      const baseStats = buildWeaponBaseStats(item, synthetic.category)
       weapons.push({
         id: syntheticId(entry.name),
         uniqueName: null,
@@ -288,6 +290,9 @@ export async function buildRivenSnapshot(options: {
         ips: entry.ips,
         imageName: item?.imageName ?? null,
         imageUrl: item?.imageUrl ?? null,
+        baseStats,
+        scoreSupported: Boolean(baseStats),
+        scoreUnsupportedReason: baseStats ? null : 'no-base-stats',
       })
       continue
     }
@@ -310,6 +315,7 @@ export async function buildRivenSnapshot(options: {
       throw new Error(`Arch-Melee cannot take rivens: ${item.nameEn}`)
     }
     if (item.nameEn === 'Sirocco') throw new Error('Sirocco cannot take rivens')
+    const baseStats = buildWeaponBaseStats(item)
     weapons.push({
       id: item.id,
       uniqueName: item.uniqueName,
@@ -322,6 +328,9 @@ export async function buildRivenSnapshot(options: {
       ips: entry.ips,
       imageName: item.imageName ?? null,
       imageUrl: item.imageUrl ?? null,
+      baseStats,
+      scoreSupported: Boolean(baseStats),
+      scoreUnsupportedReason: baseStats ? null : 'no-base-stats',
     })
   }
   weapons.sort((a, b) => a.nameEn.localeCompare(b.nameEn))
@@ -351,6 +360,8 @@ export async function buildRivenSnapshot(options: {
     shapes: SHAPES,
     stats: STATS,
     weapons,
+    loadout: buildRivenLoadout(options.catalog),
+    rules: RIVEN_SCORE_RULES,
   }
   return {
     snapshot,

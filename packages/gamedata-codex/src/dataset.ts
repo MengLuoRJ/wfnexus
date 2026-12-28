@@ -451,6 +451,8 @@ export async function emitDataset(inputs: EmitInputs, dataDir = DATA_DIR): Promi
       maxRank: riven.maxRank,
       classes: riven.classes,
       shapes: riven.shapes,
+      loadout: riven.loadout,
+      rules: riven.rules,
     }
     rivenFiles['riven/meta.json'] = await writeJsonArtifact(dataDir, 'riven/meta.json', meta)
     rivenFiles['riven/stats.json'] = await writeJsonArtifact(dataDir, 'riven/stats.json', riven.stats)

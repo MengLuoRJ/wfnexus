@@ -113,7 +113,7 @@ export async function idbKeys(store: OfflineStoreName): Promise<string[]> {
 export async function idbClear(store: OfflineStoreName): Promise<void> {
   if (memoryAvoid) {
     const prefix = `${store}:`
-    for (const key of [...memory.keys()]) {
+    for (const key of memory.keys()) {
       if (key.startsWith(prefix)) memory.delete(key)
     }
     return

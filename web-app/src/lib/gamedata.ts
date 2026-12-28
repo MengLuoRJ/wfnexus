@@ -7,7 +7,6 @@ import type {
   GamedataEntityRef,
   GamedataRailjackCategory,
   GamedataRailjackHouse,
-  GamedataRailjackMark,
 } from '@/api/gamedata'
 
 export const GAMEDATA_MODULE_KEYS = [

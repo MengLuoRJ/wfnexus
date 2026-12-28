@@ -23,7 +23,11 @@ export function normalizeInvigorationPlayerName(raw: string): string {
 
 export function isInvigorationNameValid(raw: string): boolean {
   const name = normalizeInvigorationPlayerName(raw)
-  return name.length >= 4 && name.length <= 40 && !/[\u0000-\u001f\u007f]/.test(name)
+  const hasControlChar = Array.from(name).some((char) => {
+    const code = char.codePointAt(0) ?? 0
+    return code <= 0x1f || code === 0x7f
+  })
+  return name.length >= 4 && name.length <= 40 && !hasControlChar
 }
 function isRecordSource(value: unknown): value is InvigorationRecordSource {
   return value === 'confirm' || value === 'import'

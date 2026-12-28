@@ -3,7 +3,7 @@ import { idbGet, idbSet } from './db'
 import { cacheState } from './cache'
 import { getCachedPack } from './cache'
 import { OfflineUnavailableError } from './localApi'
-import { getOfflineIdentity, offlineSessionState, onOfflineRevalidated } from './session'
+import { getOfflineIdentity, onOfflineRevalidated } from './session'
 
 interface PersonalMirror {
   todos: any[]
@@ -81,7 +81,7 @@ async function catalogResource(resourceId: string, lang: string): Promise<any | 
   return pack?.resourceDetails?.[resourceId] ?? null
 }
 
-function materialOptionFromResource(resource: any, realm: string) {
+function materialOptionFromResource(resource: any) {
   return {
     id: resource.id,
     uniqueName: resource.uniqueName,
@@ -309,7 +309,7 @@ export async function handlePersonalLocalRequest(request: LocalRequest): Promise
           String(resource.uniqueName ?? '').toLowerCase().includes(q)
         )
       })
-      .map((resource) => materialOptionFromResource(resource, realm))
+      .map((resource) => materialOptionFromResource(resource))
     const page = Math.max(1, Number(params.page) || 1)
     const totalPages = Math.max(1, Math.ceil(items.length / 48))
     return {
@@ -330,7 +330,7 @@ export async function handlePersonalLocalRequest(request: LocalRequest): Promise
   if (path === '/api/v1/planning/materials' && method === 'POST') {
     const resource = await catalogResource(String(body?.resourceId ?? ''), lang)
     const option = resource
-      ? materialOptionFromResource(resource, realm)
+      ? materialOptionFromResource(resource)
       : {
           id: String(body?.resourceId ?? newId()),
           uniqueName: String(body?.resourceId ?? ''),
@@ -586,7 +586,7 @@ async function apiFetch<T = any>(
       Accept: 'application/json',
       'Content-Type': 'application/json',
       'X-WFN-Client': 'web',
-      ...(init.headers ?? {}),
+      ...init.headers,
     },
   })
   if (response.status === 401 || response.status === 403) throw new Error('SESSION_INVALID')

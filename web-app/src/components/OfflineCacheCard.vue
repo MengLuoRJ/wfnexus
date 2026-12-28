@@ -3,7 +3,6 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   OFFLINE_BOARD_DEFS,
-  boardKey,
   cacheState,
   deleteOfflineCache,
   disableOfflineCache,

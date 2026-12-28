@@ -27,8 +27,8 @@ import {
 } from '@/lib/gamedata'
 
 const mocks = vi.hoisted(() => ({
-  get: vi.fn(),
-  getActiveRealm: vi.fn(() => 'cn'),
+  get: vi.fn<(url: string, config?: unknown) => Promise<{ data: unknown }>>(),
+  getActiveRealm: vi.fn<() => 'global' | 'cn'>(() => 'cn'),
 }))
 
 vi.mock('@/api/http', () => ({ http: { get: mocks.get } }))

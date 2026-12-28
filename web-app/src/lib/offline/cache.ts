@@ -52,16 +52,6 @@ export interface OfflineCacheMeta {
 
 const META_KEY = 'cache-state'
 
-function emptyMeta(): OfflineCacheMeta {
-  return {
-    enabled: false,
-    lastSuccessAt: null,
-    lastAttemptAt: null,
-    lastError: null,
-    boards: {},
-  }
-}
-
 export const cacheState = reactive<{
   ready: boolean
   enabled: boolean
@@ -229,7 +219,7 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
     headers: {
       Accept: 'application/json',
       'X-WFN-Client': 'web',
-      ...(init?.headers ?? {}),
+      ...init?.headers,
     },
   })
   if (!response.ok) {

@@ -19,8 +19,6 @@ import {
   type RivenMetricBand,
   type RivenMetricId,
   type RivenShapeKey,
-  type RivenStatDef,
-  type RivenWeaponDef,
 } from '@wfnexus/riven-engine'
 import {
   fetchRivenOptions,

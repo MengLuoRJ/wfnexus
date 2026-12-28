@@ -189,42 +189,57 @@ export interface GamedataDetailDto<T> {
   item: T
 }
 
-export type GamedataComponentsListDto = GamedataListDto<GamedataComponent, {
-  q: string | null
-  kind: GamedataComponentKind | null
-  parentId: string | null
-  variant: string | null
-}>
+export type GamedataComponentsListDto = GamedataListDto<
+  GamedataComponent,
+  {
+    q: string | null
+    kind: GamedataComponentKind | null
+    parentId: string | null
+    variant: string | null
+  }
+>
 
 export type GamedataComponentDetailDto = GamedataDetailDto<GamedataComponent>
 
-export type GamedataCosmeticsListDto = GamedataListDto<GamedataCosmetic, {
-  q: string | null
-  kind: GamedataCosmeticKind | null
-}>
+export type GamedataCosmeticsListDto = GamedataListDto<
+  GamedataCosmetic,
+  {
+    q: string | null
+    kind: GamedataCosmeticKind | null
+  }
+>
 
 export type GamedataCosmeticDetailDto = GamedataDetailDto<GamedataCosmetic>
 
-export type GamedataCurrenciesListDto = GamedataListDto<GamedataCurrency, {
-  q: string | null
-  key: string | null
-}>
+export type GamedataCurrenciesListDto = GamedataListDto<
+  GamedataCurrency,
+  {
+    q: string | null
+    key: string | null
+  }
+>
 
 export type GamedataCurrencyDetailDto = GamedataDetailDto<GamedataCurrency>
 
-export type GamedataConsumablesListDto = GamedataListDto<GamedataConsumable, {
-  q: string | null
-  kind: GamedataConsumableKind | null
-}>
+export type GamedataConsumablesListDto = GamedataListDto<
+  GamedataConsumable,
+  {
+    q: string | null
+    kind: GamedataConsumableKind | null
+  }
+>
 
 export type GamedataConsumableDetailDto = GamedataDetailDto<GamedataConsumable>
 
-export type GamedataRailjackListDto = GamedataListDto<GamedataRailjackPart, {
-  q: string | null
-  house: 'Lavan' | 'Vidar' | 'Zetki' | null
-  category: GamedataRailjackCategory | null
-  mark: 'I' | 'II' | 'III' | 'IV' | null
-}>
+export type GamedataRailjackListDto = GamedataListDto<
+  GamedataRailjackPart,
+  {
+    q: string | null
+    house: 'Lavan' | 'Vidar' | 'Zetki' | null
+    category: GamedataRailjackCategory | null
+    mark: 'I' | 'II' | 'III' | 'IV' | null
+  }
+>
 
 export type GamedataRailjackDetailDto = GamedataDetailDto<GamedataRailjackPart>
 

@@ -1,0 +1,37 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "typescript", "unicorn", "oxc", "vue", "vitest"],
+  "categories": { "correctness": "error" },
+  "env": { "builtin": true, "browser": false, "node": false },
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/build/**",
+    "**/release/**",
+    "**/.cache/**",
+    "**/.nuxt-ui/**",
+    "**/auto-imports.d.ts",
+    "**/components.d.ts",
+    "**/public/models/**",
+    ".tmp/**"
+  ],
+  "overrides": [
+    {
+      "files": [
+        "packages/desktop-main/**",
+        "packages/desktop-preload/**",
+        "scripts/**",
+        "**/*.config.*"
+      ],
+      "env": { "node": true }
+    },
+    {
+      "files": ["packages/desktop-preload/src/**", "packages/desktop-renderer/src/**"],
+      "env": { "browser": true }
+    },
+    {
+      "files": ["**/*.test.*", "**/*.spec.*", "**/__test__/**", "**/__tests__/**"],
+      "env": { "node": true, "vitest": true }
+    }
+  ]
+}

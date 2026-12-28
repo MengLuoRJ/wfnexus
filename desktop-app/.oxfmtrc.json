@@ -1,0 +1,30 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "semi": false,
+  "singleQuote": true,
+  "endOfLine": "lf",
+  "overrides": [
+    {
+      "files": ["*.vue"],
+      "options": {
+        "htmlWhitespaceSensitivity": "ignore",
+        "bracketSameLine": true
+      }
+    }
+  ],
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/build/**",
+    "**/release/**",
+    "**/.cache/**",
+    "**/.nuxt-ui/**",
+    "**/stats.html",
+    "**/auto-imports.d.ts",
+    "**/components.d.ts",
+    "**/.electron-vendors.cache.json",
+    "**/public/models/**",
+    "pnpm-lock.yaml",
+    ".tmp/**"
+  ]
+}

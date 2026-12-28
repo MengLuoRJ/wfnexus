@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="WFNexus">
+  <title>WFNexus</title>
+  <defs>
+    <linearGradient id="wf-hex" x1="128" y1="30" x2="128" y2="226" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1e6a9a"/><stop offset="0.5" stop-color="#114468"/><stop offset="1" stop-color="#082a46"/>
+    </linearGradient>
+    <radialGradient id="wf-sheen" cx="128" cy="150" r="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#6cebff" stop-opacity="0.20"/><stop offset="0.55" stop-color="#1b7ca6" stop-opacity="0.06"/><stop offset="1" stop-color="#04121f" stop-opacity="0.34"/>
+    </radialGradient>
+    <linearGradient id="wf-gold" x1="28" y1="20" x2="228" y2="230" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fdf1d3"/><stop offset="0.5" stop-color="#e8c47e"/><stop offset="1" stop-color="#a5762e"/>
+    </linearGradient>
+    <linearGradient id="wf-petal" x1="128" y1="40" x2="128" y2="206" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="0.55" stop-color="#f1f7fc"/><stop offset="1" stop-color="#bfd3e2"/>
+    </linearGradient>
+    <filter id="wf-sh" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#020e19" flood-opacity="0.6"/>
+    </filter>
+  </defs>
+  <path d="M 128 23 L 218.07 75 L 218.07 179 L 128 231 L 37.93 179 L 37.93 75 Z" fill="url(#wf-hex)"/><path d="M 128 23 L 218.07 75 L 218.07 179 L 128 231 L 37.93 179 L 37.93 75 Z" fill="url(#wf-sheen)"/><path d="M 128 23 L 218.07 75 L 218.07 179 L 128 231 L 37.93 179 L 37.93 75 Z" fill="none" stroke="url(#wf-gold)" stroke-width="3.4"/><path d="M 128 35 L 207.67 81 L 207.67 173 L 128 219 L 48.33 173 L 48.33 81 Z" fill="none" stroke="#bfe6fb" stroke-opacity="0.20" stroke-width="1.5"/><g fill="url(#wf-petal)" transform="translate(128 120) scale(1.03) translate(-128 -127)" filter="url(#wf-sh)"><path d="M 0 -304 C 3 -230 164 -149.5 164 -150 C 164 -150 182 -68 112 0 C 148 -40 156 -86 126 -120 L 0 -204 L -126 -120 C -156 -86 -148 -40 -112 0 C -182 -68 -164 -150 -164 -150 C -164 -149.5 -3 -230 0 -304 Z" transform="translate(128 197) scale(0.46)"/><path d="M 0 -304 C 3 -230 164 -149.5 164 -150 C 164 -150 182 -68 112 0 C 148 -40 156 -86 126 -120 L 0 -204 L -126 -120 C -156 -86 -148 -40 -112 0 C -182 -68 -164 -150 -164 -150 C -164 -149.5 -3 -230 0 -304 Z" transform="translate(128 205.6) scale(0.304)"/><path d="M 0 -304 C 3 -230 164 -149.5 164 -150 C 164 -150 182 -68 112 0 C 148 -40 156 -86 126 -120 L 0 -204 L -126 -120 C -156 -86 -148 -40 -112 0 C -182 -68 -164 -150 -164 -150 C -164 -149.5 -3 -230 0 -304 Z" transform="translate(128 214.2) scale(0.2)"/></g>
+</svg>

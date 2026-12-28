@@ -1,6 +1,14 @@
 packages:
-  - 'apps/*'
+  - 'web-app'
+  - 'desktop-app'
+  - 'desktop-app/packages/*'
   - 'packages/*'
+  - '!**/test/**'
 allowBuilds:
+  electron: true
+  electron-winstaller: false
   esbuild: true
+  protobufjs: false
   vue-demi: true
+patchedDependencies:
+  js-clipper@1.0.1: patches/js-clipper@1.0.1.patch

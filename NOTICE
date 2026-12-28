@@ -8,10 +8,12 @@ with the following exceptions and notices:
   licensed for use as trademarks or to imply endorsement. The BSD-3-Clause
   license does not grant trademark rights.
 - Official Warframe game assets, names, and imagery (including files under
-  apps/web/public/codex/ and apps/web/public/worldstate/) remain the property of
+  web-app/public/codex/ and web-app/public/worldstate/) remain the property of
   Digital Extremes Ltd. and are included only for fan-project display subject to
   Digital Extremes' Warframe Content Policy and applicable terms. They are NOT
-  covered by the BSD-3-Clause license. See apps/web/public/NOTICE.md.
+  covered by the BSD-3-Clause license. The desktop app bundles copies of
+  web-app/public/codex/ and web-app/public/worldstate/ at build time under the
+  same terms. See web-app/public/NOTICE.md.
 - Third-party dependencies and their licenses are summarized in
   THIRD_PARTY_NOTICES.md.
 

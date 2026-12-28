@@ -1,6 +1,6 @@
 <div align="center">
   <a href="https://wfnexus.net" target="_blank">
-    <img src="./apps/web/public/wfnexus-mark.svg" width="128" alt="WFNexus">
+    <img src="./web-app/public/wfnexus-mark.svg" width="128" alt="WFNexus">
   </a>
   <h1>WFNexus</h1>
   <p>A hub of reference data and tools for Warframe players</p>
@@ -23,7 +23,7 @@
 
 ## WFNexus
 
-WFNexus is a reference and tools project for Warframe players.
+WFNexus is a reference and tools project for Warframe players, including the Web app (`web-app`) and the desktop app (`desktop-app`).
 
 🌐 [Official Website](https://wfnexus.net)
 
@@ -37,6 +37,7 @@ WFNexus is a reference and tools project for Warframe players.
 - **Account & Security** — email verification, two-factor authentication, device management, login history, personal center and admin console.
 - **Locales & Realms** — Global Chinese, Global English and CN Chinese, with `global` / `cn` local and account data isolation.
 - **Responsive & Offline Ready** — responsive layouts for desktop and mobile browsers, with PWA icons and web manifest.
+- **Desktop App (desktop-app)** — a standalone Electron + pure-Vite client with native notifications, tray, global F5 capture with bundled local OCR (relic reward pricing and Riven parsing), custom panels, offline storage and portable mode. Game icons/images are shared from `web-app/public`.
 
 ## Support & Chat
 
@@ -53,27 +54,59 @@ Requirements:
 
 ```bash
 pnpm install
-cp apps/web/.env.example apps/web/.env.local # adjust as needed
-pnpm dev
+cp web-app/.env.example web-app/.env.local # optional Web env
+pnpm dev                                   # start the Web dev server
 ```
 
-The development server runs at `http://localhost:5173` and proxies `/api` to `http://localhost:3000` (override with `VITE_DEV_PROXY_TARGET`).
+The Web development server runs at `http://localhost:5173` and proxies `/api` to `http://localhost:3000` (override with `VITE_DEV_PROXY_TARGET`).
+
+The desktop app requires Node.js ≥ 26 and runs from the repository root:
+
+```bash
+cp desktop-app/.env.example desktop-app/.env.local # optional local setup
+pnpm desktop:dev       # Vite dev server + main/preload watchers + Electron
+pnpm desktop:build     # type-check + production builds
+pnpm desktop:release   # installers for the current platform
+```
+
+See [desktop-app/docs/architecture.md](desktop-app/docs/architecture.md) and [desktop-app/docs/building.md](desktop-app/docs/building.md).
 
 Common commands (run from the repository root):
 
 ```bash
-pnpm dev          # start the Web dev server
-pnpm type-check   # type-check Web and api-schema
-pnpm test         # run Web unit tests
-pnpm lint         # run oxlint and eslint
-pnpm build        # build production bundle
+pnpm dev                  # start the Web dev server
+pnpm type-check           # type-check Web and api-schema
+pnpm test                 # run Web unit tests
+pnpm lint                 # run Web oxlint and eslint
+pnpm build                # build the Web production bundle
+pnpm desktop:typecheck    # type-check the desktop app
+pnpm desktop:test         # run desktop unit tests
+pnpm desktop:lint         # desktop oxlint + eslint
+pnpm desktop:format:check # desktop format check
+pnpm type-check:all       # Web + desktop type-check
+pnpm test:all             # Web + desktop tests
 ```
 
-See [apps/web/README.md](apps/web/README.md) for environment variables, proxy details and more.
+## Repository layout
+
+```text
+wfnexus/
+├─ web-app/          # Web app (Vue 3 + Vite + Nuxt UI 4)
+├─ desktop-app/      # Electron desktop app
+│  ├─ packages/desktop-main / desktop-preload / desktop-renderer / desktop-shared
+│  ├─ scripts/       # dev-watch, version sync, Electron vendor targets
+│  └─ docs/
+├─ packages/         # shared packages: api-schema, gamedata-codex, riven-engine
+├─ patches/          # pnpm patches (js-clipper UTF-8 fix)
+├─ deploy/           # Nginx config template
+└─ docs/             # public docs
+```
+
+See [web-app/README.md](web-app/README.md) for environment variables, proxy details and more.
 
 ## Internationalization
 
-UI messages live in `apps/web/src/i18n/messages/` and support three locale codes:
+UI messages live in `web-app/src/i18n/messages/` and support three locale codes:
 
 | Locale | Language | Realm |
 | --- | --- | --- |
@@ -100,5 +133,5 @@ More public documentation is available in [docs/README.md](docs/README.md).
 ## License & Notices
 
 - Code in this repository is licensed under [BSD-3-Clause](LICENSE).
-- Trademark, official Warframe asset and third-party dependency exceptions are described in [NOTICE](NOTICE), [apps/web/public/NOTICE.md](apps/web/public/NOTICE.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- Trademark, official Warframe asset and third-party dependency exceptions are described in [NOTICE](NOTICE), [web-app/public/NOTICE.md](web-app/public/NOTICE.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - Warframe and related names, marks and assets are the property of Digital Extremes Ltd. WFNexus is an unofficial fan project and is not affiliated with or endorsed by Digital Extremes.

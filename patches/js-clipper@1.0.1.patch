@@ -1,0 +1,19 @@
+diff --git a/clipper.js b/clipper.js
+index cd42dec27993ce61d8efa6baa903ea1407ca33cc..ff02bb7975ceb75edfcfd410da334cc387619183 100644
+--- a/clipper.js
++++ b/clipper.js
+@@ -5952,10 +5952,10 @@ ClipperLib.Clipper.DistanceSqrd = function (pt1, pt2)
+ ClipperLib.Clipper.DistanceFromLineSqrd = function (pt, ln1, ln2)
+ {
+   //The equation of a line in general form (Ax + By + C = 0)
+-  //given 2 points (x�,y�) & (x�,y�) is ...
+-  //(y� - y�)x + (x� - x�)y + (y� - y�)x� - (x� - x�)y� = 0
+-  //A = (y� - y�); B = (x� - x�); C = (y� - y�)x� - (x� - x�)y�
+-  //perpendicular distance of point (x�,y�) = (Ax� + By� + C)/Sqrt(A� + B�)
++  //given 2 points (x^1,y^1) & (x^2,y^2) is ...
++  //(y^1 - y^2)x + (x^2 - x^1)y + (y^2 - y^1)x^1 - (x^2 - x^1)y^1 = 0
++  //A = (y^1 - y^2); B = (x^2 - x^1); C = (y^2 - y^1)x^1 - (x^2 - x^1)y^1
++  //perpendicular distance of point (x³,y³) = (Ax³ + By³ + C)/Sqrt(A^2 + B^2)
+   //see http://en.wikipedia.org/wiki/Perpendicular_distance
+   var A = ln1.Y - ln2.Y;
+   var B = ln2.X - ln1.X;

@@ -14,3 +14,10 @@ coverage
 .env
 .env.*
 !.env.example
+release
+.tmp
+**/.browserslistrc
+**/.electron-vendors.cache.json
+**/auto-imports.d.ts
+**/components.d.ts
+**/stats.html

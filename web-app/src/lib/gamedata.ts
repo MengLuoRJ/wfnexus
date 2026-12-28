@@ -100,6 +100,7 @@ export type GamedataEntityRouteTarget =
   | { name: 'codex-item-detail'; params: { id: string } }
   | { name: 'codex-mod-detail'; params: { id: string } }
   | { name: 'codex-resource-detail'; params: { id: string } }
+  | { name: 'relics'; query: { relic: string } }
 
 export function gamedataEntityRoute(
   entity: GamedataEntityRef | null | undefined,
@@ -120,6 +121,9 @@ export function gamedataEntityRoute(
       case 'resource':
         return { name: 'codex-resource-detail', params: { id: entity.id } }
     }
+  }
+  if (entity.module === 'relics' && entity.kind === 'relic') {
+    return { name: 'relics', query: { relic: entity.id } }
   }
   return null
 }

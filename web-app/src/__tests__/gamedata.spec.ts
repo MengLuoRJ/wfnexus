@@ -92,7 +92,10 @@ describe('gamedata helpers', () => {
       name: 'codex-resource-detail',
       params: { id: 'res-1' },
     })
-    expect(gamedataEntityRoute({ module: 'relics', kind: 'relic', id: 'relic-1' })).toBeNull()
+    expect(gamedataEntityRoute({ module: 'relics', kind: 'relic', id: 'relic-1' })).toEqual({
+      name: 'relics',
+      query: { relic: 'relic-1' },
+    })
     expect(gamedataEntityRoute(null)).toBeNull()
   })
 

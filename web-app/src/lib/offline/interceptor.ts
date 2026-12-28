@@ -24,6 +24,12 @@ const STATIC_PATHS = [
   '/api/v1/drops',
   '/api/v1/crafting/',
   '/api/v1/riven/',
+  '/api/v1/gamedata/overview',
+  '/api/v1/components',
+  '/api/v1/cosmetics',
+  '/api/v1/currencies',
+  '/api/v1/consumables',
+  '/api/v1/railjack',
 ]
 
 const PERSONAL_PATHS = [

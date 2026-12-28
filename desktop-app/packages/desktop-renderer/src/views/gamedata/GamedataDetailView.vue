@@ -333,7 +333,11 @@ function formatBuildTime(seconds: number | null): string {
 }
 
 function entityPath(ref: GamedataEntityRef | null): string | null {
-  if (!ref || !isGamedataLibraryModule(ref.module)) return null
+  if (!ref) return null
+  if (ref.module === 'relics' && ref.kind === 'relic') {
+    return `/fissures-relics?tab=relics&relic=${encodeURIComponent(ref.id)}`
+  }
+  if (!isGamedataLibraryModule(ref.module)) return null
   return gamedataDetailPath(ref.module, ref.id)
 }
 

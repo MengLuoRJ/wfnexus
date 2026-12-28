@@ -18,6 +18,19 @@ function boardForPath(path: string): OfflineBoardId | null {
   if (path.startsWith('/relics')) return 'relics'
   if (path === '/riven') return 'riven'
   if (path.startsWith('/planning') || path.startsWith('/todos') || path.startsWith('/crafting')) return 'crafting'
+  if (path.startsWith('/gamedata')) {
+    const module = path.split('/')[2]
+    if (
+      module === 'components' ||
+      module === 'cosmetics' ||
+      module === 'currencies' ||
+      module === 'consumables' ||
+      module === 'railjack'
+    ) {
+      return module
+    }
+    return null
+  }
   if (path.startsWith('/codex/glyphs') || path.startsWith('/codex/palettes') || path.startsWith('/codex/titles')) return 'library'
   if (path.startsWith('/codex/compendium') || path.startsWith('/codex/quests') || path.startsWith('/codex/enemies') || path.startsWith('/codex/fish') || path.startsWith('/codex/conservation') || path.startsWith('/codex/objects') || path.startsWith('/codex/lore')) return 'codex'
   if (

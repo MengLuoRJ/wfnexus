@@ -10,6 +10,11 @@ export type OfflineBoardId =
   | 'catalog'
   | 'crafting'
   | 'riven'
+  | 'components'
+  | 'cosmetics'
+  | 'currencies'
+  | 'consumables'
+  | 'railjack'
   | 'worldstate'
   | 'fissures'
   | 'news'
@@ -27,6 +32,11 @@ export const OFFLINE_BOARD_DEFS: OfflineBoardDef[] = [
   { id: 'catalog', packId: 'catalog', ttlMs: 7 * 86_400_000 },
   { id: 'crafting', packId: 'crafting', ttlMs: 7 * 86_400_000 },
   { id: 'riven', packId: 'riven', ttlMs: 7 * 86_400_000 },
+  { id: 'components', packId: 'components', ttlMs: 7 * 86_400_000 },
+  { id: 'cosmetics', packId: 'cosmetics', ttlMs: 7 * 86_400_000 },
+  { id: 'currencies', packId: 'currencies', ttlMs: 7 * 86_400_000 },
+  { id: 'consumables', packId: 'consumables', ttlMs: 7 * 86_400_000 },
+  { id: 'railjack', packId: 'railjack', ttlMs: 7 * 86_400_000 },
   { id: 'worldstate', ttlMs: 30 * 60_000 },
   { id: 'fissures', ttlMs: 30 * 60_000 },
   { id: 'news', ttlMs: 24 * 60 * 60_000 },

@@ -385,6 +385,20 @@ async function requirePack(packId: string, lang: string): Promise<any> {
   return pack
 }
 
+const GAMEDATA_PACK_IDS = ['components', 'cosmetics', 'currencies', 'consumables', 'railjack'] as const
+
+function gamedataFilter(params: Record<string, any>, key: string): string | null {
+  const value = params[key]
+  return value && value !== 'all' ? String(value) : null
+}
+
+function gamedataMatchesQuery(item: any, query: string): boolean {
+  if (!query) return true
+  return [item.id, item.uniqueName, item.key, item.nameEn, item.nameZh, item.nameCn].some(
+    (value) => typeof value === 'string' && value.toLowerCase().includes(query),
+  )
+}
+
 export async function handlePublicLocalRequest(request: LocalRequest): Promise<unknown | null> {
   const { method, path, params } = request
   if (method.toUpperCase() !== 'GET') return null
@@ -400,6 +414,94 @@ export async function handlePublicLocalRequest(request: LocalRequest): Promise<u
     const snapshot = await getLiveSnapshot<any>('fissures', realm, lang)
     if (!snapshot) throw new OfflineUnavailableError('No offline fissures snapshot.')
     return snapshot
+  }
+
+  if (path === '/api/v1/gamedata/overview') {
+    for (const packId of GAMEDATA_PACK_IDS) {
+      const pack = await getCachedPack<any>(packId, 'global', lang)
+      if (pack?.overview) {
+        return {
+          meta: withMeta(pack.meta),
+          counts: pack.overview.counts,
+          modules: pack.overview.modules,
+        }
+      }
+    }
+    throw new OfflineUnavailableError('No offline gamedata pack is cached.')
+  }
+
+  const gamedataPackByPath: Record<string, (typeof GAMEDATA_PACK_IDS)[number]> = {
+    '/api/v1/components': 'components',
+    '/api/v1/cosmetics': 'cosmetics',
+    '/api/v1/currencies': 'currencies',
+    '/api/v1/consumables': 'consumables',
+    '/api/v1/railjack': 'railjack',
+  }
+  const gamedataPackId = gamedataPackByPath[path]
+  if (gamedataPackId) {
+    const pack = await requirePack(gamedataPackId, lang)
+    const q = String(params.q ?? '').trim().toLowerCase()
+    const kind = gamedataFilter(params, 'kind')
+    const parentId = gamedataFilter(params, 'parentId')
+    const variant = gamedataFilter(params, 'variant')
+    const house = gamedataFilter(params, 'house')
+    const category = gamedataFilter(params, 'category')
+    const mark = gamedataFilter(params, 'mark')
+    const key = gamedataFilter(params, 'key')
+    const items = pack.items.filter((item: any) => {
+      if (gamedataPackId === 'components') {
+        if (kind && item.kind !== kind) return false
+        if (parentId && item.parent?.id !== parentId) return false
+        if (variant && item.variant !== variant) return false
+      } else if (gamedataPackId === 'cosmetics' || gamedataPackId === 'consumables') {
+        if (kind && item.kind !== kind) return false
+      } else if (gamedataPackId === 'currencies') {
+        if (key && item.key !== key) return false
+      } else if (gamedataPackId === 'railjack') {
+        if (house && item.house !== house) return false
+        if (category && item.category !== category) return false
+        if (mark && item.mark !== mark) return false
+      }
+      return gamedataMatchesQuery(item, q)
+    })
+    const paged = paginate(items, params.page, 48)
+    let filters: Record<string, string | null>
+    let facets: any[] | undefined
+    if (gamedataPackId === 'components') {
+      filters = { q: q || null, kind, parentId, variant }
+      facets = ['aspect', 'part', 'blueprint'].map((facetKey) => ({
+        key: facetKey,
+        name: facetKey,
+        count: items.filter((item: any) => item.kind === facetKey).length,
+      }))
+    } else if (gamedataPackId === 'cosmetics') {
+      filters = { q: q || null, kind }
+      facets = pack.facets ?? []
+    } else if (gamedataPackId === 'currencies') {
+      filters = { q: q || null, key }
+    } else if (gamedataPackId === 'consumables') {
+      filters = { q: q || null, kind }
+    } else {
+      filters = { q: q || null, house, category, mark }
+    }
+    return {
+      meta: withMeta(pack.meta),
+      filters,
+      ...(facets ? { facets } : {}),
+      total: paged.total,
+      page: paged.page,
+      totalPages: paged.totalPages,
+      items: paged.slice,
+    }
+  }
+  const gamedataDetail = /^\/api\/v1\/(components|cosmetics|currencies|consumables|railjack)\/([^/]+)$/.exec(
+    path,
+  )
+  if (gamedataDetail) {
+    const pack = await requirePack(gamedataDetail[1]!, lang)
+    const item = pack.details?.[decodeURIComponent(gamedataDetail[2]!)]
+    if (!item) throw new OfflineUnavailableError('Entry not found', 'GAMEDATA_NOT_FOUND')
+    return { meta: withMeta(pack.meta), item }
   }
 
   if (path === '/api/v1/relics') {

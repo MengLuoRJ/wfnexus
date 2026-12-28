@@ -63,10 +63,19 @@ VITE_WEB_URL=http://localhost:5173
 - 生产包冒烟：启动加载 `app://localhost/index.html`；识图模型与 WASM 均来自包内资源（无下载）
 - 开发构建联调：登录、桌面设备注册、测试通知和 HUD 识图已通过真实 Electron 实例验证
 
+## GitHub Release 发布（手动）
+
+- 发布前先更新根 `package.json` 的版本号并提交、推送到 `main`。
+- 在 GitHub Actions 手动运行 `Desktop Release`（默认创建 draft release，检查产物后再手动 publish）。
+- 工作流在 Windows、Linux、macOS 上执行 `pnpm desktop:release`，将安装包、`latest*.yml` 与 `SHA256SUMS.txt` 上传到对应 `v<version>` 的 GitHub Release。
+- 更新源当前临时指向 GitHub Releases（`electron-builder.json` 的 `publish` 为 `github`，仓库 `MengLuoRJ/wfnexus`），后续计划迁移到 Cloudflare R2。
+- 只有已发布（非 draft）的 release 会被应用内更新检测到；便携版只支持手动更新。
+- `Desktop Build Test` 工作流：仅手动触发（可在 Run workflow 时选择分支），三平台运行生产构建（`pnpm desktop:build:app`，不生成安装包）。
+
 ## 发布清单（尚未完成）
 
 - Windows 代码签名（OV/EV 证书）以避免 SmartScreen 警告。
-- macOS Developer ID 签名 + notarization；当前 `mac.identity=null`、`notarize=false` 仅用于内部未签名构建。
-- 更新发布：`electron-builder.json` 中 generic feed 为占位地址，需要部署 `latest.yml` 与安装包并配置真实 HTTPS 地址；便携版只支持手动更新。
+- macOS Developer ID 签名 + notarization；当前 `mac.identity=null`、`notarize=false` 仅用于内部未签名构建；未签名时 macOS 应用内更新不可用。
+- 更新源后续迁移到 Cloudflare R2（当前临时使用 GitHub Releases）。
 - 服务端部署桌面改动（CORS `app://localhost`、`X-WFN-Client: app-desktop` 统计映射、`desktop/local` 设备通道）。
 - 真实 Warframe 游戏画面下的 OCR 识别率与延迟回归（当前使用合成奖励界面与桌面截屏验证）。

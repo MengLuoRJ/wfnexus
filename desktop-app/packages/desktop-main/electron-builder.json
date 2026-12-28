@@ -94,8 +94,9 @@
   },
   "publish": [
     {
-      "provider": "generic",
-      "url": "https://wfnexus.net/desktop/stable/"
+      "provider": "github",
+      "owner": "MengLuoRJ",
+      "repo": "wfnexus"
     }
   ]
 }

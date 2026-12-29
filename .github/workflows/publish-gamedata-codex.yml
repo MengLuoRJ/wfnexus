@@ -1,0 +1,51 @@
+name: Publish gamedata-codex
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Run npm publish --dry-run without uploading
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-gamedata-codex
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish @wfnexus/gamedata-codex
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile
+      - name: Resolve package version
+        id: pkg
+        working-directory: packages/gamedata-codex
+        run: |
+          VERSION=$(node -p "JSON.parse(require('fs').readFileSync('package.json','utf8')).version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - run: pnpm --filter @wfnexus/gamedata-codex type-check
+      - run: pnpm --filter @wfnexus/gamedata-codex test
+      - run: pnpm --filter @wfnexus/gamedata-codex data:verify
+      - name: Publish to npm
+        working-directory: packages/gamedata-codex
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          echo "Publishing @wfnexus/gamedata-codex@${{ steps.pkg.outputs.version }}"
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            npm publish --access public --dry-run
+          else
+            npm publish --access public
+          fi

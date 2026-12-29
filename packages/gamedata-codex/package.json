@@ -3,7 +3,15 @@
   "version": "0.1.0",
   "description": "WFNexus game data pipeline: fetch, normalize, merge, validate and emit split catalog/codex/relic snapshots",
   "license": "BSD-3-Clause",
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MengLuoRJ/wfnexus.git",
+    "directory": "packages/gamedata-codex"
+  },
+  "homepage": "https://github.com/MengLuoRJ/wfnexus#readme",
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -15,7 +23,8 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./data/*": "./data/*"
+    "./data/*": "./data/*",
+    "./package.json": "./package.json"
   },
   "files": [
     "dist",
@@ -24,6 +33,7 @@
   ],
   "scripts": {
     "compile": "tsc -p tsconfig.build.json",
+    "prepack": "pnpm run compile",
     "type-check": "tsc --noEmit",
     "test": "vitest run",
     "data:fetch": "tsx src/cli.ts fetch",

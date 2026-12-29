@@ -1,5 +1,6 @@
 import { reactive } from 'vue'
 import { cacheState, isOfflineNow, setNetworkOffline } from './cache'
+import { idbDelete, idbKeys } from './db'
 
 export const OFFLINE_SESSION_MS = 60 * 24 * 60 * 60 * 1000
 const STORAGE_KEY = 'wfnexus.offlineSession.v1'
@@ -232,7 +233,6 @@ export async function exitExpiredOfflineSession(): Promise<void> {
 }
 
 export async function clearAccountOfflineData(userId: string): Promise<void> {
-  const { idbDelete, idbKeys } = await import('./db')
   for (const store of ['personal', 'outbox'] as const) {
     const keys = await idbKeys(store)
     for (const key of keys) {

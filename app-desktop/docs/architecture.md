@@ -60,7 +60,7 @@ HUD（独立 BrowserWindow，同一渲染包 #/hud）
 ## 通知
 
 - 桌面设备以 `platform: 'desktop', channel: 'local'` 注册到 `/api/v1/notification-devices`，`deviceKey` 持久化在 localStorage。
-- main 保持 `/api/v1/notifications/stream?realm=` 的 SSE 连接（Bearer），收到事件后显示系统通知并转发给渲染层；点击通知恢复/聚焦主窗口并跳转 `link`。
+- main 保持 `/api/v1/notifications/stream?realm=` 的 SSE 连接（Bearer），收到事件后转发给渲染层更新记录与未读；仅当事件的 `data.deviceIds` 包含当前桌面设备时，才显示 Electron 系统通知和页内 Toast。点击系统通知会恢复/聚焦主窗口并跳转 `link`。
 - 可预测提醒由渲染层拉取 `/api/v1/notifications/local-schedule` 后交给 main `replaceSchedule` 定时展示；仅在进程存活期间有效。
 - 窗口隐藏到托盘时保持后台节流关闭（`backgroundThrottling: false`）。
 

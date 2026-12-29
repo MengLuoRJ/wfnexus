@@ -44,6 +44,7 @@ const notificationStore = useNotificationsStore()
 const SUB_TYPES: SubscriptionType[] = [
   'cycle',
   'task',
+  'calendarSeason',
   'voidTrader',
   'weaponShop',
   'darvo',
@@ -152,6 +153,7 @@ async function removeDevice(device: NotificationDeviceDto) {
       } catch {
         // Local cache is optional.
       }
+      await notificationStore.refreshSchedule(realm.value)
     }
     await queryClient.invalidateQueries({ queryKey: ['notification-devices'] })
     await queryClient.invalidateQueries({ queryKey: ['subscriptions'] })

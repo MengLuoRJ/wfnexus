@@ -3,6 +3,7 @@ import os from 'node:os'
 import { z } from 'zod'
 import { resolveServerApiBase } from '@wfnexus/desktop-shared/config/server'
 import { AppError, ERRORS } from '@wfnexus/desktop-shared/errors/app.error'
+import { isNotificationTargeted } from '@wfnexus/desktop-shared/notifications'
 import type {
   AppRealm,
   NotificationDeviceInfo,
@@ -19,6 +20,7 @@ import { IS_DEV } from '../../utils/dev'
 
 const MAX_SCHEDULE_ENTRIES = 200
 const MAX_TIMER_MS = 2_147_483_647
+const NATIVE_DEDUPE_MS = 5 * 60_000
 const RECONNECT_MIN_MS = 1_000
 const RECONNECT_MAX_MS = 30_000
 
@@ -41,10 +43,16 @@ const contextSchema = z
     realm: z.enum(['global', 'cn']),
     userId: z.string().min(1).max(200).nullable(),
     enabled: z.boolean(),
+    deviceId: z.string().min(1).max(200).nullable(),
   })
   .strict()
 
-let context: NotificationLiveContext = { realm: 'global', userId: null, enabled: true }
+let context: NotificationLiveContext = {
+  realm: 'global',
+  userId: null,
+  enabled: true,
+  deviceId: null,
+}
 let controller: AbortController | null = null
 let retryTimer: NodeJS.Timeout | null = null
 let retryDelay = RECONNECT_MIN_MS
@@ -52,6 +60,30 @@ let streamKey = ''
 let disposed = false
 const scheduleTimers = new Map<string, NodeJS.Timeout>()
 const activeNotifications = new Set<Notification>()
+const recentNativeKeys = new Map<string, number>()
+
+function liveNotificationKey(item: unknown): string | null {
+  const record = item && typeof item === 'object' ? (item as Record<string, unknown>) : null
+  const data =
+    record?.data && typeof record.data === 'object'
+      ? (record.data as Record<string, unknown>)
+      : null
+  const subscriptionId = typeof data?.subscriptionId === 'string' ? data.subscriptionId : ''
+  const eventKey = typeof data?.eventKey === 'string' ? data.eventKey : ''
+  return subscriptionId && eventKey ? `${subscriptionId}:${eventKey}` : null
+}
+
+function markNativeKey(key: string | null): boolean {
+  const now = Date.now()
+  for (const [entry, expiresAt] of recentNativeKeys) {
+    if (expiresAt <= now) recentNativeKeys.delete(entry)
+  }
+  if (!key) return true
+  const existing = recentNativeKeys.get(key)
+  if (existing !== undefined && existing > now) return false
+  recentNativeKeys.set(key, now + NATIVE_DEDUPE_MS)
+  return true
+}
 
 function apiBase(): string {
   return resolveServerApiBase(IS_DEV, import.meta.env.VITE_API_URL as string | undefined)
@@ -89,7 +121,16 @@ function emitLive(item: unknown): void {
   const title = typeof record?.title === 'string' ? record.title : null
   const body = typeof record?.body === 'string' ? record.body : ''
   const link = typeof record?.link === 'string' ? record.link : null
-  if (title && getSettings().notificationsEnabled) showNativeNotification(title, body, link)
+  const targeted = isNotificationTargeted(record?.data, context.deviceId)
+  if (
+    title &&
+    getSettings().notificationsEnabled &&
+    targeted &&
+    markNativeKey(liveNotificationKey(item))
+  ) {
+    showNativeNotification(title, body, link)
+  }
+  // Records and unread badges are account-scoped, so always notify the renderer.
   getMainWebContents()?.send('notifications:live', item)
   if (!getMainWebContents()) sendToMainWindow('notifications:live', item)
 }
@@ -210,8 +251,13 @@ function restartStream(): void {
 function configure(contextPatch: NotificationLiveContext): NotificationLiveContext {
   const parsed = contextSchema.safeParse(contextPatch)
   if (!parsed.success) invalidArgument('Invalid notification live context.')
+  const previous = context
   context = parsed.data as NotificationLiveContext
-  restartStream()
+  const streamChanged =
+    previous.realm !== context.realm ||
+    previous.userId !== context.userId ||
+    previous.enabled !== context.enabled
+  if (streamChanged) restartStream()
   return { ...context }
 }
 
@@ -247,7 +293,7 @@ function replaceSchedule(value: unknown): number {
     if (delay > MAX_TIMER_MS) continue
     const timer = setTimeout(() => {
       scheduleTimers.delete(entry.key)
-      if (getSettings().notificationsEnabled) {
+      if (getSettings().notificationsEnabled && markNativeKey(entry.key)) {
         showNativeNotification(entry.title, entry.body, entry.link)
       }
       getMainWebContents()?.send('notifications:schedule-fired', {
@@ -308,6 +354,7 @@ export function disposeNotificationsModule(): void {
   scheduleTimers.clear()
   for (const notification of activeNotifications) notification.close()
   activeNotifications.clear()
+  recentNativeKeys.clear()
 }
 
 export function notificationRealm(): AppRealm {

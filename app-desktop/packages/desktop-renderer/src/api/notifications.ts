@@ -5,6 +5,7 @@ export type SubscriptionEndpoint = 'web' | 'desktop' | 'mobile'
 export type SubscriptionType =
   | 'cycle'
   | 'task'
+  | 'calendarSeason'
   | 'voidTrader'
   | 'weaponShop'
   | 'darvo'

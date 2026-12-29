@@ -65,6 +65,7 @@ export interface NotificationLiveContext {
   realm: AppRealm
   userId: string | null
   enabled: boolean
+  deviceId: string | null
 }
 
 export interface NotificationScheduleEntry {

@@ -1580,6 +1580,7 @@ export default {
     types: {
       cycle: 'World cycles',
       task: 'Daily / weekly tasks',
+      calendarSeason: '1999 Calendar season',
       voidTrader: 'Void Trader',
       weaponShop: 'Weapon shop rotation',
       darvo: "Darvo's Deal",
@@ -1702,7 +1703,7 @@ export default {
     autoLaunchHint: 'Starts hidden in the tray; open the window from the tray icon.',
     notificationsEnabled: 'Desktop notifications',
     notificationsHint:
-      'Show system notifications for subscription events. Records still appear in the notification center when off.',
+      'Show system notifications only when this device is selected in the subscription. Records and unread counts are unaffected by device selection.',
     assistantHotkey: 'Capture hotkey',
     assistantHotkeyHint: 'For example F5, F7 or CommandOrControl+Shift+S.',
     captureMode: 'Default capture mode',

@@ -1549,6 +1549,7 @@ export default {
     types: {
       cycle: '环境周期',
       task: '每日 / 每周任务',
+      calendarSeason: '1999 日历季度',
       voidTrader: '虚空商人',
       weaponShop: '武器商店轮换',
       darvo: 'Darvo 特惠',
@@ -1667,7 +1668,7 @@ export default {
     autoLaunch: '开机自动启动',
     autoLaunchHint: '开机后隐藏到托盘启动；可在托盘中打开主窗口。',
     notificationsEnabled: '桌面系统通知',
-    notificationsHint: '收到订阅通知时弹出系统通知；关闭后仍会记录在通知中心。',
+    notificationsHint: '只有订阅选中本机时才弹出桌面系统通知；记录和未读不受设备选择影响。',
     assistantHotkey: '识图快捷键',
     assistantHotkeyHint: '例如 F5、F7、CommandOrControl+Shift+S。',
     captureMode: '默认识别模式',

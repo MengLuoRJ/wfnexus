@@ -125,7 +125,15 @@ export const useNotificationsStore = defineStore('notifications', () => {
 
   async function refreshSchedule(realm = getActiveRealm()): Promise<number> {
     const id = deviceId.value
-    if (!id) return 0
+    if (!id) {
+      try {
+        const result = await ipcNotificationsReplaceSchedule([])
+        scheduleCount.value = result.ok ? result.data : 0
+      } catch {
+        scheduleCount.value = 0
+      }
+      return 0
+    }
     try {
       const schedule = await fetchLocalSchedule(realm, id)
       const now = Date.now()
@@ -153,12 +161,17 @@ export const useNotificationsStore = defineStore('notifications', () => {
     realm = getActiveRealm(),
     enabled = true,
   ): Promise<void> {
-    await ipcNotificationsConfigure({ realm, userId, enabled: Boolean(userId) && enabled })
+    await ipcNotificationsConfigure({
+      realm,
+      userId,
+      enabled: Boolean(userId) && enabled,
+      deviceId: deviceId.value,
+    })
   }
 
   async function syncForSession(userId: string, realm = getActiveRealm()): Promise<void> {
-    await configureLive(userId, realm, true)
     await ensureDevice()
+    await configureLive(userId, realm, true)
     await refreshUnread(realm)
     await refreshSchedule(realm)
   }

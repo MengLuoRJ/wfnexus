@@ -44,4 +44,4 @@ macOS and Linux targets are configured but have not been built or verified in th
 
 The API must allow the desktop origin `app://localhost` in CORS and Better Auth trusted origins, and accept notification devices with `platform=desktop, channel=local`. Those changes are committed in `wfnexus-server`.
 
-See `README.md` for the full list of known limitations (notifications require the tray process, JSON subscription rules, offline fallback not wired into views, bundle signing pending, etc.).
+See `README.md` for the full list of known limitations (notifications require the tray process, offline fallback not wired into views, bundle signing pending, etc.).

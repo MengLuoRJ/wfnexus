@@ -5,12 +5,12 @@ import { useI18n } from 'vue-i18n'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useToast } from '@nuxt/ui/composables/useToast'
 import {
-  createSubscription,
   deleteNotification,
   deleteNotificationDevice,
   deleteSubscription,
   fetchNotificationDevices,
   fetchNotifications,
+  fetchSubscriptionCatalog,
   fetchSubscriptions,
   markAllNotificationsRead,
   markNotificationRead,
@@ -18,10 +18,12 @@ import {
   updateSubscription,
   type NotificationDeviceDto,
   type NotificationItemDto,
+  type SubscriptionCatalogDto,
   type SubscriptionDto,
   type SubscriptionType,
 } from '@/api/notifications'
 import { getApiErrorMessage } from '@/api/http'
+import { conciseDeviceName } from '@/lib/deviceName'
 import { usePreferencesStore } from '@/stores/preferences'
 import { useSessionStore } from '@/stores/session'
 import { useNotificationsStore } from '@/stores/notifications'
@@ -30,9 +32,10 @@ import LoadingBlock from '@/components/LoadingBlock.vue'
 import ErrorBlock from '@/components/ErrorBlock.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import PaginationBar from '@/components/PaginationBar.vue'
+import SubscriptionEditorModal from '@/components/SubscriptionEditorModal.vue'
 
 type SubTab = 'manage' | 'records' | 'devices'
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
@@ -40,22 +43,6 @@ const queryClient = useQueryClient()
 const preferences = usePreferencesStore()
 const session = useSessionStore()
 const notificationStore = useNotificationsStore()
-
-const SUB_TYPES: SubscriptionType[] = [
-  'cycle',
-  'task',
-  'calendarSeason',
-  'voidTrader',
-  'weaponShop',
-  'darvo',
-  'arbitration',
-  'fissure',
-  'bountyRotation',
-  'alert',
-  'invasion',
-  'event',
-  'sentientOutpost',
-]
 
 const tab = computed<SubTab>(() => {
   const value = route.query.tab
@@ -76,6 +63,12 @@ const devicesQuery = useQuery({
 const subscriptionsQuery = useQuery({
   queryKey: computed(() => ['subscriptions', realm.value, session.user?.id]),
   queryFn: () => fetchSubscriptions(realm.value),
+  enabled,
+})
+const catalogQuery = useQuery({
+  queryKey: computed(() => ['subscription-catalog', realm.value, preferences.locale]),
+  queryFn: () =>
+    fetchSubscriptionCatalog(realm.value, preferences.locale === 'en-US' ? 'en' : 'zh-CN'),
   enabled,
 })
 const recordStatus = ref<'all' | 'unread'>('all')
@@ -107,13 +100,240 @@ const deviceNameMap = computed(
     ),
 )
 const subscriptions = computed<SubscriptionDto[]>(() => subscriptionsQuery.data.value?.items ?? [])
+const catalog = computed<SubscriptionCatalogDto | null>(() => catalogQuery.data.value ?? null)
+const defaultTimezone = computed(() => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC')
 const records = computed<NotificationItemDto[]>(() => recordsQuery.data.value?.items ?? [])
 
 function typeLabel(type: SubscriptionType): string {
   return t(`subscriptions.types.${type}`)
 }
+function labelOf(entries: Array<{ key: string; label: string }> | undefined, key: string): string {
+  return entries?.find((entry) => entry.key === key)?.label ?? key
+}
+
+function selectedLabels(
+  entries: Array<{ key: string; label: string }> | undefined,
+  keys: string[],
+): string {
+  return keys.map((key) => labelOf(entries, key)).join(locale.value === 'en-US' ? ', ' : '、')
+}
+
+function leaveLabel(minutes: number): string {
+  if (minutes === 1440) return t('subscriptions.editor.voidTriggers.leaveDay1')
+  if (minutes === 120) return t('subscriptions.editor.voidTriggers.leaveHours2')
+  if (minutes === 60) return t('subscriptions.editor.voidTriggers.leaveHours1')
+  if (minutes === 30) return t('subscriptions.editor.voidTriggers.leaveMinutes30')
+  return t('subscriptions.minutesValue', { minutes })
+}
+
+function strList(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string')
+    : []
+}
+
+function describeSubscription(subscription: SubscriptionDto): string {
+  const params = subscription.params ?? {}
+  const join = (items: string[]) =>
+    items.filter(Boolean).join(locale.value === 'en-US' ? ' · ' : ' · ')
+  const any = t('subscriptions.summary.any')
+  switch (subscription.type) {
+    case 'cycle': {
+      const cycle = catalog.value?.cycles.find((entry) => entry.id === params.cycleId)
+      const mode = typeof params.mode === 'string' ? params.mode : 'each'
+      const modeText =
+        mode === 'next'
+          ? t('subscriptions.editor.cycleModes.next')
+          : mode === 'each'
+            ? t('subscriptions.editor.cycleModes.each')
+            : t('subscriptions.editor.cycleModes.change')
+      const stateKeys = strList(params.states)
+      const stateText =
+        mode === 'change'
+          ? t('subscriptions.summary.anyChange')
+          : stateKeys
+              .map((key) => cycle?.states.find((state) => state.key === key)?.label ?? key)
+              .join(locale.value === 'en-US' ? ', ' : '、')
+      return join([cycle?.label ?? String(params.cycleId ?? ''), modeText, stateText])
+    }
+    case 'task': {
+      const source = catalog.value?.taskSources.find((entry) => entry.key === params.sourceKey)
+      const triggers = Array.isArray(params.triggers)
+        ? (params.triggers as Array<Record<string, unknown>>)
+        : []
+      const triggerTexts = triggers.map((trigger) => {
+        if (trigger.type === 'new-cycle') return t('subscriptions.editor.taskTriggers.newCycle')
+        if (trigger.type === 'daily') {
+          return t('subscriptions.summary.dailyAt', { time: String(trigger.time ?? '') })
+        }
+        if (trigger.type === 'before-expiry') {
+          return t('subscriptions.summary.beforeExpiry', { minutes: Number(trigger.minutes ?? 0) })
+        }
+        if (trigger.type === 'last-before-expiry') {
+          return t('subscriptions.summary.lastBeforeExpiry', { time: String(trigger.time ?? '') })
+        }
+        return ''
+      })
+      return join([
+        source?.label ?? String(params.sourceKey ?? ''),
+        triggerTexts.join(locale.value === 'en-US' ? ', ' : '、'),
+      ])
+    }
+    case 'calendarSeason': {
+      const triggers = Array.isArray(params.triggers)
+        ? (params.triggers as Array<Record<string, unknown>>)
+        : []
+      const texts = triggers.map((trigger) => {
+        if (trigger.type === 'refresh') return t('subscriptions.editor.calendarTriggers.refresh')
+        if (trigger.type === 'before-expiry') {
+          const minutes = Number(trigger.minutes ?? 0)
+          const days = minutes / 1440
+          const isEn = locale.value === 'en-US'
+          const duration =
+            Number.isInteger(days) && days >= 1
+              ? isEn
+                ? `${days} ${days === 1 ? 'day' : 'days'}`
+                : `${days} 天`
+              : minutes % 60 === 0
+                ? isEn
+                  ? `${minutes / 60} ${minutes === 60 ? 'hour' : 'hours'}`
+                  : `${minutes / 60} 小时`
+                : isEn
+                  ? `${minutes} min`
+                  : `${minutes} 分钟`
+          return t('subscriptions.editor.beforeBy', { duration })
+        }
+        return ''
+      })
+      return texts.filter(Boolean).join(locale.value === 'en-US' ? ', ' : '、')
+    }
+    case 'voidTrader': {
+      const triggers = Array.isArray(params.triggers)
+        ? (params.triggers as Array<Record<string, unknown>>)
+        : []
+      const texts = triggers.map((trigger) => {
+        if (trigger.type === 'arrival') return t('subscriptions.editor.voidTriggers.arrival')
+        if (trigger.type === 'before-expiry') {
+          return t('subscriptions.summary.leaveBefore', {
+            label: leaveLabel(Number(trigger.minutes ?? 0)),
+          })
+        }
+        return ''
+      })
+      return texts.filter(Boolean).join(locale.value === 'en-US' ? ', ' : '、')
+    }
+    case 'weaponShop': {
+      const shop = catalog.value?.weaponShops.find((entry) => entry.id === params.shopId)
+      const mode =
+        params.mode === 'offer'
+          ? t('subscriptions.editor.weaponModes.offer')
+          : t('subscriptions.editor.weaponModes.refresh')
+      if (params.mode !== 'offer') return join([shop?.label ?? String(params.shopId ?? ''), mode])
+      const weaponKeys = strList(params.weaponKeys)
+      const elements = strList(params.elements)
+      const weaponText =
+        weaponKeys.length > 0
+          ? weaponKeys
+              .map(
+                (key) =>
+                  shop?.weapons.find((weapon) => weapon.uniqueName === key)?.name ??
+                  key.split('/').filter(Boolean).at(-1) ??
+                  key,
+              )
+              .join(locale.value === 'en-US' ? ', ' : '、')
+          : any
+      const elementText =
+        elements.length > 0 ? selectedLabels(catalog.value?.elements, elements) : any
+      const bonus =
+        typeof params.minBonus === 'number'
+          ? t('subscriptions.summary.minBonus', { bonus: params.minBonus })
+          : ''
+      return join([
+        shop?.label ?? String(params.shopId ?? ''),
+        mode,
+        weaponText,
+        elementText,
+        bonus,
+      ])
+    }
+    case 'darvo': {
+      if (params.mode !== 'items') return t('subscriptions.editor.darvoModes.any')
+      return strList(params.itemKeys)
+        .map((key) => key.split('/').filter(Boolean).at(-1) ?? key)
+        .join(locale.value === 'en-US' ? ', ' : '、')
+    }
+    case 'arbitration': {
+      const missions = strList(params.missionTypes)
+      const factions = strList(params.factions)
+      const timings = Array.isArray(params.timings)
+        ? (params.timings as Array<Record<string, unknown>>)
+        : []
+      const timingText = timings
+        .map((timing) =>
+          timing.type === 'start'
+            ? t('subscriptions.editor.timingStart')
+            : t('subscriptions.editor.beforeStart', { minutes: Number(timing.minutes ?? 0) }),
+        )
+        .join(locale.value === 'en-US' ? ', ' : '、')
+      return join([
+        missions.length > 0 ? selectedLabels(catalog.value?.missionTypes, missions) : any,
+        factions.length > 0 ? selectedLabels(catalog.value?.factions, factions) : any,
+        timingText,
+      ])
+    }
+    case 'fissure': {
+      const parts: string[] = []
+      const eras = strList(params.eras)
+      const kinds = strList(params.kinds)
+      const missions = strList(params.missionTypes)
+      const factions = strList(params.factions)
+      if (eras.length > 0) parts.push(selectedLabels(catalog.value?.fissureEras, eras))
+      if (kinds.length > 0) parts.push(selectedLabels(catalog.value?.fissureKinds, kinds))
+      if (missions.length > 0) parts.push(selectedLabels(catalog.value?.missionTypes, missions))
+      if (factions.length > 0) parts.push(selectedLabels(catalog.value?.factions, factions))
+      return parts.length > 0 ? parts.join(' · ') : t('subscriptions.summary.anyNewFissure')
+    }
+    case 'bountyRotation':
+      return selectedLabels(catalog.value?.bountyHubs, strList(params.hubIds))
+    case 'alert': {
+      const missions = strList(params.missionTypes)
+      const factions = strList(params.factions)
+      if (missions.length === 0 && factions.length === 0) return any
+      return join([
+        missions.length > 0 ? selectedLabels(catalog.value?.missionTypes, missions) : any,
+        factions.length > 0 ? selectedLabels(catalog.value?.factions, factions) : any,
+      ])
+    }
+    case 'invasion': {
+      const missions = strList(params.missionTypes)
+      const attackers = strList(params.attackerFactions)
+      const defenders = strList(params.defenderFactions)
+      if (missions.length === 0 && attackers.length === 0 && defenders.length === 0) return any
+      const rewardKeys = strList(params.rewardKeys)
+      return join([
+        missions.length > 0 ? selectedLabels(catalog.value?.missionTypes, missions) : any,
+        attackers.length > 0 ? selectedLabels(catalog.value?.factions, attackers) : any,
+        defenders.length > 0 ? selectedLabels(catalog.value?.factions, defenders) : any,
+        rewardKeys.length > 0
+          ? rewardKeys
+              .map((key) => key.split('/').filter(Boolean).at(-1) ?? key)
+              .join(locale.value === 'en-US' ? ', ' : '、')
+          : '',
+      ])
+    }
+    case 'event':
+      return params.mode === 'specific'
+        ? strList(params.eventIds).join(locale.value === 'en-US' ? ', ' : '、')
+        : t('subscriptions.editor.eventModes.any')
+    case 'sentientOutpost':
+      return t('subscriptions.typeDescriptions.sentientOutpost')
+    default:
+      return ''
+  }
+}
+
 function deviceLabel(device: NotificationDeviceDto): string {
-  const base = device.name || device.model || device.osName || device.platform
+  const base = conciseDeviceName(device, locale.value === 'en-US' ? 'en' : 'zh')
   return device.id === notificationStore.deviceId
     ? `${base} · ${t('subscriptions.currentDevice')}`
     : base
@@ -164,81 +384,24 @@ async function removeDevice(device: NotificationDeviceDto) {
 
 // ---------- Subscription editor ----------
 const editorOpen = ref(false)
-const editing = ref<SubscriptionDto | null>(null)
-const editorType = ref<SubscriptionType>('voidTrader')
-const editorParams = ref('{}')
-const editorDeviceIds = ref<string[]>([])
-const editorEnabled = ref(true)
-const editorSaving = ref(false)
-const editorError = ref('')
-const typeItems = computed(() => SUB_TYPES.map((type) => ({ value: type, label: typeLabel(type) })))
+const editingSubscription = ref<SubscriptionDto | null>(null)
 
 function openCreate() {
-  editing.value = null
-  editorType.value = 'voidTrader'
-  editorParams.value = '{}'
-  editorDeviceIds.value = notificationStore.deviceId ? [notificationStore.deviceId] : []
-  editorEnabled.value = true
-  editorError.value = ''
+  editingSubscription.value = null
   editorOpen.value = true
 }
 function openEdit(sub: SubscriptionDto) {
-  editing.value = sub
-  editorType.value = sub.type
-  editorParams.value = JSON.stringify(sub.params ?? {}, null, 2)
-  editorDeviceIds.value = [...sub.deviceIds]
-  editorEnabled.value = sub.enabled
-  editorError.value = ''
+  editingSubscription.value = sub
   editorOpen.value = true
 }
-function toggleEditorDevice(id: string) {
-  editorDeviceIds.value = editorDeviceIds.value.includes(id)
-    ? editorDeviceIds.value.filter((entry) => entry !== id)
-    : [...editorDeviceIds.value, id]
+async function handleEditorSaved() {
+  await queryClient.invalidateQueries({ queryKey: ['subscriptions'] })
+  await queryClient.invalidateQueries({ queryKey: ['notification-devices'] })
+  await notificationStore.refreshSchedule(realm.value)
 }
-async function saveSubscription() {
-  editorError.value = ''
-  let params: Record<string, unknown>
-  try {
-    const parsed = JSON.parse(editorParams.value || '{}') as unknown
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))
-      throw new Error('not object')
-    params = parsed as Record<string, unknown>
-  } catch {
-    editorError.value = t('subscriptions.paramsInvalid')
-    return
-  }
-  if (editorEnabled.value && editorDeviceIds.value.length === 0) {
-    editorError.value = t('subscriptions.noTargetDevice')
-    return
-  }
-  editorSaving.value = true
-  try {
-    if (editing.value) {
-      await updateSubscription(editing.value.id, {
-        params,
-        deviceIds: editorDeviceIds.value,
-        enabled: editorEnabled.value,
-      })
-    } else {
-      await createSubscription({
-        realm: realm.value,
-        type: editorType.value,
-        params,
-        deviceIds: editorDeviceIds.value,
-        enabled: editorEnabled.value,
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
-      })
-    }
-    await queryClient.invalidateQueries({ queryKey: ['subscriptions'] })
-    await notificationStore.refreshSchedule(realm.value)
-    editorOpen.value = false
-    toast.add({ color: 'success', title: t('subscriptions.saved') })
-  } catch (error) {
-    editorError.value = getApiErrorMessage(error)
-  } finally {
-    editorSaving.value = false
-  }
+async function handleDevicesChanged() {
+  await queryClient.invalidateQueries({ queryKey: ['notification-devices'] })
+  await notificationStore.refreshSchedule(realm.value)
 }
 async function toggleSubscription(sub: SubscriptionDto) {
   if (!sub.enabled && sub.deviceIds.length === 0) {
@@ -319,14 +482,6 @@ function openNotification(item: NotificationItemDto) {
 function formatTime(iso: string): string {
   return new Date(iso).toLocaleString()
 }
-
-watch(
-  () => notificationStore.deviceId,
-  (id) => {
-    if (id && editorOpen.value && !editing.value && editorDeviceIds.value.length === 0)
-      editorDeviceIds.value = [id]
-  },
-)
 </script>
 
 <template>
@@ -437,9 +592,7 @@ watch(
                 size="sm"
                 @update:model-value="toggleSubscription(sub)" />
             </div>
-            <pre
-              class="wf-selectable max-h-24 overflow-auto whitespace-pre-wrap break-words rounded-md bg-default/50 px-2 py-1.5 font-mono text-[10px] leading-relaxed text-muted"
-              >{{ JSON.stringify(sub.params) }}</pre>
+            <p class="text-xs leading-5 text-muted">{{ describeSubscription(sub) }}</p>
             <div class="flex flex-wrap gap-1">
               <UBadge
                 v-for="id in sub.deviceIds"
@@ -643,83 +796,14 @@ watch(
       </div>
     </div>
 
-    <UModal
+    <SubscriptionEditorModal
       v-model:open="editorOpen"
-      :title="
-        editing ? t('subscriptions.subscriptionEditor') : t('subscriptions.subscriptionEditor')
-      "
-      :ui="{ content: 'max-w-lg' }">
-      <template #body>
-        <div class="flex flex-col gap-3">
-          <UFormField :label="t('subscriptions.type')">
-            <USelect
-              v-model="editorType"
-              :items="typeItems"
-              size="sm"
-              class="w-full"
-              :disabled="Boolean(editing)" />
-          </UFormField>
-          <UFormField
-            :label="t('subscriptions.advancedTitle')"
-            :description="t('subscriptions.advancedHint')">
-            <UTextarea
-              v-model="editorParams"
-              :rows="7"
-              class="w-full font-mono text-xs"
-              :placeholder="t('subscriptions.paramsHint')" />
-          </UFormField>
-          <div>
-            <div class="mb-1.5 text-[11px] font-medium text-muted">
-              {{ t('subscriptions.deviceTargets') }}
-            </div>
-            <div v-if="devices.length" class="flex flex-wrap gap-1.5">
-              <button
-                v-for="device in devices"
-                :key="device.id"
-                type="button"
-                class="rounded-full border px-2.5 py-1 text-[11px] transition-colors"
-                :class="
-                  editorDeviceIds.includes(device.id)
-                    ? 'border-primary/50 bg-primary/12 text-primary'
-                    : 'border-default bg-default/40 text-muted hover:text-default'
-                "
-                @click="toggleEditorDevice(device.id)">
-                {{ deviceLabel(device) }}
-              </button>
-            </div>
-            <div v-else class="flex items-center gap-2 text-[11px] text-muted">
-              <span>{{ t('subscriptions.noDevices') }}</span>
-              <UButton size="xs" :loading="addingDevice" @click="addThisDevice">
-                {{ t('subscriptions.addDevice') }}
-              </UButton>
-            </div>
-          </div>
-          <label class="flex items-center gap-2 text-xs text-default">
-            <USwitch v-model="editorEnabled" size="sm" />
-            {{ t('subscriptions.enabled') }}
-          </label>
-          <p
-            v-if="editorError"
-            class="rounded-md bg-error/10 px-2.5 py-1.5 text-xs leading-relaxed text-error">
-            {{ editorError }}
-          </p>
-        </div>
-      </template>
-      <template #footer>
-        <div class="flex w-full justify-end gap-2">
-          <UButton
-            size="sm"
-            color="neutral"
-            variant="ghost"
-            :disabled="editorSaving"
-            @click="editorOpen = false">
-            {{ t('subscriptions.cancel') }}
-          </UButton>
-          <UButton size="sm" :loading="editorSaving" @click="saveSubscription">
-            {{ t('subscriptions.save') }}
-          </UButton>
-        </div>
-      </template>
-    </UModal>
+      :catalog="catalog"
+      :subscription="editingSubscription"
+      :devices="devices"
+      :current-device-id="notificationStore.deviceId"
+      :default-timezone="defaultTimezone"
+      @saved="handleEditorSaved"
+      @devices-changed="handleDevicesChanged" />
   </div>
 </template>
